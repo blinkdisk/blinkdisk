@@ -28,13 +28,18 @@ export const vaultRouter = router({
 
     const currentVaultIds = currentVaults.map((vault) => vault.id);
 
-    const [accountSpace] = await ctx.db
-      .select({ id: space.id })
-      .from(space)
-      .where(eq(space.accountId, ctx.account.id))
-      .limit(1);
+    // Only CloudBlink vaults belong to a space. Accounts that only use their
+    // own storage never get one, so their vaults must sync without it.
+    let accountSpace: { id: string } | undefined;
+    if (input.added.some((vault) => vault.spaceId)) {
+      [accountSpace] = await ctx.db
+        .select({ id: space.id })
+        .from(space)
+        .where(eq(space.accountId, ctx.account.id))
+        .limit(1);
 
-    if (!accountSpace) throw new CustomError("SPACE_NOT_FOUND");
+      if (!accountSpace) throw new CustomError("SPACE_NOT_FOUND");
+    }
 
     await ctx.db.transaction(async (trx) => {
       for (const vault of input.added) {
@@ -51,7 +56,9 @@ export const vaultRouter = router({
           options: vault.options,
           createdAt: new Date(vault.createdAt),
           accountId: ctx.account.id,
-          ...(vault.spaceId ? { spaceId: accountSpace.id } : {}),
+          ...(vault.spaceId && accountSpace
+            ? { spaceId: accountSpace.id }
+            : {}),
         });
       }
 
