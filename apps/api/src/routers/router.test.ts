@@ -532,13 +532,10 @@ describe("api router sync procedures", () => {
     await expect(
       caller.vault.push({ added: [vault], modified: [] }),
     ).resolves.toBeUndefined();
-    expect(db.operations.inserts).toEqual([
-      {
-        table: "vault",
-        values: expect.not.objectContaining({ spaceId: expect.anything() }),
-      },
-    ]);
+    expect(db.operations.inserts).toHaveLength(1);
+    expect(db.operations.inserts[0]?.table).toBe("vault");
     expect(db.operations.inserts[0]?.values).toMatchObject({ id: vault.id });
+    expect(db.operations.inserts[0]?.values).not.toHaveProperty("spaceId");
   });
 
   it("rejects invalid vault ids before inserting remote records", async () => {
