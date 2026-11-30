@@ -503,7 +503,7 @@ describe("api router sync procedures", () => {
     });
   });
 
-  it("rejects vault pushes when no account space exists", async () => {
+  it("rejects CloudBlink vault pushes when no account space exists", async () => {
     const db = createDb({
       vault: [[]],
       space: [undefined],
@@ -511,9 +511,34 @@ describe("api router sync procedures", () => {
     const { caller } = createCaller({ db });
 
     await expectCustomError(
-      caller.vault.push({ added: [], modified: [] }),
+      caller.vault.push({ added: [createVault()], modified: [] }),
       "SPACE_NOT_FOUND",
     );
+    expect(db.operations.inserts).toEqual([]);
+  });
+
+  it("pushes vaults without a space when the account has no space", async () => {
+    const vault = createVault({
+      provider: "NETWORK_DRIVE",
+      configLevel: "PROFILE",
+      spaceId: null,
+    });
+    const db = createDb({
+      vault: [[]],
+      space: [undefined],
+    });
+    const { caller } = createCaller({ db });
+
+    await expect(
+      caller.vault.push({ added: [vault], modified: [] }),
+    ).resolves.toBeUndefined();
+    expect(db.operations.inserts).toEqual([
+      {
+        table: "vault",
+        values: expect.not.objectContaining({ spaceId: expect.anything() }),
+      },
+    ]);
+    expect(db.operations.inserts[0]?.values).toMatchObject({ id: vault.id });
   });
 
   it("rejects invalid vault ids before inserting remote records", async () => {
