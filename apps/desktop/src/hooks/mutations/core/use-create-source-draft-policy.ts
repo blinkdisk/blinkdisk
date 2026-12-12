@@ -4,6 +4,7 @@ import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
+import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
 import { convertPolicyToCore, emptyPolicy } from "@desktop/lib/policy";
 import {
   createDraftPolicyTarget,
@@ -26,6 +27,7 @@ export function useCreateSourceDraftPolicy({
   const { vaultId } = useVaultId();
 
   return useMutation({
+    networkMode: "always",
     mutationKey: ["core", "source", "policy", "draft", "create"],
     mutationFn: async (
       values: ZCreateSourceFormType & {
@@ -59,8 +61,8 @@ export function useCreateSourceDraftPolicy({
     },
     onError: showErrorToast,
     onSuccess: async ({ target }) => {
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.policy.all,
+      await invalidateVaultSources(queryClient, queryKeys, vaultId, {
+        policies: true,
       });
 
       await navigate({

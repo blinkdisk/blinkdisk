@@ -1,8 +1,52 @@
 import { UNITS } from "@desktop/components/cron/constants";
 import {
   formatValue,
+  getClockFormat,
   getCronStringFromValues,
+  readCronSelection,
 } from "@desktop/components/cron/converter";
+
+describe("reading a saved schedule", () => {
+  it("displays shortcuts without replacing the stored expression", () => {
+    expect(readCronSelection("@midnight", true)).toEqual(
+      readCronSelection("0 0 * * *", false),
+    );
+    expect(readCronSelection("@midnight", false)).toBeNull();
+  });
+
+  it("parses a weekday schedule with several hours and minutes", () => {
+    expect(readCronSelection("0,30 0,12 * * MON-FRI", true)).toMatchObject({
+      period: "week",
+      weekDays: [1, 2, 3, 4, 5],
+      hours: [0, 12],
+      minutes: [0, 30],
+    });
+  });
+
+  it("does not display an invalid schedule as a daily one", () => {
+    expect(readCronSelection("60 25 * * *", true)).toBeNull();
+  });
+});
+
+describe("device clock preference", () => {
+  it("honors the hour cycle even when day periods use a different alphabet", () => {
+    expect(getClockFormat("ar-EG-u-hc-h12")).toBe("12-hour-clock");
+    expect(getClockFormat("en-US-u-hc-h23")).toBe("24-hour-clock");
+  });
+
+  it.each([
+    [0, "12AM", "00"],
+    [12, "12PM", "12"],
+    [23, "11PM", "23"],
+  ] as const)("formats hour %i in either cycle", (hour, twelve, twentyFour) => {
+    expect(formatValue(hour, UNITS[1], false, false, "12-hour-clock")).toBe(
+      twelve,
+    );
+    expect(formatValue(hour, UNITS[1], false, false, "24-hour-clock")).toBe(
+      twentyFour,
+    );
+  });
+});
 
 describe("getCronStringFromValues", () => {
   it('period "minute" returns all wildcards', () => {

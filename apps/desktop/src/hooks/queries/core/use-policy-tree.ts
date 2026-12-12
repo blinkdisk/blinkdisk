@@ -20,6 +20,8 @@ export function usePolicyTree() {
   });
 
   const policies = useQuery({
+    networkMode: "always",
+    refetchOnReconnect: true,
     queryKey: queryKeys.policy.tree(vaultId),
     queryFn: async () => {
       const res = await vaultApi(vaultId).get<{

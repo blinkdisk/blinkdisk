@@ -32,14 +32,24 @@ export function BackblazeForm({
       }}
       className="flex w-full flex-col gap-4"
     >
-      <form.AppField name="bucket">
-        {(field) => (
-          <field.Text
-            label={{ title: t("bucket.label"), required: true }}
-            placeholder={t("bucket.placeholder")}
-          />
-        )}
-      </form.AppField>
+      <div className="grid grid-cols-2 gap-3">
+        <form.AppField name="bucket">
+          {(field) => (
+            <field.Text
+              label={{ title: t("bucket.label"), required: true }}
+              placeholder={t("bucket.placeholder")}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="prefix">
+          {(field) => (
+            <field.Text
+              label={{ title: t("prefix.label") }}
+              placeholder={t("prefix.placeholder")}
+            />
+          )}
+        </form.AppField>
+      </div>
       <form.AppField name="keyId">
         {(field) => (
           <field.Text
@@ -53,14 +63,6 @@ export function BackblazeForm({
           <field.Password
             label={{ title: t("keySecret.label"), required: true }}
             placeholder={t("keySecret.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="prefix">
-        {(field) => (
-          <field.Text
-            label={{ title: t("prefix.label") }}
-            placeholder={t("prefix.placeholder")}
           />
         )}
       </form.AppField>

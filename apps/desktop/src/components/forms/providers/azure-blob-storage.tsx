@@ -32,43 +32,47 @@ export function AzureBlobStorageForm({
       }}
       className="flex w-full flex-col gap-4"
     >
-      <form.AppField name="container">
-        {(field) => (
-          <field.Text
-            label={{ title: t("container.label"), required: true }}
-            placeholder={t("container.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="account">
-        {(field) => (
-          <field.Text
-            label={{ title: t("account.label"), required: true }}
-            placeholder={t("account.placeholder")}
-          />
-        )}
-      </form.AppField>
+      <div className="grid grid-cols-2 gap-3">
+        <form.AppField name="account">
+          {(field) => (
+            <field.Text
+              label={{ title: t("account.label"), required: true }}
+              placeholder={t("account.placeholder")}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="container">
+          {(field) => (
+            <field.Text
+              label={{ title: t("container.label"), required: true }}
+              placeholder={t("container.placeholder")}
+            />
+          )}
+        </form.AppField>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <form.AppField name="domain">
+          {(field) => (
+            <field.Text
+              label={{ title: t("domain.label") }}
+              placeholder={t("domain.placeholder")}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="prefix">
+          {(field) => (
+            <field.Text
+              label={{ title: t("prefix.label") }}
+              placeholder={t("prefix.placeholder")}
+            />
+          )}
+        </form.AppField>
+      </div>
       <form.AppField name="key">
         {(field) => (
           <field.Password
             label={{ title: t("key.label") }}
             placeholder={t("key.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="domain">
-        {(field) => (
-          <field.Text
-            label={{ title: t("domain.label") }}
-            placeholder={t("domain.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="prefix">
-        {(field) => (
-          <field.Text
-            label={{ title: t("prefix.label") }}
-            placeholder={t("prefix.placeholder")}
           />
         )}
       </form.AppField>

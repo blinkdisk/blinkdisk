@@ -8,6 +8,7 @@ import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useLocalProfile } from "@desktop/hooks/use-local-profile";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
+import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
 import { profileFromParts } from "@desktop/lib/profile";
 import { buildSourceId } from "@desktop/lib/source";
 import { vaultApi } from "@desktop/lib/vault";
@@ -44,6 +45,7 @@ export function useCreateSource({
   const { data: space } = useSpace();
 
   return useMutation({
+    networkMode: "always",
     mutationKey: ["source", "create"],
     mutationFn: async (
       values: ZCreateSourceFormType & {
@@ -101,15 +103,9 @@ export function useCreateSource({
         vaultId: res.vaultId,
       });
 
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.source.list(vaultId, res.profile),
-        }),
-        // Policies can be nested inside sources.
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.policy.sources(),
-        }),
-      ]);
+      await invalidateVaultSources(queryClient, queryKeys, res.vaultId, {
+        policies: true,
+      });
 
       await navigate({
         to: "/$accountId/$vaultId/$sourceId",

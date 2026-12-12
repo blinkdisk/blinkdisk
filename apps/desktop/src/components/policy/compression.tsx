@@ -7,7 +7,6 @@ import {
 } from "@blinkdisk/forms/use-app-form";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@blinkdisk/ui/button";
-import { Input } from "@blinkdisk/ui/input";
 import {
   SelectContent,
   SelectItem,
@@ -19,6 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@blinkdisk/ui/tabs";
 import { cn } from "@blinkdisk/utils/class";
 import { SettingsCategory } from "@desktop/components/policy/category";
 import { PolicyField } from "@desktop/components/policy/field";
+import { focusNewPolicyItem } from "@desktop/components/policy/form-focus";
+import { PolicyListInput } from "@desktop/components/policy/list-input";
 import type { PolicyForm } from "@desktop/hooks/forms/use-policy-form";
 import {
   GaugeIcon,
@@ -61,6 +62,12 @@ export function CompressionSettings({
     (state) => state.values.compression.algorithm,
   );
   const isDisabled = !algorithm || algorithm === "none";
+  const hasErrors = useStore(form.store, (state) =>
+    Object.entries(state.fieldMeta).some(
+      ([name, meta]) =>
+        name.startsWith("compression.") && !!meta?.errors.length,
+    ),
+  );
 
   return (
     <SettingsCategory
@@ -68,7 +75,7 @@ export function CompressionSettings({
       title={t("title")}
       description={t("description")}
     >
-      <div className="flex flex-col gap-4">
+      <div className="divide-y">
         <form.AppField name="compression.algorithm">
           {() => (
             <PolicyField>
@@ -76,15 +83,19 @@ export function CompressionSettings({
             </PolicyField>
           )}
         </form.AppField>
-        {!isDisabled && (
+        {(!isDisabled || hasErrors) && (
           <>
             <form.AppField name="compression.minFileSize">
               {(field) => (
                 <PolicyField>
                   <field.Filesize
+                    className="ph-no-capture ph-mask"
+                    min={0}
+                    step="any"
                     label={{
                       title: t("minFileSize.label"),
                       description: t("minFileSize.description"),
+                      innerClassName: "flex-wrap gap-3",
                     }}
                   />
                 </PolicyField>
@@ -94,9 +105,13 @@ export function CompressionSettings({
               {(field) => (
                 <PolicyField>
                   <field.Filesize
+                    className="ph-no-capture ph-mask"
+                    min={0}
+                    step="any"
                     label={{
                       title: t("maxFileSize.label"),
                       description: t("maxFileSize.description"),
+                      innerClassName: "flex-wrap gap-3",
                     }}
                   />
                 </PolicyField>
@@ -188,7 +203,7 @@ function AlgorithmSelector() {
           }
         }}
       >
-        <TabsList className="w-full">
+        <TabsList className="h-10 w-full" aria-label={t("algorithm.label")}>
           <TabsTrigger value="off" disabled={disabledContext}>
             {t("algorithm.tabs.off")}
           </TabsTrigger>
@@ -205,21 +220,25 @@ function AlgorithmSelector() {
               <button
                 key={preset.id}
                 type="button"
+                aria-pressed={activePreset === preset.id}
                 disabled={disabledContext}
                 onClick={() => {
                   field.setValue(ALGORITHM_MAP[preset.id]);
                 }}
                 className={cn(
-                  "flex flex-col items-center gap-1 rounded-lg border px-2 py-3 text-center transition-colors",
+                  "focus-visible:ring-ring flex flex-col items-center gap-1 rounded-lg border px-1.5 py-3 text-center transition-colors outline-none focus-visible:ring-2",
                   activePreset === preset.id
-                    ? "border-primary/30 bg-primary/5 text-primary"
-                    : "border-border hover:border-primary/50",
+                    ? "border-primary/50 bg-accent text-accent-foreground"
+                    : "border-border hover:bg-muted",
                   disabledContext && "cursor-not-allowed opacity-50",
                 )}
               >
-                <preset.icon className="h-5 w-5" />
-                <span className="text-sm font-medium">
+                <preset.icon className="mb-1 size-4" />
+                <span className="text-sm font-semibold">
                   {t(`algorithm.presets.${preset.id}`)}
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  {t(`algorithm.items.${ALGORITHM_MAP[preset.id]}`)}
                 </span>
               </button>
             ))}
@@ -232,12 +251,19 @@ function AlgorithmSelector() {
             disabled={disabledContext}
             items={algorithms}
           >
-            <SelectTrigger>
+            <SelectTrigger
+              className="ph-no-capture ph-mask"
+              aria-label={t("algorithm.label")}
+            >
               <SelectValue placeholder={t("algorithm.placeholder")} />
             </SelectTrigger>
-            <SelectContent className="max-h-64">
+            <SelectContent className="ph-no-capture ph-mask max-h-64">
               {algorithms.map((alg) => (
-                <SelectItem key={alg.value} value={alg.value}>
+                <SelectItem
+                  key={alg.value}
+                  value={alg.value}
+                  className="ph-no-capture"
+                >
                   {alg.label}
                 </SelectItem>
               ))}
@@ -266,29 +292,47 @@ function ExtensionListEditor({
   addLabel,
   placeholder,
 }: ExtensionListEditorProps) {
+  const { t } = useAppTranslation("policy.compression");
   const field = useFieldContext<string[] | undefined>();
   const disabledContext = useContext(FormDisabledContext);
   const value = useStore(field.store, (state) => state.value);
 
   return (
-    <DynamicField title={label} description={description}>
+    <DynamicField
+      title={label}
+      description={description}
+      innerClassName={
+        value?.length
+          ? undefined
+          : "flex-row flex-wrap items-center justify-between gap-2"
+      }
+    >
       {value && value.length > 0 ? (
-        <div className="mb-2 mt-1 flex flex-col gap-3">
+        <div className="mb-1 mt-1 flex flex-col gap-2">
           {value.map((_, index) => (
             <form.Field key={index} name={`${fieldName}[${index}]`}>
               {(subField) => (
                 <div className="flex w-full items-start justify-between gap-2">
-                  <Input
+                  <PolicyListInput
+                    className="h-10"
+                    error={
+                      subField.state.meta.errors.length
+                        ? t("invalidExtension")
+                        : undefined
+                    }
+                    aria-label={label}
                     value={subField.state.value as string}
                     onChange={(e) => subField.handleChange(e.target.value)}
                     placeholder={placeholder}
                     disabled={disabledContext}
                   />
                   <Button
-                    variant="secondary"
+                    variant="ghost"
                     type="button"
-                    size="icon"
-                    className="shrink-0"
+                    size="icon-sm"
+                    aria-label={t("removeExtension")}
+                    title={t("removeExtension")}
+                    className="ph-no-capture text-muted-foreground hover:text-destructive mt-1"
                     disabled={disabledContext}
                     onClick={() => {
                       field.removeValue(index);
@@ -305,9 +349,12 @@ function ExtensionListEditor({
       <Button
         variant="secondary"
         type="button"
+        size="sm"
+        className="mt-1 w-fit"
         disabled={disabledContext}
-        onClick={() => {
+        onClick={(event) => {
           field.pushValue("");
+          focusNewPolicyItem(event.currentTarget);
         }}
       >
         <PlusIcon />

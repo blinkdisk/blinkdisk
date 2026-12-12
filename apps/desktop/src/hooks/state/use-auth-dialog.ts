@@ -3,13 +3,17 @@ import { usePostHog } from "posthog-js/react";
 import { useCallback } from "react";
 
 type AuthPage = NonNullable<Parameters<typeof window.electron.auth.open>[0]>;
+type AuthIntent = "cloudblink" | "onboarding-cloudblink";
 
 const store = new Store<{
   isOpen: boolean;
+  dismissed: boolean;
   browserFailed: boolean;
   page: AuthPage;
+  intent?: AuthIntent;
 }>({
   isOpen: false,
+  dismissed: false,
   browserFailed: false,
   page: "register",
 });
@@ -24,16 +28,37 @@ export function useAuthDialog() {
     store.setState((state) => ({
       ...state,
       isOpen: to,
+      dismissed: !to && (state.isOpen || state.dismissed),
       browserFailed: to ? state.browserFailed : false,
+      intent: to ? state.intent : undefined,
     }));
   }, []);
 
-  async function openAuthDialog(page: AuthPage = "register") {
+  const finishAuth = useCallback(() => {
+    const { intent, dismissed } = store.state;
+    if (dismissed) return "dismissed";
+    store.setState((state) => ({
+      ...state,
+      isOpen: false,
+      browserFailed: false,
+      intent: undefined,
+    }));
+    return intent;
+  }, []);
+
+  async function openAuthDialog(
+    page: AuthPage = "register",
+    intent?: AuthIntent,
+  ) {
     const attempt = ++authAttempt;
-    store.setState(() => ({
+    store.setState((state) => ({
       isOpen: true,
+      dismissed: false,
       browserFailed: false,
       page,
+      intent:
+        intent ??
+        (state.isOpen && state.page === page ? state.intent : undefined),
     }));
 
     try {
@@ -53,6 +78,7 @@ export function useAuthDialog() {
     isOpen,
     browserFailed,
     page,
+    finishAuth,
     setIsOpen,
     openAuthDialog,
   };

@@ -1,11 +1,14 @@
-import type { KopiaEntryType } from "@blinkdisk/schemas/source";
+import {
+  type KopiaEntryType,
+  kopiaEntryTypeFromSourceType,
+} from "@blinkdisk/schemas/source";
+import { CustomError } from "@blinkdisk/utils/error";
 import type { CoreDirectorySummary } from "@desktop/hooks/queries/core/use-directory";
+import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
 import { useVaultStatus } from "@desktop/hooks/queries/use-vault-status";
-import { useProfile } from "@desktop/hooks/use-profile";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useSource } from "@desktop/hooks/use-source";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
-import { kopiaParamsFromProfile } from "@desktop/lib/profile";
 import { vaultApi } from "@desktop/lib/vault";
 import { useQuery } from "@tanstack/react-query";
 
@@ -21,64 +24,67 @@ export type CoreBackupItem = {
   endTime: string;
   incomplete?: CoreBackupIncompleteReason;
   summary: CoreDirectorySummary;
+  summaryMissing?: boolean;
   rootID: string;
   rootEntryType: KopiaEntryType;
   retention: string[];
   pins: string[];
 };
 
-type UseBackupListOptions = {
-  filters?: "source" | "none";
+type Snapshot = Omit<
+  CoreBackupItem,
+  "rootEntryType" | "summary" | "summaryMissing"
+> & {
+  rootEntryType?: KopiaEntryType | null;
+  summary?: CoreDirectorySummary | null;
 };
 
-export function useBackupList({
-  filters = "source",
-}: UseBackupListOptions = {}) {
-  const { profile } = useProfile();
+export async function fetchBackupList(
+  vaultId: string,
+  source: CoreSourceItem,
+): Promise<CoreBackupItem[]> {
+  const { host, userName, path } = source.source;
+  const { data } = await vaultApi(vaultId).get<{ snapshots: Snapshot[] }>(
+    "/api/v1/snapshots",
+    { params: { host, userName, path, all: "1" } },
+  );
+
+  return data.snapshots
+    .map((snapshot) => {
+      const rootEntryType =
+        snapshot.rootEntryType || kopiaEntryTypeFromSourceType(source.type);
+      return {
+        ...snapshot,
+        rootEntryType,
+        summaryMissing: !snapshot.summary,
+        summary: snapshot.summary ?? {
+          size: 0,
+          files: rootEntryType === "f" ? 1 : 0,
+          symlinks: rootEntryType === "s" ? 1 : 0,
+          dirs: 0,
+          maxTime: snapshot.endTime,
+          numFailed: 0,
+        },
+      };
+    })
+    .reverse();
+}
+
+export function useBackupList() {
   const { queryKeys } = useQueryKey();
   const { vaultId } = useVaultId();
   const { running } = useVaultStatus();
   const { data: source } = useSource();
-  const useSourceFilters = filters === "source";
 
   return useQuery({
-    queryKey: useSourceFilters
-      ? queryKeys.backup.list(source?.id)
-      : queryKeys.backup.unfiltered(vaultId),
+    networkMode: "always",
+    refetchOnReconnect: true,
+    queryKey: queryKeys.backup.list(vaultId, source?.id),
     queryFn: async () => {
-      const res = await vaultApi(vaultId).get<{
-        snapshots: (Omit<CoreBackupItem, "rootEntryType"> & {
-          rootEntryType?: KopiaEntryType | null;
-        })[];
-        unfilteredCount: number;
-        uniqueCount: number;
-        error?: string;
-      }>("/api/v1/snapshots", {
-        params: useSourceFilters
-          ? {
-              ...(profile ? kopiaParamsFromProfile(profile) : {}),
-              path: source?.source.path || "",
-              all: "1",
-            }
-          : undefined,
-      });
-
-      return res.data.snapshots
-        .map((snapshot) => ({
-          ...snapshot,
-          rootEntryType: snapshot.rootEntryType || "d",
-          summary: snapshot.summary || {
-            size: 0,
-            files: 0,
-            symlinks: 0,
-            dirs: 0,
-            maxTime: snapshot.endTime,
-            numFailed: 0,
-          },
-        }))
-        .reverse();
+      if (!vaultId || !source) throw new CustomError("MISSING_REQUIRED_VALUE");
+      return fetchBackupList(vaultId, source);
     },
     refetchInterval: 1000,
-    enabled: !!vaultId && (!useSourceFilters || !!source) && running,
+    enabled: !!vaultId && !!source && running,
   });
 }

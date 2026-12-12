@@ -3,8 +3,7 @@ import { CircularProgress } from "@blinkdisk/ui/circular-progress";
 import { Loader } from "@blinkdisk/ui/loader";
 import { cn } from "@blinkdisk/utils/class";
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
-import { formatInt, formatSize } from "@desktop/lib/number";
-import { useMemo } from "react";
+import { formatSize } from "@desktop/lib/number";
 
 type BackupProgressProps = {
   upload: CoreSourceItem["upload"];
@@ -16,49 +15,53 @@ export function BackupProgress({
   size = "default",
 }: BackupProgressProps) {
   const { t } = useAppTranslation("backup.progress");
-
-  const fallback = !upload?.estimatedBytes;
-
-  const numbers = useMemo(() => {
-    return {
-      completed: formatSize(
-        (upload?.cachedBytes || 0) + (upload?.hashedBytes || 0),
-        { round: 1 },
-      ),
-      total: upload?.estimatedBytes
-        ? formatSize(upload?.estimatedBytes || 0, { round: 1 })
-        : "",
-      percentage: (upload?.progress || 0).toLocaleString(undefined, {
-        style: "percent",
-      }),
-      files: formatInt((upload?.hashedFiles || 0) + (upload?.cachedFiles || 0)),
-    };
-  }, [upload]);
+  const progress = Math.min(1, Math.max(0, upload?.progress || 0));
+  const hasEstimate = (upload?.estimatedBytes ?? 0) > 0;
+  const numbers = {
+    completed: formatSize(
+      (upload?.cachedBytes || 0) + (upload?.hashedBytes || 0),
+      { round: 1 },
+    ),
+    total: formatSize(upload?.estimatedBytes || 0, { round: 1 }),
+    percentage: progress.toLocaleString(undefined, { style: "percent" }),
+  };
+  const title = hasEstimate ? t("title.default", numbers) : t("title.fallback");
+  const description = t(
+    hasEstimate ? "description.total" : "description.fallback",
+    numbers,
+  );
 
   return (
-    <div className="flex items-center gap-3">
-      {fallback ? (
-        <Loader size={size === "sm" ? 1.5 : 1.6} />
-      ) : (
+    <div
+      role="progressbar"
+      aria-label={t("label")}
+      aria-valuenow={hasEstimate ? Math.round(progress * 100) : undefined}
+      aria-valuetext={
+        hasEstimate ? t("value", { title, description }) : description
+      }
+      className="ph-no-capture ph-mask flex items-center gap-2.5 text-left tabular-nums"
+    >
+      {hasEstimate ? (
         <CircularProgress
-          value={100 * (upload?.progress || 0)}
-          size={30}
+          value={100 * progress}
+          size={size === "sm" ? 27 : 32}
           strokeWidth={4}
-          progressClassName="opacity-60 dark:opacity-70"
+          containerClassName="text-primary"
+          progressClassName="transition-[stroke-dashoffset] duration-500"
         />
+      ) : (
+        <Loader className="text-primary" size={size === "sm" ? 1.4 : 1.6} />
       )}
-      <div className={cn("flex flex-col", size !== "sm" && "gap-0.5")}>
+      <div className="flex flex-col gap-0.5 whitespace-nowrap">
         <p
           className={cn(
-            "whitespace-nowrap font-medium",
-            size === "sm" && "text-sm",
+            "font-medium",
+            size === "sm" ? "text-[13px]" : "text-sm",
           )}
         >
-          {fallback ? t("title.fallback") : t("title.default", numbers)}
+          {title}
         </p>
-        <p className="text-muted-foreground whitespace-nowrap text-xs">
-          {t(`description.${fallback ? "fallback" : "total"}`, numbers)}
-        </p>
+        <p className="text-muted-foreground text-xs">{description}</p>
       </div>
     </div>
   );

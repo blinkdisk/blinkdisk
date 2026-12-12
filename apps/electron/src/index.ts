@@ -2,10 +2,14 @@
 
 // But sentry should be imported directly after
 import { listenProtocol, registerProtcol } from "@electron/protocol";
+import { sentryPrivacy } from "@electron/sentry-privacy";
 import * as Sentry from "@sentry/electron/main";
 import { app } from "electron";
 
 Sentry.init({
+  ...sentryPrivacy,
+  attachScreenshot: false,
+  includeLocalVariables: false,
   dsn: process.env.SENTRY_DESKTOP_DSN,
   enabled: process.env.NODE_ENV !== "development",
 });

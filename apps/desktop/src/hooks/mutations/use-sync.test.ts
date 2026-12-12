@@ -65,3 +65,21 @@ it("preserves a specific error code in the failure event and toast", () => {
   });
   expect(mocks.showErrorToast).toHaveBeenCalledWith({ code: "UNAUTHORIZED" });
 });
+
+it.each([
+  "/private/🌻",
+  "PERSONAL_PROJECT",
+  "UNAUTHORIZED\n/private/file",
+])("never forwards an unrecognized sync code %s", (code) => {
+  useSync();
+  const options = mocks.useMutation.mock.calls[0]?.[0] as {
+    onError: (error: Error) => void;
+  };
+  options.onError(Object.assign(new Error("Sync failed"), { data: { code } }));
+  expect(mocks.capture.mock.calls).toEqual([
+    ["account_sync_failed", { source: "manual", reason: "UNKNOWN" }],
+  ]);
+  expect(mocks.showErrorToast).toHaveBeenCalledWith({
+    code: "ACCOUNT_SYNC_FAILED",
+  });
+});

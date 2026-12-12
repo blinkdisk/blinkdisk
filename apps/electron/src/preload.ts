@@ -1,6 +1,8 @@
+import { sentryPrivacy } from "@electron/sentry-privacy";
 import * as Sentry from "@sentry/electron/renderer";
 
 Sentry.init({
+  ...sentryPrivacy,
   enabled: process.env.NODE_ENV !== "development",
 });
 
@@ -227,7 +229,10 @@ const api = {
   update: {
     change: listener<UpdateStatus>("update.available"),
     status: () => ipcRenderer.invoke("update.status") as Promise<UpdateStatus>,
-    install: () => ipcRenderer.invoke("update.install") as Promise<void>,
+    retry: (version: string) =>
+      ipcRenderer.invoke("update.retry", version) as Promise<void>,
+    install: (version: string) =>
+      ipcRenderer.invoke("update.install", version) as Promise<void>,
   },
   auth: {
     open: (page?: Parameters<typeof openAuth>[0]) =>

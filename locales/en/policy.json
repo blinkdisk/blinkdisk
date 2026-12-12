@@ -1,48 +1,68 @@
 {
   "page": {
     "tree": {
-      "title": "Scope",
-      "description": "Choose which policy to edit."
+      "title": "Applies to",
+      "description": "Each item inherits its parent’s settings.",
+      "vault": "Vault defaults",
+      "user": "{{user}} on {{device}}",
+      "source": "{{path}} · {{user}} on {{device}}",
+      "collapse": "Collapse {{name}}",
+      "expand": "Expand {{name}}"
     },
     "editor": {
-      "title": "Policy",
-      "save": "Save",
+      "title": "Backup policies",
+      "save": "Save changes",
+      "revert": "Revert changes",
+      "invalid": "Check the highlighted settings before saving.",
+      "loadError": "BlinkDisk couldn’t load this policy.",
+      "retry": "Try again",
       "mode": {
+        "label": "Policy options",
         "basic": "Basic",
         "advanced": "Advanced"
       },
       "advancedBanner": {
-        "title": "Looking for more options?",
-        "description": "Advanced mode includes custom schedules, rule files, compression, retention, and file size limits.",
-        "button": "Switch to advanced"
+        "description": "Set custom schedules, compression and how many backups to keep.",
+        "button": "Show advanced options"
       }
     },
     "override": {
       "inherited": "Inherited",
-      "custom": "Custom"
+      "custom": "Custom",
+      "toggle": "Override “{{setting}}”",
+      "enable": "Customize",
+      "useParent": "Use parent setting",
+      "pendingReset": "Inherit on save",
+      "reset": "Use the parent policy for this setting"
     },
     "draft": {
       "badge": "Draft",
       "activate": {
-        "button": "Add file/folder"
+        "folder": "Add folder",
+        "file": "Add file"
       },
       "discard": {
-        "button": "Discard"
+        "button": "Discard draft"
       }
     }
   },
   "schedule": {
     "title": "Backup schedule",
-    "description": "Schedule automatic backups of your files.",
+    "description": "Choose when BlinkDisk backs up your files.",
+    "times": "Daily backup times",
     "trigger": {
-      "label": "Backup trigger",
+      "label": "Back up",
+      "clearsSchedules": "Saving manual mode removes the custom schedules saved in this policy.",
       "items": {
-        "SCHEDULE": "Scheduled",
-        "MANUAL": "Manual only"
+        "SCHEDULE": "Automatically",
+        "MANUAL": "Manually"
       }
     },
     "interval": {
-      "label": "Backup interval",
+      "label": "Repeat",
+      "custom": "Every {{duration}}",
+      "parent": "With no interval set here, the parent policy’s interval applies.",
+      "unscheduled": "Choose an interval or add a custom schedule for automatic backups.",
       "placeholder": "Select backup interval",
       "items": {
         "NONE": "None",
@@ -61,50 +81,59 @@
       "label": "Catch up on missed backups"
     },
     "cron": {
-      "label": "Custom schedule",
-      "add": "Add custom schedule"
+      "label": "Custom schedules",
+      "count_one": "{{count}} custom schedule",
+      "count_other": "{{count}} custom schedules",
+      "view": "View schedules",
+      "unsupported": "BlinkDisk can’t edit this expression here. It will be kept as written.",
+      "add": "Add schedule",
+      "remove": "Remove schedule"
     }
   },
   "retention": {
     "title": "Backup retention",
-    "description": "Configure how long to keep backups.",
+    "increase": "Increase {{setting}}",
+    "decrease": "Decrease {{setting}}",
+    "description": "Choose how many versions to keep for each time period.",
     "latest": {
       "label": "Latest backups",
-      "description": "The number of latest backups to keep."
+      "description": "The most recent versions, regardless of age."
     },
     "hourly": {
       "label": "Hourly backups",
-      "description": "The number of hourly backups to keep."
+      "description": "Keep the last backup of each hour."
     },
     "daily": {
       "label": "Daily backups",
-      "description": "The number of daily backups to keep."
+      "description": "Keep the last backup of each day."
     },
     "weekly": {
       "label": "Weekly backups",
-      "description": "The number of weekly backups to keep."
+      "description": "Keep the last backup of each week."
     },
     "monthly": {
       "label": "Monthly backups",
-      "description": "The number of monthly backups to keep."
+      "description": "Keep the last backup of each month."
     },
     "annual": {
       "label": "Annual backups",
-      "description": "The number of annual backups to keep."
+      "description": "Keep the last backup of each year."
     },
     "info": {
-      "title": "How backup retention works",
-      "description": "BlinkDisk keeps the number of latest backups you set for each time period. A backup is kept if it matches any rule, others are removed to save space."
+      "title": "How these rules work together",
+      "description": "BlinkDisk keeps a backup if it matches any rule. One backup can count toward several rules. Setting every limit to zero keeps all completed backups."
     }
   },
   "files": {
-    "title": "Excluded files",
-    "description": "Exclude files and directories from backups.",
+    "title": "Exclusions",
+    "description": "Choose what BlinkDisk should skip in future backups.",
     "exclusions": {
-      "label": "Excluded files and directories",
-      "description": "Files, directories and extensions to exclude from backups.",
-      "descriptionWithRoot": "Files, folders and extensions to exclude from this folder's backups.",
+      "label": "Exclusion rules",
+      "description": "Match names or file extensions.",
+      "descriptionWithRoot": "Match paths, names or file extensions.",
       "add": "Add exclusion",
+      "edit": "Edit exclusion",
+      "remove": "Remove exclusion",
       "example": "ignored-file.txt",
       "broken": {
         "title_one": "{{count}} exclusion rule isn't working",
@@ -116,8 +145,9 @@
         "fix_other": "Fix {{count}} rules"
       },
       "dialog": {
-        "title": "Edit exclusion rule",
-        "description": "Configure the exclusion rule pattern.",
+        "title": "Edit exclusion",
+        "addTitle": "Add an exclusion",
+        "description": "Save your policy to apply this rule to future backups.",
         "type": {
           "label": "Exclude by",
           "path": "Path",
@@ -125,6 +155,8 @@
           "extension": "Extension"
         },
         "matchType": {
+          "label": "Match type",
+          "placeholder": "Choose match",
           "exact": "is exactly",
           "startsWith": "starts with",
           "endsWith": "ends with",
@@ -147,9 +179,9 @@
           }
         },
         "pattern": {
-          "label": "where name",
+          "label": "File or folder name",
           "description": "Matches files and folders with this name anywhere in the backup.",
-          "placeholder": "Name match pattern",
+          "placeholder": "Enter a name",
           "errors": {
             "path": "Names can't contain \\ or drive letters."
           },
@@ -160,11 +192,14 @@
           }
         },
         "extension": {
-          "label": "where file extension is",
-          "placeholder": "Enter file extension (e.g., pdf, jpg or docx)"
+          "label": "File extension",
+          "description": "Enter one extension, with or without the dot.",
+          "invalid": "Enter an extension such as .tmp or .tar.gz.",
+          "placeholder": "For example, tmp"
         },
         "foldersOnly": "Only exclude folders",
-        "save": "Save"
+        "save": "Update rule",
+        "add": "Add rule"
       },
       "preview": {
         "path": "Folder or file",
@@ -189,33 +224,37 @@
     },
     "exclusionRuleFiles": {
       "label": "Exclusion rule files",
-      "description": "All filenames containing exclusion rules.",
+      "description": "Read additional exclusion rules from files with these names.",
+      "invalid": "Enter a file name such as .blinkdiskignore, without a path.",
       "example": "ignore.txt",
-      "docs": "Open docs",
-      "add": "Add rule file"
+      "docs": "Learn more",
+      "add": "Add rule file",
+      "remove": "Remove rule file"
     },
     "maxFileSize": {
       "label": "Maximum file size",
-      "description": "Maximum file size to include in backups."
+      "description": "Skip files larger than this size."
     },
     "excludeCacheDirs": {
-      "label": "Exclude cache directories",
-      "description": "Only excludes directories that apps marked as cache.",
+      "label": "Skip cache folders",
+      "description": "Only folders marked as cache by an app are skipped.",
       "learnMore": "Learn more",
       "details": "Apps can mark a directory as cache by placing a CACHEDIR.TAG file in it. Directories without this file aren't excluded, even if they're named \"cache\"."
     }
   },
   "compression": {
     "title": "Compression",
-    "description": "Configure how backup data is compressed.",
+    "description": "Balance backup speed and storage space.",
+    "removeExtension": "Remove extension",
+    "invalidExtension": "Enter one extension such as .txt or .gz.",
     "algorithm": {
-      "label": "Compression algorithm",
-      "description": "The algorithm used to compress backup data.",
+      "label": "Compression method",
+      "description": "Use a preset or choose a specific algorithm.",
       "placeholder": "Select algorithm",
       "tabs": {
-        "off": "None",
-        "recommended": "Recommended",
-        "other": "Other"
+        "off": "Off",
+        "recommended": "Presets",
+        "other": "Custom"
       },
       "presets": {
         "faster": "Faster",
@@ -247,21 +286,21 @@
     },
     "minFileSize": {
       "label": "Minimum file size",
-      "description": "Only compress files larger than this size."
+      "description": "Compress files at least this large."
     },
     "maxFileSize": {
       "label": "Maximum file size",
-      "description": "Only compress files smaller than this size."
+      "description": "Compress files up to this size."
     },
     "extensionAllowlist": {
       "label": "Extension allowlist",
-      "description": "Only compress files with these extensions.",
+      "description": "Compress these extensions even if they’re on the denylist.",
       "add": "Add extension",
       "placeholder": "e.g. .txt"
     },
     "extensionDenylist": {
       "label": "Extension denylist",
-      "description": "Never compress files with these extensions.",
+      "description": "Skip compression for these extensions unless they’re on the allowlist.",
       "add": "Add extension",
       "placeholder": "e.g. .zip"
     }

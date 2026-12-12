@@ -1,6 +1,7 @@
 import { LOCAL_ACCOUNT_ID } from "@blinkdisk/constants/account";
 import { getErrorCode } from "@blinkdisk/utils/error";
 import { useAccountId } from "@desktop/hooks/use-account-id";
+import { telemetryErrorCode } from "@desktop/lib/telemetry-error";
 import { usePostHog } from "posthog-js/react";
 import { useEffect } from "react";
 
@@ -13,7 +14,7 @@ export function useSyncListener() {
     void window.electron.sync.account(accountId).catch((error: unknown) => {
       posthog.capture("account_sync_failed", {
         source: "background",
-        reason: getErrorCode(error) ?? "UNKNOWN",
+        reason: telemetryErrorCode(getErrorCode(error)),
       });
     });
   }, [accountId, posthog]);

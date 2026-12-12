@@ -4,19 +4,23 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
+import { cn } from "@blinkdisk/utils/class";
 import { CreateVaultConfig } from "@desktop/components/dialogs/create-vault/config";
 import { CreateVaultDetails } from "@desktop/components/dialogs/create-vault/details";
 import { CreateVaultProviders } from "@desktop/components/dialogs/create-vault/providers";
 import { CreateVaultVariant } from "@desktop/components/dialogs/create-vault/variant";
+import { providerIcons } from "@desktop/components/icons/providers";
+import { useCreatingVault } from "@desktop/hooks/mutations/use-create-vault";
 import { useVaultList } from "@desktop/hooks/queries/use-vault-list";
 import {
   type CreateVaultStep,
   useCreateVaultDialog,
 } from "@desktop/hooks/state/use-create-vault-dialog";
 import { ArrowLeftIcon } from "lucide-react";
-import { useCallback } from "react";
+import { useEffect, useRef } from "react";
 
 const backButton: Record<CreateVaultStep, CreateVaultStep> = {
   VARIANT: "VARIANT",
@@ -31,48 +35,83 @@ export function CreateVaultDialog() {
   const { isOpen, setIsOpen, options, setOptions, resetOptions } =
     useCreateVaultDialog();
   const { step, provider, config, autoSelectedProvider } = options;
+  const creating = useCreatingVault();
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
-  const close = useCallback(() => {
-    setIsOpen(false);
-  }, [setIsOpen]);
+  useEffect(() => {
+    if (isOpen) titleRef.current?.focus();
+  }, [isOpen, step]);
 
-  const reset = useCallback(() => {
-    resetOptions();
-  }, [resetOptions]);
-
-  const showFirstVaultTitle = !vaults?.length;
+  const canGoBack = step !== "VARIANT" && !autoSelectedProvider;
+  const isChoosingStorage = step === "VARIANT" || step === "PROVIDER";
+  const ProviderIcon =
+    step === "CONFIG" && provider ? providerIcons[provider] : null;
+  const title =
+    step === "CONFIG" && provider
+      ? t(`vault:providers.${provider}.name`)
+      : step === "PROVIDER"
+        ? t("providers.title")
+        : vaults?.length
+          ? t("title.default")
+          : t("title.first");
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen} onClosed={reset}>
-      <DialogContent className="w-120 block max-h-[80vh] overflow-y-auto">
-        <div className="flex items-center gap-3">
-          {step !== "VARIANT" && !autoSelectedProvider ? (
-            <Button
-              onClick={() => {
-                if (step === "DETAILS" && provider === "CLOUDBLINK")
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!creating) setIsOpen(open);
+      }}
+      onClosed={resetOptions}
+    >
+      <DialogContent
+        showCloseButton={!creating}
+        initialFocus={titleRef}
+        className={cn(
+          "ph-no-capture ph-mask",
+          "flex flex-col gap-5 p-7 compact:gap-3 compact:py-5",
+          isChoosingStorage ? "w-176" : "w-132 compact:w-164",
+        )}
+      >
+        <DialogHeader className="shrink-0 pr-9">
+          <div className="flex items-center gap-2.5">
+            {canGoBack && (
+              <Button
+                aria-label={t("back")}
+                disabled={creating}
+                className="-my-1 -ml-2.5"
+                onClick={() =>
                   setOptions({
-                    step: "VARIANT",
-                    autoSelectedProvider: false,
-                  });
-                else
-                  setOptions({
-                    step: backButton[step],
-                    autoSelectedProvider: false,
-                  });
-              }}
-              variant="ghost"
-              size="icon-xs"
+                    step:
+                      step === "DETAILS" && provider === "CLOUDBLINK"
+                        ? "VARIANT"
+                        : backButton[step],
+                  })
+                }
+                variant="ghost"
+                size="icon-sm"
+              >
+                <ArrowLeftIcon />
+              </Button>
+            )}
+            {ProviderIcon && (
+              <span aria-hidden="true">
+                <ProviderIcon className="size-7" />
+              </span>
+            )}
+            <DialogTitle
+              ref={titleRef}
+              tabIndex={-1}
+              className="text-[22px] outline-none"
             >
-              <ArrowLeftIcon />
-            </Button>
-          ) : null}
-          <DialogTitle>
-            {showFirstVaultTitle ? t("title.first") : t("title.default")}
-          </DialogTitle>
-        </div>
-        <DialogDescription className="sr-only">
-          {t("description")}
-        </DialogDescription>
+              {title}
+            </DialogTitle>
+          </div>
+          <DialogDescription
+            className={step === "VARIANT" ? undefined : "sr-only"}
+          >
+            {t("description")}
+          </DialogDescription>
+        </DialogHeader>
         {step === "VARIANT" ? (
           <CreateVaultVariant
             selectCloud={() => {
@@ -112,11 +151,9 @@ export function CreateVaultDialog() {
           />
         ) : step === "DETAILS" ? (
           <CreateVaultDetails
+            creating={creating}
             providerType={provider}
-            onSubmit={() => {
-              close();
-              setTimeout(reset, 100);
-            }}
+            onSubmit={() => setIsOpen(false)}
             config={config}
             autoSelectedProvider={autoSelectedProvider}
             onChangeStorage={() =>

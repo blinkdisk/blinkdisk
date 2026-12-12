@@ -7,6 +7,7 @@ import { useVault } from "@desktop/hooks/queries/use-vault";
 import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
+import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
 import { convertPolicyToCore } from "@desktop/lib/policy";
 import {
   type PolicyTarget,
@@ -37,6 +38,7 @@ export function useActivateSourceDraftPolicy({
   const { data: space } = useSpace();
 
   return useMutation({
+    networkMode: "always",
     mutationKey: ["core", "source", "policy", "draft", "activate"],
     mutationFn: async ({
       policy,
@@ -67,9 +69,16 @@ export function useActivateSourceDraftPolicy({
         policy: convertPolicyToCore(policy),
       });
 
-      await vaultApi(vaultId).delete("/api/v1/policy", {
-        params: policyTargetToKopiaParams(draftTarget),
-      });
+      // Creating the source succeeded even if removing its draft fails.
+      try {
+        await vaultApi(vaultId).delete("/api/v1/policy", {
+          params: policyTargetToKopiaParams(draftTarget),
+        });
+      } finally {
+        await invalidateVaultSources(queryClient, queryKeys, vaultId, {
+          policies: true,
+        });
+      }
 
       const id = buildSourceId({
         device: draftTarget.hostName,
@@ -96,18 +105,6 @@ export function useActivateSourceDraftPolicy({
       posthog.capture("source_add", {
         vaultId: res.vaultId,
       });
-
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.source.list(res.vaultId, {
-            deviceName: res.target.hostName,
-            userName: res.target.userName,
-          }),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.policy.all,
-        }),
-      ]);
 
       await navigate({
         to: "/$accountId/$vaultId/$sourceId",

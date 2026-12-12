@@ -10,6 +10,8 @@ import {
   DropdownMenuTrigger,
 } from "@blinkdisk/ui/dropdown-menu";
 import { Skeleton } from "@blinkdisk/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@blinkdisk/ui/tooltip";
+import { BackupIcon } from "@desktop/components/backups/icon";
 import { BackupProgress } from "@desktop/components/backups/progress";
 import { SourcePreview } from "@desktop/components/sources/preview";
 import { useBackupStartFeedback } from "@desktop/hooks/mutations/core/use-backup-start-feedback";
@@ -18,18 +20,21 @@ import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list
 import { useDeleteSourceDialog } from "@desktop/hooks/state/use-delete-source-dialog";
 import type { SelectedProfile } from "@desktop/hooks/use-profile";
 import { useRelativeTime } from "@desktop/hooks/use-relative-time";
+import { getBackupIssue } from "@desktop/lib/backup-issue";
 import { formatInt, formatSize } from "@desktop/lib/number";
 import { policyTargetToSearch } from "@desktop/lib/policy-target";
+import { preserveProfileSearch } from "@desktop/lib/profile";
+import { buildVaultStats, hasCompleteSnapshot } from "@desktop/lib/vault-stats";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  CloudUploadIcon,
+  CircleCheckIcon,
+  Clock3Icon,
+  EllipsisIcon,
   FileCogIcon,
   FolderSearchIcon,
-  MoreVerticalIcon,
   SquareIcon,
   TrashIcon,
 } from "lucide-react";
-import { useMemo } from "react";
 
 type SourceListProps = {
   sources: CoreSourceItem[] | undefined | null;
@@ -43,9 +48,9 @@ export function SourceList({
   allowBackupActions = true,
 }: SourceListProps) {
   return (
-    <div className="mt-6 flex flex-col gap-3">
+    <div className="surface divide-y">
       {(sources === undefined || sources === null
-        ? (new Array(20).fill(undefined) as undefined[])
+        ? (new Array(4).fill(undefined) as undefined[])
         : sources
       ).map((source, index) => (
         <Source
@@ -67,7 +72,9 @@ type SourceProps = {
 
 function Source({ source, profile, allowBackupActions }: SourceProps) {
   const { t } = useAppTranslation("folder.list.item");
-  const formattedTime = useRelativeTime(source?.lastSnapshot?.startTime);
+  const snapshot = source?.lastSnapshot;
+  const timestamp = snapshot?.endTime || snapshot?.startTime;
+  const formattedTime = useRelativeTime(timestamp);
   const sourceTypeKey = isFileLikeSource(source?.type) ? "file" : "folder";
 
   const { startBackup, isStartingBackup } = useBackupStartFeedback({
@@ -75,22 +82,19 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
     isRunning: source?.status === "PENDING" || source?.status === "UPLOADING",
     source,
   });
-  const { mutate: cancelBackup } = useCancelBackup({ profile });
+  const { mutate: cancelBackup } = useCancelBackup();
   const { openDeleteSourceDialog } = useDeleteSourceDialog();
   const navigate = useNavigate({ from: "/$accountId/$vaultId" });
 
-  const showProgress = useMemo(
-    () =>
-      source &&
-      source.status === "UPLOADING" &&
-      source.currentTaskStatus !== "CANCELING",
-    [source],
-  );
-
-  const showStartTime = useMemo(
-    () => source?.lastSnapshot && !source.lastSnapshot.incomplete,
-    [source],
-  );
+  const cancelling =
+    source?.status === "UPLOADING" && source.currentTaskStatus === "CANCELING";
+  const showProgress = source?.status === "UPLOADING" && !cancelling;
+  const canStart =
+    source && allowBackupActions && ["IDLE", "REMOTE"].includes(source.status);
+  const completed = !!source && hasCompleteSnapshot(source);
+  const issue = getBackupIssue(source);
+  const stats = source && completed ? buildVaultStats([source]) : undefined;
+  const label = source?.name || source?.source.path;
 
   const sourceSelectedProfile: SelectedProfile | undefined = source
     ? {
@@ -99,135 +103,194 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
       }
     : profile;
 
-  const sourceRouteParams = (params: {
-    accountId?: string;
-    vaultId: string;
-  }) => ({
-    ...params,
-    sourceId: source?.id || "",
-  });
+  const sourceRouteParams = { sourceId: source?.id ?? "" };
 
   return (
-    <div className="bg-card hover:bg-card-hover ring-ring relative flex flex-row items-center justify-between gap-2 rounded-2xl border p-4 outline-none transition-colors focus-visible:ring-2">
-      {source && sourceRouteParams ? (
+    <div className="ph-no-capture ph-mask source-row group hover:bg-card-hover relative isolate flex min-h-18 items-center gap-3 px-5 py-3.5 transition-colors first:rounded-t-2xl last:rounded-b-2xl compact:min-h-15 compact:px-4 compact:py-2">
+      {showProgress && !!source.upload?.progress && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]"
+        >
+          <div
+            className="from-primary/3 to-primary/9 h-full origin-left bg-linear-to-r transition-transform duration-700 ease-out"
+            style={{
+              transform: `scaleX(${Math.min(1, Math.max(0, source.upload.progress))})`,
+            }}
+          />
+        </div>
+      )}
+      {source && (
         <Link
           to="/$accountId/$vaultId/$sourceId"
           from="/$accountId/$vaultId"
           params={sourceRouteParams}
-          className="absolute inset-0"
+          search={preserveProfileSearch}
+          aria-label={t("browse", { name: label })}
+          title={source.source.path}
+          className="ph-no-capture ph-mask absolute inset-0 z-1 rounded-lg"
         />
-      ) : null}
-      <SourcePreview source={source} />
-      <div className="flex items-center gap-3">
-        {showStartTime || showProgress ? (
-          <>
-            {showProgress && source ? (
-              <BackupProgress upload={source.upload} size="sm" />
-            ) : showStartTime ? (
-              <div className="flex flex-col items-end gap-0.5">
-                <p className="text-foreground whitespace-nowrap text-sm">
-                  {source ? formattedTime : <Skeleton width={100} />}
-                </p>
-                {source?.lastSnapshot ? (
-                  <p className="text-muted-foreground whitespace-nowrap text-xs">
-                    {t("stats", {
-                      fileCount: formatInt(
-                        (source.lastSnapshot.stats?.cachedFiles || 0) +
-                          (source.lastSnapshot.stats?.nonCachedFiles || 0),
-                      ),
-                      size: formatSize(
-                        source.lastSnapshot.stats?.totalSize || 0,
-                      ),
-                    })}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-            <div className={showStartTime ? "h-8 border-r" : "h-6 border-r"} />
-          </>
-        ) : null}
+      )}
+      <SourcePreview
+        source={source}
+        detail={
+          allowBackupActions && source ? (
+            <span className="truncate">
+              {stats
+                ? t("stats", {
+                    count: stats.fileCount,
+                    fileCount: formatInt(stats.fileCount),
+                    size: formatSize(stats.totalSize),
+                  })
+                : source.source.path}
+            </span>
+          ) : undefined
+        }
+      />
+      <div className="flex shrink-0 items-center gap-3">
         {source ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  size="icon-sm"
-                  className="[&_svg]:size-5"
-                  variant="ghost"
-                >
-                  <MoreVerticalIcon />
-                </Button>
-              }
-            />
-            <DropdownMenuContent className="w-48" align="end">
-              <DropdownMenuItem
+          showProgress ? (
+            <BackupProgress upload={source.upload} size="sm" />
+          ) : cancelling || source.status === "PENDING" ? (
+            <span className="text-muted-foreground flex items-center gap-1.5 text-[13px]">
+              <Clock3Icon className="size-4" />
+              {t(cancelling ? "cancelling" : "queued")}
+            </span>
+          ) : source.status === "FAILED" ? (
+            <span className="text-amber-700 dark:text-amber-300 text-[13px]">
+              {t("vault:status.UNAVAILABLE")}
+            </span>
+          ) : completed && timestamp ? (
+            <time
+              className="text-muted-foreground flex items-center gap-2 whitespace-nowrap text-[13px]"
+              dateTime={timestamp}
+            >
+              {!issue && <CircleCheckIcon className="text-success size-4" />}
+              {formattedTime}
+            </time>
+          ) : (
+            <span className="text-muted-foreground text-[13px]">
+              {t(snapshot?.incomplete ? "incomplete" : "noBackups")}
+            </span>
+          )
+        ) : (
+          <Skeleton width={110} />
+        )}
+        <div className="relative z-2 flex items-center gap-0.5">
+          {allowBackupActions && (
+            <div className="grid place-items-center">
+              {canStart ? (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t("backUp", { name: label })}
+                        className="text-muted-foreground hover:text-accent-foreground hover:bg-accent"
+                        onClick={() =>
+                          startBackup({ path: source.source.path })
+                        }
+                        disabled={isStartingBackup}
+                      >
+                        <BackupIcon className="size-4.5" />
+                      </Button>
+                    }
+                  />
+                  <TooltipContent>
+                    {t(`dropdown.backup.${sourceTypeKey}`)}
+                  </TooltipContent>
+                </Tooltip>
+              ) : null}
+            </div>
+          )}
+          {source ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
                 render={
-                  <Link
-                    to="/$accountId/$vaultId/$sourceId"
-                    from="/$accountId/$vaultId"
-                    params={sourceRouteParams}
+                  <Button
+                    size="icon-sm"
+                    aria-label={t("more", { name: label })}
+                    className="text-muted-foreground hover:text-foreground data-popup-open:bg-muted"
+                    variant="ghost"
                   >
-                    <FolderSearchIcon />
-                    {t("dropdown.browse")}
-                  </Link>
+                    <EllipsisIcon className="size-5" />
+                  </Button>
                 }
               />
-              <DropdownMenuSeparator />
-              <DropdownMenuGroup>
-                {allowBackupActions &&
-                source.status === "UPLOADING" &&
-                source.currentTaskStatus !== "CANCELING" ? (
+              <DropdownMenuContent className="w-52" align="end">
+                <DropdownMenuItem
+                  render={
+                    <Link
+                      className="ph-no-capture"
+                      to="/$accountId/$vaultId/$sourceId"
+                      from="/$accountId/$vaultId"
+                      params={sourceRouteParams}
+                      search={preserveProfileSearch}
+                    >
+                      <FolderSearchIcon />
+                      {t("dropdown.browse")}
+                    </Link>
+                  }
+                />
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  {allowBackupActions &&
+                  source.status === "UPLOADING" &&
+                  source.currentTaskStatus !== "CANCELING" ? (
+                    <DropdownMenuItem
+                      onClick={() =>
+                        cancelBackup({ taskId: source.currentTask })
+                      }
+                    >
+                      <SquareIcon />
+                      {t("dropdown.cancel")}
+                    </DropdownMenuItem>
+                  ) : canStart ? (
+                    <DropdownMenuItem
+                      onClick={() => startBackup({ path: source.source.path })}
+                      disabled={isStartingBackup}
+                    >
+                      <BackupIcon />
+                      {t(`dropdown.backup.${sourceTypeKey}`)}
+                    </DropdownMenuItem>
+                  ) : null}
                   <DropdownMenuItem
-                    onClick={() => cancelBackup({ taskId: source.currentTask })}
+                    onClick={() =>
+                      navigate({
+                        to: "/$accountId/$vaultId/policies",
+                        search: policyTargetToSearch({
+                          kind: "SOURCE",
+                          hostName: source.source.host,
+                          userName: source.source.userName,
+                          path: source.source.path,
+                        }),
+                      })
+                    }
                   >
-                    <SquareIcon />
-                    {t("dropdown.cancel")}
+                    <FileCogIcon />
+                    {t(`dropdown.settings.${sourceTypeKey}`)}
                   </DropdownMenuItem>
-                ) : allowBackupActions &&
-                  ["IDLE", "REMOTE"].includes(source.status) ? (
-                  <DropdownMenuItem
-                    onClick={() => startBackup({ path: source.source.path })}
-                    disabled={isStartingBackup}
-                  >
-                    <CloudUploadIcon />
-                    {t(`dropdown.backup.${sourceTypeKey}`)}
-                  </DropdownMenuItem>
-                ) : null}
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() =>
-                    navigate({
-                      to: "/$accountId/$vaultId/policies",
-                      search: policyTargetToSearch({
-                        kind: "SOURCE",
-                        hostName: source.source.host,
-                        userName: source.source.userName,
-                        path: source.source.path,
-                      }),
+                    openDeleteSourceDialog({
+                      sourceId: source.id,
+                      profile: sourceSelectedProfile,
                     })
                   }
+                  variant="destructive"
                 >
-                  <FileCogIcon />
-                  {t(`dropdown.settings.${sourceTypeKey}`)}
+                  <TrashIcon />
+                  {t(`dropdown.delete.${sourceTypeKey}`)}
                 </DropdownMenuItem>
-              </DropdownMenuGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={() =>
-                  openDeleteSourceDialog({
-                    sourceId: source.id,
-                    profile: sourceSelectedProfile,
-                  })
-                }
-                variant="destructive"
-              >
-                <TrashIcon />
-                {t(`dropdown.delete.${sourceTypeKey}`)}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <Skeleton width="1.25rem" height="1.25rem" />
-        )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            <Skeleton width="1.25rem" height="1.25rem" />
+          )}
+        </div>
       </div>
     </div>
   );

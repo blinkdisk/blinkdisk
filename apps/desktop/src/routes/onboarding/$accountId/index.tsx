@@ -26,6 +26,7 @@ const views: Record<OnboardingView, ComponentType> = {
 };
 
 function RouteComponent() {
+  const { accountId } = Route.useParams();
   const { view } = useOnboarding();
   const posthog = usePostHog();
 
@@ -35,5 +36,5 @@ function RouteComponent() {
 
   const View = views[view];
 
-  return <View key={view} />;
+  return <View key={`${accountId}:${view}`} />;
 }

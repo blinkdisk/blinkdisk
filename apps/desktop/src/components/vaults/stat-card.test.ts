@@ -12,6 +12,13 @@ describe("getHistoryTrend", () => {
     });
   });
 
+  it("does not claim zero growth when there was no baseline", () => {
+    expect(getHistoryTrend([0, 0, 100])).toEqual({
+      direction: "new",
+      percent: null,
+    });
+  });
+
   it("returns up for positive change", () => {
     expect(getHistoryTrend([10, 15])).toEqual({
       direction: "up",

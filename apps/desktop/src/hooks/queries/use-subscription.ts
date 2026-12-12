@@ -1,6 +1,6 @@
 import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
-import { trpc } from "@desktop/lib/trpc";
+import { createTrpcClient } from "@desktop/lib/trpc";
 import { useQuery } from "@tanstack/react-query";
 
 type UseSubscriptionOptions = {
@@ -8,13 +8,14 @@ type UseSubscriptionOptions = {
 };
 
 export function useSubscription(options?: UseSubscriptionOptions) {
-  const { isOnlineAccount } = useAccountId();
+  const { accountId, isOnlineAccount } = useAccountId();
   const { queryKeys } = useQueryKey();
 
   return useQuery({
     queryKey: queryKeys.subscription.detail(),
     queryFn: () => {
-      return trpc.payment.getSubscription.query();
+      if (!accountId || !isOnlineAccount) return null;
+      return createTrpcClient(accountId).payment.getSubscription.query();
     },
     refetchInterval: options?.refetchInterval,
     enabled: !!isOnlineAccount,

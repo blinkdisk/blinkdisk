@@ -1,43 +1,67 @@
 {
   "table": {
+    "label": "Backed up files and folders",
     "name": "Name",
     "size": "Size",
     "modified": "Last modified",
     "mode": "Mode",
     "uid": "UID",
     "gid": "GID",
+    "actions": "Actions",
+    "open": "Open {{name}}",
+    "restoreFile": "Restore {{name}}",
+    "select": "Select {{name}}",
+    "selectAll": "Select all visible items",
+    "count_one": "{{formatted}} item",
+    "count_other": "{{formatted}} items",
+    "selected": "{{formatted}} selected",
+    "hidden": "{{formatted}} hidden by search",
+    "clearSelection": "Clear selection",
+    "path": {
+      "label": "Folder path",
+      "root": "All files",
+      "up": "Go to parent folder",
+      "ancestors": "Show parent folders"
+    },
     "symlink": {
       "tooltip": "Symbolic link"
     },
     "search": {
-      "placeholder": "Search for files or folders..."
+      "placeholder": "Search this folder",
+      "clear": "Clear search"
     },
     "columns": {
-      "button": "Columns"
+      "button": "Choose columns"
     },
     "empty": {
-      "title": "Empty folder",
-      "description": "This folder was empty at the time the backup was created. Add the missing files to the folder and create a new backup."
+      "title": "This folder was empty",
+      "description": "There were no files here at the time of this backup."
     },
     "emptySearch": {
-      "title": "No files found",
-      "description": "No files or folders matched your search query. Try a different query or add the missing files to the folder."
+      "title": "No matches in this folder",
+      "description": "Try a different name or look in another folder."
+    },
+    "error": {
+      "title": "Couldn’t open this folder",
+      "retry": "Try again"
     },
     "mount": {
       "active": {
-        "title": "Backup currently mounted",
-        "description": "Mounted at {{path}}"
+        "title": "Backup mounted read-only"
       },
       "open": {
+        "description": "Open a read-only copy of this backup. Restore files to edit them.",
+        "error": "Couldn’t open the mounted folder. Try opening the path shown in BlinkDisk.",
+        "invalidPath": "This folder name can’t be opened on this device. Try opening its parent folder.",
         "windows": "Open in Explorer",
         "macos": "Open in Finder",
-        "other": "Open in files"
+        "other": "Open in Files"
       },
       "stop": {
-        "button": "Stop mount",
+        "button": "Unmount",
         "error": {
-          "title": "Failed to stop mount",
-          "description": "The mount might still be in use. Try closing any applications that are using the mount."
+          "title": "Couldn’t unmount this backup",
+          "description": "Close any applications using the mounted backup, then try again."
         }
       }
     },
@@ -47,57 +71,82 @@
       "selected_other": "Restore {{count}} items",
       "single": {
         "dialog": {
-          "title": "Select restore destination folder"
+          "title": "Choose where to restore this item"
         }
       },
       "multiple": {
         "dialog": {
-          "title": "Select restore destination folder"
+          "title": "Choose where to restore these items"
         }
       }
     }
   },
   "restoreDialog": {
     "title": "Restore folder",
-    "description": "Restore a folder from a backup.",
+    "description": "Choose how and where to save this copy.",
+    "fallback": "Folder",
     "type": {
-      "label": "Restore type",
+      "label": "Restore as",
       "items": {
         "ZIP": "ZIP archive",
         "UNPACKED": "Unpacked files"
       }
     },
     "filePath": {
-      "label": "ZIP file path",
-      "placeholder": "Select destination file path",
+      "label": "ZIP file",
+      "placeholder": "Choose a name and location",
       "defaultFileName": "{{directory}}-{{date}}-Restore.zip"
     },
     "directoryPath": {
-      "label": "Destination folder path",
-      "placeholder": "Select destination folder path"
+      "label": "Destination folder",
+      "placeholder": "Choose a folder"
     },
     "compress": {
-      "label": "Compress ZIP file",
-      "description": "Reduces the size, but slows down the restore"
+      "label": "Compress files",
+      "description": "Creates a smaller archive and takes a little longer."
     },
     "warning": {
-      "title": "Files might be overwritten",
-      "description": "The selected folder is not empty. Existing files and folders could potentially be overwritten with the restored files. Consider creating a new empty folder instead."
+      "title": "This folder isn’t empty",
+      "description": "Restoring here can overwrite existing files and folders. Choose an empty folder to keep both copies."
+    },
+    "unavailable": {
+      "title": "Couldn’t check this folder",
+      "description": "Check that the folder is available and you have permission to open it, then try again."
     },
     "confirmed": {
-      "label": "I understand that files might be overwritten"
+      "label": "I understand that files may be overwritten"
     },
-    "submit": "Restore"
+    "submit": "Restore folder",
+    "createZip": "Create ZIP archive"
   },
   "restore": {
-    "title": "Restore in progress",
-    "description": {
-      "files_one": "Currently restoring {{files}} file",
-      "files_other": "Currently restoring {{files}} files",
-      "directories_one": "Currently restoring {{directories}} folder",
-      "directories_other": "Currently restoring {{directories}} folders",
-      "both": "Currently restoring {{files}} file(s) and {{directories}} folder(s)"
+    "refresh": {
+      "failed": "Couldn’t refresh restore progress.",
+      "retry": "Try again"
     },
-    "openFolder": "Open folder"
+    "status": {
+      "RUNNING": "Restoring",
+      "CANCELING": "Canceling restore",
+      "CANCELED": "Restore canceled",
+      "COMPLETE": "Restore finished",
+      "CLEANUP_NEEDED": "Restore finished with temporary files left over",
+      "FAILED": "Restore failed",
+      "PARTIAL": "Restore finished with issues",
+      "UNKNOWN": "Couldn’t confirm the restore"
+    },
+    "details": {
+      "CLEANUP_NEEDED": "Your files were restored. BlinkDisk couldn’t remove every temporary copy from the destination folder.",
+      "CANCELED": "Files already restored may still be in the destination folder.",
+      "FAILED": "Some files may have been saved. Check the destination before trying again.",
+      "PARTIAL": "Check the destination folder. Some items or their permissions may be missing.",
+      "UNKNOWN": "The restore may still be running. Check the destination before starting another one."
+    },
+    "files_one": "{{formatted}} file",
+    "files_other": "{{formatted}} files",
+    "folders_one": "{{formatted}} folder",
+    "folders_other": "{{formatted}} folders",
+    "both": "{{files}} and {{folders}}",
+    "openFolder": "Open folder",
+    "openFailed": "Couldn’t open the destination folder. Check that it’s still available."
   }
 }

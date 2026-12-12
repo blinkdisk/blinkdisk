@@ -1,5 +1,6 @@
 import { getStorageProvider } from "@blinkdisk/constants/providers";
 import { STORAGE_USAGE_WARNING_THRESHOLD } from "@blinkdisk/constants/space";
+import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import {
   Carousel,
   type CarouselApi,
@@ -8,6 +9,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@blinkdisk/ui/carousel";
+import { StorageCard } from "@desktop/components/accounts/storage-card";
 import { SidebarLocalOnlyAlert } from "@desktop/components/sidebar/local-only-alert";
 import { SidebarOfflineAlert } from "@desktop/components/sidebar/offline-alert";
 import { SidebarReviewAlert } from "@desktop/components/sidebar/review-alert";
@@ -20,6 +22,7 @@ import { useVaultList } from "@desktop/hooks/queries/use-vault-list";
 import { useUpdateDialog } from "@desktop/hooks/state/use-update-dialog";
 import { useAppStorage } from "@desktop/hooks/use-app-storage";
 import { useOffline } from "@desktop/hooks/use-offline";
+import { useRouterState } from "@tanstack/react-router";
 import AutoHeight from "embla-carousel-auto-height";
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -31,6 +34,11 @@ type SidebarAlertSlide = {
 };
 
 export function SidebarAlerts() {
+  const { t } = useAppTranslation("sidebar");
+  const onCloudBlink = useRouterState({
+    select: ({ matches }) =>
+      matches.at(-1)?.routeId === "/$accountId/cloudblink",
+  });
   const { isOffline } = useOffline();
   const { data: space } = useSpace();
   const { data: vault } = useVault();
@@ -79,14 +87,21 @@ export function SidebarAlerts() {
     });
   }
 
-  if (onlyLocalVaults && !cloudBackupDismissedAt) {
+  if (onlyLocalVaults && !cloudBackupDismissedAt && !onCloudBlink && !space) {
     alerts.push({
       key: "local-vaults",
       alert: <SidebarLocalOnlyAlert />,
     });
   }
 
-  if (space?.trialStartedAt && space.trialEndsAt) {
+  if (
+    !onCloudBlink &&
+    space?.trialStartedAt &&
+    space.trialEndsAt &&
+    space.capacity > 0 &&
+    storagePercentage < 1 &&
+    new Date(space.trialEndsAt).getTime() > Date.now()
+  ) {
     alerts.push({
       key: "trial",
       alert: (
@@ -99,14 +114,19 @@ export function SidebarAlerts() {
     });
   }
 
-  if (storagePercentage >= STORAGE_USAGE_WARNING_THRESHOLD) {
+  if (!onCloudBlink && storagePercentage >= STORAGE_USAGE_WARNING_THRESHOLD) {
     alerts.push({
       key: "storage",
-      alert: <SidebarStorageAlert />,
+      alert: (
+        <SidebarStorageAlert
+          percentage={storagePercentage}
+          inactive={!space?.capacity}
+        />
+      ),
     });
   }
 
-  if (showReviewAlert) {
+  if (showReviewAlert && !isOffline && !onCloudBlink) {
     alerts.push({
       key: "review",
       alert: <SidebarReviewAlert />,
@@ -131,7 +151,8 @@ export function SidebarAlerts() {
     };
   }, [carouselApi]);
 
-  if (!alerts.length) return null;
+  if (!alerts.length) return space && !onCloudBlink ? <StorageCard /> : null;
+  if (alerts.length === 1) return alerts[0]?.alert;
 
   return (
     <Carousel
@@ -141,14 +162,18 @@ export function SidebarAlerts() {
       className="group/alerts"
     >
       <CarouselContent className="-ml-2 items-start transition-[height]">
-        {alerts.map(({ alert, key }) => (
-          <CarouselItem key={key} className="pl-2">
+        {alerts.map(({ alert, key }, index) => (
+          <CarouselItem
+            key={key}
+            className="pl-2"
+            inert={index !== currentAlert}
+          >
             {alert}
           </CarouselItem>
         ))}
       </CarouselContent>
       {scrollSnaps.length > 1 ? (
-        <div className="mt-2 flex items-center justify-between">
+        <div className="mt-2 compact:mt-0.5 flex items-center justify-between">
           <div className="flex gap-0.5">
             <CarouselPrevious
               variant="ghost"
@@ -164,7 +189,7 @@ export function SidebarAlerts() {
               <button
                 key={scrollSnap}
                 type="button"
-                aria-label={`Go to alert ${index + 1}`}
+                aria-label={t("showAlert", { number: index + 1 })}
                 aria-current={index === currentAlert ? "true" : undefined}
                 onClick={() => carouselApi?.scrollTo(index)}
                 className={

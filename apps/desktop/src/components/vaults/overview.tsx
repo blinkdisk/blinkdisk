@@ -1,3 +1,4 @@
+import { resolveStorageProviderType } from "@blinkdisk/constants/providers";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@blinkdisk/ui/button";
 import {
@@ -8,43 +9,42 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@blinkdisk/ui/dropdown-menu";
+import { Loader } from "@blinkdisk/ui/loader";
 import { Skeleton } from "@blinkdisk/ui/skeleton";
 import { cn } from "@blinkdisk/utils/class";
+import { Artwork } from "@desktop/components/artwork";
+import { BackupIcon } from "@desktop/components/backups/icon";
 import { Empty } from "@desktop/components/empty";
 import { SourceList } from "@desktop/components/sources/list";
-import { VaultStatCard } from "@desktop/components/vaults/stat-card";
+import { ProviderArt } from "@desktop/components/vaults/provider-art";
+import { VaultStats } from "@desktop/components/vaults/stat-card";
 import { useBackupStartFeedback } from "@desktop/hooks/mutations/core/use-backup-start-feedback";
-import { useBackupList } from "@desktop/hooks/queries/core/use-backup-list";
 import {
   type CoreSourceItem,
   useSourceList,
 } from "@desktop/hooks/queries/core/use-source-list";
-import { useVaultDevices } from "@desktop/hooks/queries/core/use-vault-devices";
+import { useVaultHistory } from "@desktop/hooks/queries/core/use-vault-history";
 import type { VaultItem } from "@desktop/hooks/queries/use-vault";
 import { useCreateSourceDialog } from "@desktop/hooks/state/use-create-source-dialog";
 import { useLocalProfile } from "@desktop/hooks/use-local-profile";
 import type { SelectedProfile } from "@desktop/hooks/use-profile";
-import { formatCompactInt, formatSize } from "@desktop/lib/number";
 import {
-  getOtherProfiles,
+  groupSourcesByProfile,
   hasMultipleProfileUsers,
-  isSameProfile,
   matchesProfileListFilters,
   type ProfileListFilters,
   profileFromParts,
+  type VaultDevice,
 } from "@desktop/lib/profile";
-import {
-  buildVaultStatHistory,
-  buildVaultStats,
-} from "@desktop/lib/vault-stats";
+import { buildVaultStats } from "@desktop/lib/vault-stats";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   CheckIcon,
   ChevronDownIcon,
-  CloudUploadIcon,
-  FolderPlusIcon,
+  LockKeyholeIcon,
   MonitorIcon,
   PlusIcon,
+  RotateCwIcon,
   UserIcon,
   XIcon,
 } from "lucide-react";
@@ -75,12 +75,6 @@ export function VaultOverview({ vault }: VaultOverviewProps) {
     [localHostName, localUserName],
   );
 
-  const { data: devices } = useVaultDevices();
-  const otherProfiles = useMemo(
-    () => getOtherProfiles(devices, localProfile),
-    [devices, localProfile],
-  );
-
   const otherProfileListFilters = useMemo<ProfileListFilters>(
     () => ({
       deviceName: otherHostName || null,
@@ -102,24 +96,19 @@ export function VaultOverview({ vault }: VaultOverviewProps) {
     [navigate],
   );
 
-  const { data: currentSources } = useSourceList({
-    profile: localProfile,
-  });
-  const { data: allSources } = useSourceList({ unfiltered: true });
-  const { data: backups } = useBackupList({ filters: "none" });
-
-  const otherProfileSources = useMemo(() => {
-    if (!allSources || !localProfile) return undefined;
-
-    return allSources.filter((source) => {
-      const profile = {
-        deviceName: source.source.host,
-        userName: source.source.userName,
-      };
-
-      return !isSameProfile(profile, localProfile);
-    });
-  }, [allSources, localProfile]);
+  const {
+    data: allSources,
+    isError,
+    isFetching,
+    refetch,
+  } = useSourceList({ unfiltered: true });
+  const grouped = useMemo(
+    () => groupSourcesByProfile(allSources, localProfile),
+    [allSources, localProfile],
+  );
+  const currentSources = grouped?.current;
+  const otherProfileSources = grouped?.others;
+  const otherProfiles = grouped?.profiles;
 
   const otherSources = useMemo(
     () =>
@@ -155,190 +144,216 @@ export function VaultOverview({ vault }: VaultOverviewProps) {
     return buildVaultStats(allSources);
   }, [allSources]);
 
-  const statHistory = useMemo(() => {
-    if (!backups) return null;
+  const statHistory = useVaultHistory(allSources, stats);
 
-    return buildVaultStatHistory(backups);
-  }, [backups]);
-
-  const isStatsLoading = !vault || !stats || !statHistory;
-  const isCurrentSourcesLoading = currentSources === undefined;
-  const isOverviewEmpty =
-    Array.isArray(currentSources) &&
-    currentSources.length === 0 &&
-    Array.isArray(otherProfileSources) &&
-    otherProfileSources.length === 0;
+  const isOverviewEmpty = allSources?.length === 0;
+  const stale = isError && !!allSources?.length;
+  const retry = (
+    <Button
+      size="sm"
+      variant="secondary"
+      onClick={() => refetch()}
+      loading={isFetching}
+    >
+      <RotateCwIcon />
+      {t("sources.retry")}
+    </Button>
+  );
 
   return (
-    <div
-      className={cn(
-        "flex min-h-full flex-col overflow-x-hidden p-6",
-        currentSources !== undefined ? "overflow-y-auto" : "overflow-hidden",
-      )}
-    >
-      <div className="grid grid-cols-3 gap-6">
-        <VaultStatCard
-          title={t("stats.totalSize")}
-          value={stats ? formatSize(stats.totalSize) : undefined}
-          history={statHistory?.totalSize}
-          isLoading={isStatsLoading}
-        />
-        <VaultStatCard
-          title={t("stats.files")}
-          value={stats ? formatCompactInt(stats.fileCount) : undefined}
-          history={statHistory?.fileCount}
-          isLoading={isStatsLoading}
-        />
-        <VaultStatCard
-          title={t("stats.directories")}
-          value={stats ? formatCompactInt(stats.directoryCount) : undefined}
-          history={statHistory?.directoryCount}
-          isLoading={isStatsLoading}
-        />
-      </div>
-      <SourceSection
-        title={t("currentProfile.title")}
-        count={currentSources?.length}
-        sources={currentSources}
-        profile={localProfile}
-        actions={
-          isCurrentSourcesLoading ? (
-            <>
-              <Skeleton width="8rem" height="2.75rem" />
-              <Skeleton width="11rem" height="2.75rem" />
-            </>
-          ) : (
-            <>
-              {currentSources && currentSources.length > 0 ? (
-                <Button
-                  onClick={() => startBackup({})}
-                  loading={isStartingBackup}
-                  disabled={!localProfile}
-                  variant="secondary"
-                >
-                  <CloudUploadIcon />
-                  {t("sources.backupAll")}
-                </Button>
-              ) : null}
-              <Button onClick={() => openCreateSource()}>
-                <PlusIcon />
-                {t("sources.addSource")}
-              </Button>
-            </>
-          )
-        }
-        empty={
-          currentSources !== undefined
-            ? {
-                icon: <FolderPlusIcon />,
-                title: t("sources.empty.title"),
-                description: t("sources.empty.description"),
-                children: (
-                  <Button onClick={() => openCreateSource()} size="lg">
+    <div className="app-page min-h-0 flex-1 overflow-y-auto">
+      <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col gap-6 compact:gap-4">
+        <header className="flex items-center justify-between gap-5">
+          <div className="flex min-w-0 items-center gap-3.5">
+            {vault ? (
+              <ProviderArt
+                provider={vault.provider}
+                className="size-14 compact:size-11"
+              />
+            ) : (
+              <Skeleton width={52} height={52} />
+            )}
+            <div className="min-w-0">
+              <h1
+                className="page-title ph-no-capture truncate"
+                title={vault?.name}
+              >
+                {vault?.name ?? <Skeleton width={180} />}
+              </h1>
+              <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-[13px]">
+                {vault ? (
+                  <>
+                    <span className="truncate">
+                      {t(
+                        `vault:providers.${resolveStorageProviderType(vault.provider)}.name`,
+                      )}
+                    </span>
+                    <span className="mx-0.5">·</span>
+                    <LockKeyholeIcon className="size-3.5 shrink-0" />
+                    <span className="shrink-0">{t("encrypted")}</span>
+                  </>
+                ) : (
+                  <Skeleton width={155} />
+                )}
+              </p>
+            </div>
+          </div>
+          {!isOverviewEmpty && !isError && (
+            <div className="flex shrink-0 items-center gap-2.5">
+              {!currentSources ? (
+                <Skeleton width="16rem" height="2.5rem" />
+              ) : (
+                <>
+                  <Button
+                    onClick={() => openCreateSource()}
+                    variant={currentSources?.length ? "secondary" : "default"}
+                    className="h-10 px-4"
+                  >
                     <PlusIcon />
                     {t("sources.addSource")}
                   </Button>
-                ),
+                  {currentSources?.length ? (
+                    <Button
+                      onClick={() => startBackup({})}
+                      disabled={!localProfile || isStartingBackup}
+                      aria-busy={isStartingBackup}
+                      className="h-10 px-4 disabled:opacity-90"
+                    >
+                      {isStartingBackup ? <Loader small /> : <BackupIcon />}
+                      {t(
+                        isStartingBackup
+                          ? "sources.running"
+                          : "sources.backupAll",
+                      )}
+                    </Button>
+                  ) : null}
+                </>
+              )}
+            </div>
+          )}
+        </header>
+
+        {stale && (
+          <div
+            className="surface flex items-center justify-between gap-4 px-4 py-3 text-sm"
+            role="status"
+          >
+            {t("sources.stale")}
+            {retry}
+          </div>
+        )}
+        {isError && !stale ? (
+          <Empty
+            icon={<Artwork name="lantern" className="size-22" />}
+            title={t("sources.unavailable")}
+            description={t("sources.connection")}
+            containerClassName="flex-1"
+          >
+            {retry}
+          </Empty>
+        ) : isOverviewEmpty ? (
+          <Empty
+            icon={<Artwork name="archive" className="size-24" />}
+            title={t("sources.empty.title")}
+            description={t("sources.empty.description")}
+            containerClassName="flex-1 rounded-2xl border border-dashed bg-muted/40"
+          >
+            <Button onClick={() => openCreateSource()}>
+              <PlusIcon />
+              {t("sources.addSource")}
+            </Button>
+          </Empty>
+        ) : (
+          <>
+            <VaultStats key={vault?.id} stats={stats} history={statHistory} />
+            <SourceSection
+              title={t("currentProfile.title")}
+              sources={currentSources}
+              profile={localProfile}
+              allowBackupActions={!stale}
+              actions={
+                localProfile && (
+                  <span className="ph-no-capture text-muted-foreground flex min-w-0 items-center gap-1.5 text-[13px]">
+                    <MonitorIcon className="size-3.5 shrink-0" />
+                    <span className="truncate">{localProfile.deviceName}</span>
+                    <span className="mx-0.5">·</span>
+                    <span className="truncate">{localProfile.userName}</span>
+                  </span>
+                )
               }
-            : undefined
-        }
-        fillAvailableSpace={isOverviewEmpty}
-      />
-      {otherProfiles.length > 0 && !isOverviewEmpty ? (
-        <SourceSection
-          title={t("otherProfiles.title")}
-          count={otherSources?.length}
-          sources={otherSources}
-          profile={null}
-          allowBackupActions={false}
-          actions={
-            <ProfileSelects
-              profiles={otherProfiles}
-              value={otherProfileListFilters}
-              onChange={setOtherProfileListFilters}
+              empty={{
+                title: t("sources.empty.title"),
+                description: t("sources.empty.description"),
+              }}
             />
-          }
-          empty={
-            otherSources !== undefined
-              ? {
-                  icon: <FolderPlusIcon />,
+            {otherProfiles?.length ? (
+              <SourceSection
+                title={t("otherProfiles.title")}
+                sources={otherSources}
+                profile={null}
+                allowBackupActions={false}
+                actions={
+                  <ProfileSelects
+                    profiles={otherProfiles}
+                    value={otherProfileListFilters}
+                    onChange={setOtherProfileListFilters}
+                  />
+                }
+                empty={{
                   title: t("otherProfiles.empty.title"),
                   description: t("otherProfiles.empty.description"),
-                  containerClassName: "mt-8",
-                }
-              : undefined
-          }
-        />
-      ) : null}
+                }}
+              />
+            ) : null}
+          </>
+        )}
+      </div>
     </div>
   );
 }
 
 type SourceSectionProps = {
   title: string;
-  count?: number;
   sources: CoreSourceItem[] | null | undefined;
-  profile?: SelectedProfile;
+  profile: SelectedProfile;
   allowBackupActions?: boolean;
   actions?: React.ReactNode;
-  fillAvailableSpace?: boolean;
-  empty?: {
-    icon: React.ReactNode;
-    title: string;
-    description: string;
-    containerClassName?: string;
-    children?: React.ReactNode;
-  };
+  empty: { title: string; description: string };
 };
 
 function SourceSection({
   title,
-  count,
   sources,
   profile,
   allowBackupActions,
   actions,
-  fillAvailableSpace,
   empty,
 }: SourceSectionProps) {
-  const { t } = useAppTranslation("vault.overview");
-
   return (
-    <section
-      className={cn(
-        "mt-8",
-        fillAvailableSpace && "flex min-h-0 flex-1 flex-col",
-      )}
-    >
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-col">
-          <h2 className="truncate text-xl font-semibold">
-            {sources !== undefined ? title : <Skeleton width={120} />}
-          </h2>
-          <p className="text-muted-foreground text-xs">
-            {sources !== undefined && count !== undefined ? (
-              t("sources.count", { count })
-            ) : (
-              <Skeleton width={120} />
-            )}
-          </p>
-        </div>
-        {actions ? (
-          <div className="flex items-center gap-3">{actions}</div>
-        ) : null}
+    <section>
+      <div className="mb-3.5 flex items-center justify-between gap-4 compact:mb-2">
+        <h2 className="flex shrink-0 items-center gap-2 text-lg font-semibold">
+          {title}
+          {sources?.length ? (
+            <span className="text-muted-foreground bg-muted grid h-5 min-w-5 place-items-center rounded-md px-1 text-xs font-medium tabular-nums">
+              {sources.length}
+            </span>
+          ) : null}
+        </h2>
+        {actions}
       </div>
-      {sources !== null && sources !== undefined && !sources.length && empty ? (
+      {sources?.length === 0 ? (
         <Empty
-          icon={empty.icon}
+          icon={
+            <Artwork
+              name={profile ? "archive" : "search"}
+              className="size-16"
+            />
+          }
           title={empty.title}
           description={empty.description}
-          containerClassName={cn(
-            empty.containerClassName,
-            fillAvailableSpace && "flex-1",
-          )}
-        >
-          {empty.children}
-        </Empty>
+          containerClassName="rounded-2xl border border-dashed"
+        />
       ) : (
         <SourceList
           sources={sources}
@@ -351,7 +366,7 @@ function SourceSection({
 }
 
 type ProfileSelectsProps = {
-  profiles: ReturnType<typeof getOtherProfiles>;
+  profiles: VaultDevice[];
   value: ProfileListFilters;
   onChange: (filters: ProfileListFilters) => void;
 };
@@ -371,7 +386,7 @@ function ProfileSelects({ profiles, value, onChange }: ProfileSelectsProps) {
       <div className="relative">
         <DropdownMenuTrigger
           className={cn(
-            "border-input bg-card hover:bg-card-hover flex h-11 w-64 select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border py-2 pl-3 pr-3 text-sm outline-none transition-colors focus:z-10",
+            "ph-no-capture border-input bg-card hover:bg-card-hover flex h-9 w-56 select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border py-2 pl-3 pr-3 text-sm transition-colors focus:z-10",
           )}
         >
           <div
@@ -407,7 +422,7 @@ function ProfileSelects({ profiles, value, onChange }: ProfileSelectsProps) {
           </button>
         ) : null}
       </div>
-      <DropdownMenuContent align="end" className="w-64">
+      <DropdownMenuContent align="end" className="ph-no-capture w-56">
         <DropdownMenuGroup>
           <DropdownMenuItem
             onClick={() => {
@@ -417,6 +432,7 @@ function ProfileSelects({ profiles, value, onChange }: ProfileSelectsProps) {
               });
             }}
             className="justify-between"
+            aria-current={!isFiltered}
           >
             <span className="flex min-w-0 items-center gap-2">
               <MonitorIcon className="size-4 shrink-0" />
@@ -445,6 +461,7 @@ function ProfileSelects({ profiles, value, onChange }: ProfileSelectsProps) {
                       userName: null,
                     });
                   }}
+                  aria-current={isDeviceSelected}
                   className="justify-between font-medium"
                 >
                   <span className="flex min-w-0 items-center gap-2">
@@ -470,6 +487,7 @@ function ProfileSelects({ profiles, value, onChange }: ProfileSelectsProps) {
                               userName,
                             });
                           }}
+                          aria-current={isUserSelected}
                           className="justify-between pl-8"
                         >
                           <span className="flex min-w-0 items-center gap-2">

@@ -24,6 +24,10 @@ const store = new Store<{
   options: defaultOptions,
 });
 
+export function hasVaultSetupDraft() {
+  return store.state.isOpen && store.state.options.step !== "VARIANT";
+}
+
 export function useCreateVaultDialog() {
   const { isOpen, options } = useStore(store);
 

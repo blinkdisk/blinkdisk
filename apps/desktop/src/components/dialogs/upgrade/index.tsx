@@ -3,6 +3,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
 import { SubscriptionPlans } from "@desktop/components/subscriptions/plans";
@@ -14,21 +15,14 @@ export function UpgradeDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent
-        className="block max-h-[80vh] w-fit max-w-[95vw]"
-        showCloseButton={false}
-      >
-        <SubscriptionPlans
-          cardClassName="w-80"
-          header={
-            <div className="flex flex-col">
-              <DialogTitle className="text-2xl">{t("title")}</DialogTitle>
-              <DialogDescription className="text-sm">
-                {t("description")}
-              </DialogDescription>
-            </div>
-          }
-        />
+      <DialogContent className="block max-w-[47rem] p-6">
+        <DialogHeader className="mb-5 gap-1 pr-10">
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription className="text-[13px]">
+            {t("description")}
+          </DialogDescription>
+        </DialogHeader>
+        <SubscriptionPlans />
       </DialogContent>
     </Dialog>
   );

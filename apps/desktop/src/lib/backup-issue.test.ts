@@ -221,6 +221,22 @@ describe("backup issue details", () => {
     });
   });
 
+  it("shows retained errors after a newer successful snapshot was deleted", () => {
+    const partial = partialSource();
+    partial.lastBackupOutcome = {
+      id: "removed-success",
+      status: "SUCCESS",
+      startTime: "2026-10-25T10:00:00Z",
+      endTime: "2026-10-25T10:02:00Z",
+    };
+    expect(getBackupIssue(partial)?.kind).toBe("partial");
+    expect(getBackupIssueDetails(partial)).toMatchObject({
+      startTime: partial.lastSnapshot.startTime,
+      totalCount: 12,
+      entries: partial.lastSnapshot.rootEntry.summ.errors,
+    });
+  });
+
   it("matches the snapshot to the persisted partial outcome", () => {
     const partial = partialSource();
     partial.lastBackupOutcome = {

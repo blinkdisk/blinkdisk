@@ -2,47 +2,43 @@ import { STORAGE_USAGE_CRITICAL_THRESHOLD } from "@blinkdisk/constants/space";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
 import { Button } from "@blinkdisk/ui/button";
-import { SidebarMenuItem } from "@blinkdisk/ui/sidebar";
-import { useSpace } from "@desktop/hooks/queries/use-space";
 import { useUpgradeDialog } from "@desktop/hooks/state/use-upgrade-dialog";
 import { CircleFadingArrowUpIcon } from "lucide-react";
-import { useMemo } from "react";
 
-export function SidebarStorageAlert() {
+export function SidebarStorageAlert({
+  percentage,
+  inactive,
+}: {
+  percentage: number;
+  inactive: boolean;
+}) {
   const { t } = useAppTranslation("sidebar.storageAlert");
 
   const { openUpgradeDialog } = useUpgradeDialog();
-  const { data: space } = useSpace();
-
-  const percentage = useMemo(() => {
-    if (!space) return 0;
-    if (space.capacity === 0) return 1;
-    return Math.min(space.used / space.capacity, 1);
-  }, [space]);
-
-  const full = useMemo(() => {
-    return percentage >= STORAGE_USAGE_CRITICAL_THRESHOLD;
-  }, [percentage]);
+  const critical = percentage >= STORAGE_USAGE_CRITICAL_THRESHOLD;
+  const state = inactive ? "inactive" : percentage >= 1 ? "full" : "high";
 
   return (
-    <SidebarMenuItem>
-      <Alert variant={full ? "destructive" : "warn"} className="rounded-xl p-4">
-        <AlertTitle className="text-lg font-semibold">
-          {full ? t("full.title") : t("high.title")}
-        </AlertTitle>
-        <AlertDescription className="mt-0.5 text-sm">
-          {full ? t("full.description") : t("high.description")}
-          <Button
-            className="mt-2.5 w-full"
-            size="sm"
-            variant={full ? "destructive" : "warn"}
-            onClick={openUpgradeDialog}
-          >
-            <CircleFadingArrowUpIcon />
-            {t("button")}
-          </Button>
-        </AlertDescription>
-      </Alert>
-    </SidebarMenuItem>
+    <Alert
+      role="status"
+      variant={critical ? "destructive" : "warn"}
+      className="rounded-[14px] p-3.5 compact:p-2.5"
+    >
+      <AlertTitle className="text-[13px] font-semibold line-clamp-none">
+        {t(`${state}.title`)}
+      </AlertTitle>
+      <AlertDescription className="mt-0.5 text-xs leading-relaxed">
+        <span className="compact:hidden">{t(`${state}.description`)}</span>
+        <Button
+          className="mt-2 w-full h-8 text-xs px-2 compact:mt-1 compact:h-7"
+          size="sm"
+          variant="secondary"
+          onClick={openUpgradeDialog}
+        >
+          <CircleFadingArrowUpIcon />
+          {t("button")}
+        </Button>
+      </AlertDescription>
+    </Alert>
   );
 }

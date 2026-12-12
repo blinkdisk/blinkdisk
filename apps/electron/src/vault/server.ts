@@ -1,23 +1,27 @@
 import { spawn } from "node:child_process";
 import { existsSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
+import { createInterface } from "node:readline";
 import { VAULT_SERVER_START_TIMEOUT_MS } from "@blinkdisk/constants/vault";
-import {
-  CoreError,
-  VAULT_SERVER_UNAVAILABLE_MARKER,
-} from "@blinkdisk/utils/error";
 import { generateId } from "@blinkdisk/utils/id";
 import { tryCatch } from "@blinkdisk/utils/try-catch";
 import { log } from "@electron/log";
 import { corePath, globalVaultDirectory } from "@electron/path";
+import { vaultUnavailable } from "@electron/vault/error";
 import { fetchVault } from "@electron/vault/fetch";
-import { vaults } from "@electron/vault/manage";
-import type { VaultServer, VaultStatus } from "@electron/vault/types";
+import { stopVaultProcess } from "@electron/vault/stop";
+import type { VaultInstance, VaultServer } from "@electron/vault/types";
 import { sendWindow } from "@electron/window";
 import { app } from "electron";
 import { CookieJar } from "tough-cookie";
 
-export function startVaultServer(id: string, pollStatus = true) {
+const pendingStarts = new Set<(message: string) => void>();
+
+export function cancelPendingVaultStarts() {
+  for (const fail of pendingStarts) fail("The app is shutting down");
+}
+
+export function startVaultServer(id: string) {
   return new Promise<VaultServer>((res, rej) => {
     const cookies = new CookieJar();
 
@@ -55,32 +59,35 @@ export function startVaultServer(id: string, pollStatus = true) {
       resolve(globalVaultDirectory(), `${id}.config`),
     ];
 
-    const process = spawn(corePath(), args, {});
+    const [process, error] = tryCatch(() => spawn(corePath(), args, {}));
+    if (error) {
+      rej(
+        vaultUnavailable(`Failed to start the backup engine: ${error.message}`),
+      );
+      return;
+    }
 
     let settled = false;
 
     const settle = (action: () => void) => {
       if (settled) return;
       settled = true;
+      pendingStarts.delete(fail);
       clearTimeout(startTimeout);
       action();
     };
 
     const fail = (message: string) =>
       settle(() => {
-        tryCatch(() => process.kill());
-        rej(
-          new CoreError({
-            code: "VAULT_SERVER_UNAVAILABLE",
-            message: `${VAULT_SERVER_UNAVAILABLE_MARKER}: ${message}`,
-          }),
-        );
+        stopVaultProcess(id, process);
+        rej(vaultUnavailable(message));
       });
 
     const startTimeout = setTimeout(
       () => fail("The backup engine did not start in time"),
       VAULT_SERVER_START_TIMEOUT_MS,
     );
+    pendingStarts.add(fail);
 
     process.on("error", (error) =>
       fail(`Failed to start the backup engine: ${error.message}`),
@@ -90,87 +97,95 @@ export function startVaultServer(id: string, pollStatus = true) {
       fail(`The backup engine stopped before it was ready (code ${code})`),
     );
 
-    process?.stdout.on("data", (data) => logFormatted(id, data));
+    process.stdout.on("data", (data) => logFormatted(id, data));
+    process.stdout.on("error", () =>
+      fail("Could not read the backup engine's output"),
+    );
 
-    process?.stderr.on("data", (data) => {
-      const lines = `${data}`.split("\n");
+    // The engine prints one field per line, which can span several pipe reads.
+    const lines = createInterface({
+      input: process.stderr,
+      crlfDelay: Infinity,
+    });
+    lines.on("error", () =>
+      fail("Could not read the backup engine's startup details"),
+    );
+    lines.on("close", () =>
+      fail("The backup engine closed its output before it was ready"),
+    );
+    lines.on("line", (line) => {
+      const parsed = parseServerLine(line);
+      if (!parsed) return;
 
-      for (const line of lines) {
-        const parsed = parseServerLine(line);
-        if (!parsed) continue;
+      switch (parsed.key) {
+        case "SERVER ADDRESS":
+          address = parsed.value;
+          break;
 
-        switch (parsed.key) {
-          case "SERVER ADDRESS":
-            address = parsed.value;
-            break;
+        case "SERVER PASSWORD":
+          password = parsed.value;
+          break;
 
-          case "SERVER PASSWORD":
-            password = parsed.value;
-            break;
+        case "SERVER CONTROL PASSWORD":
+          controlPassword = parsed.value;
+          break;
 
-          case "SERVER CONTROL PASSWORD":
-            controlPassword = parsed.value;
-            break;
+        case "SERVER CERT SHA256":
+          certificateHash = parsed.value;
+          break;
 
-          case "SERVER CERT SHA256":
-            certificateHash = parsed.value;
-            break;
+        case "SERVER CERTIFICATE":
+          certificate = parsed.decoded;
+          break;
 
-          case "SERVER CERTIFICATE":
-            certificate = parsed.decoded;
-            break;
+        case "BDC SPACE UPDATE":
+          sendWindow("space.update", {
+            vaultId: id,
+            space: parsed.parsed,
+          });
+          break;
 
-          case "BDC SPACE UPDATE":
-            sendWindow("space.update", {
-              vaultId: id,
-              space: parsed.parsed,
-            });
-            break;
+        case "BDC VAULT DELETED":
+          // TODO: Clean up vault
+          break;
 
-          case "BDC VAULT DELETED":
-            // TODO: Clean up vault
-            break;
+        // TODO: Handle notification events
+        case "NOTIFICATION":
+          break;
 
-          // TODO: Handle notification events
-          case "NOTIFICATION":
-            break;
-
-          default:
-            logFormatted(id, data);
-        }
-      }
-
-      if (address) {
-        cookies?.setCookieSync(
-          `Kopia-Session-Cookie=${sessionCookie}`,
-          address,
-        );
+        default:
+          logFormatted(id, parsed.raw);
       }
 
       if (
-        address &&
-        password &&
-        controlPassword &&
-        password &&
-        certificate &&
-        certificateHash
-      ) {
-        settle(() => {
-          res({
-            process,
-            cookies,
-            signingKey,
-            sessionCookie,
-            password,
-            controlPassword,
-            certificateHash,
-            certificate,
-            address,
-          });
+        settled ||
+        !address ||
+        !password ||
+        !controlPassword ||
+        !certificate ||
+        !certificateHash
+      )
+        return;
 
-          if (pollStatus) startStatusPool(id);
+      const [, cookieError] = tryCatch(() =>
+        cookies.setCookieSync(`Kopia-Session-Cookie=${sessionCookie}`, address),
+      );
+      if (cookieError)
+        return fail("Could not initialize the backup engine session");
+
+      settle(() => {
+        res({
+          process,
+          cookies,
+          signingKey,
+          sessionCookie,
+          password,
+          controlPassword,
+          certificateHash,
+          certificate,
+          address,
         });
-      }
+      });
     });
   });
 }
@@ -199,42 +214,51 @@ function logFormatted(id: string, data: string) {
   log.info(`[${id}] ${data}`);
 }
 
-async function startStatusPool(id: string) {
-  let i = 0;
-  while (true) {
-    const vault = vaults[id];
-    if (!vault) {
-      await new Promise((res) => setTimeout(res, 1000));
-      continue;
-    }
+export function monitorVaultStatus(vault: VaultInstance) {
+  let stopped = false;
+  let iteration = 0;
+  let nextPoll: ReturnType<typeof setTimeout>;
 
-    const [status, error] = await tryCatch(
-      fetchVault(vault, {
-        method: "GET",
-        path: "/api/v1/repo/status",
-      }) as Promise<{
-        connected?: boolean;
-        initTaskID: string;
-      }>,
+  // A working engine may keep retrying a disconnected drive. Only time out
+  // the wait for the first valid status, and let late responses recover.
+  const firstStatusTimeout = setTimeout(() => {
+    vault.status = "FAILED";
+  }, VAULT_SERVER_START_TIMEOUT_MS);
+
+  async function poll() {
+    const [status] = await tryCatch(
+      () =>
+        fetchVault(vault, {
+          method: "GET",
+          path: "/api/v1/repo/status",
+        }) as Promise<{ connected?: boolean; initTaskID?: string }>,
     );
 
-    if (error) continue;
+    if (stopped) return;
 
-    let vaultStatus: VaultStatus;
-    if (status.connected) vaultStatus = "RUNNING";
-    else if (status.initTaskID) vaultStatus = "STARTING";
-    else vaultStatus = "SETUP";
-
-    i = i + 1;
-    const delay = calculateStatusPollDelay(i);
-
-    if (vaults[id]) {
-      vaults[id].status = vaultStatus;
-      vaults[id].initTask = status.initTaskID || undefined;
+    if (
+      typeof status?.connected === "boolean" &&
+      (status.initTaskID === undefined || typeof status.initTaskID === "string")
+    ) {
+      clearTimeout(firstStatusTimeout);
+      vault.initTask = status.connected
+        ? undefined
+        : status.initTaskID || undefined;
+      if (status.connected) vault.status = "RUNNING";
+      else if (vault.initTask) vault.status = "STARTING";
+      else vault.status = "SETUP";
     }
 
-    await new Promise((res) => setTimeout(res, delay));
+    nextPoll = setTimeout(poll, calculateStatusPollDelay(++iteration));
   }
+
+  void poll();
+
+  return () => {
+    stopped = true;
+    clearTimeout(firstStatusTimeout);
+    clearTimeout(nextPoll);
+  };
 }
 
 export type ParsedServerLine =
@@ -270,8 +294,10 @@ export function parseServerLine(line: string): ParsedServerLine {
         decoded: Buffer.from(value, "base64").toString("ascii"),
       };
 
-    case "BDC SPACE UPDATE":
-      return { key, value, parsed: JSON.parse(value) };
+    case "BDC SPACE UPDATE": {
+      const [parsed, error] = tryCatch(() => JSON.parse(value));
+      return error ? null : { key, value, parsed };
+    }
 
     case "BDC VAULT DELETED":
       return { key: "BDC VAULT DELETED" };

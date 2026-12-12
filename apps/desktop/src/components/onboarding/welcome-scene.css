@@ -1,0 +1,44 @@
+.welcome-scene {
+  background: #fafafa;
+  padding-top: clamp(2rem, 19vh - 4rem, 11vh);
+  padding-bottom: 26vh;
+}
+
+.dark .welcome-scene {
+  background: #19191a;
+}
+
+.welcome-scene .scene-valley {
+  height: min(100%, 60vw);
+  background-size: 100% 100%;
+  mask-image: linear-gradient(transparent, black 44%);
+}
+
+.welcome-scene .scene-valley::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#c0bed2 45%, #b4acd2ee 64%, #baa99833 86%);
+  mix-blend-mode: color;
+}
+
+.dark .welcome-scene .scene-valley::before {
+  background: linear-gradient(#848195 33%, #9189bc 58%, #ada1c155 82%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dark .welcome-scene::before {
+    content: "";
+    position: absolute;
+    top: 38%;
+    left: 10%;
+    width: 10vw;
+    height: 2px;
+    background: linear-gradient(90deg, #fffcea, #cec8ff99 20%, transparent);
+    filter: drop-shadow(0 0 4px #c6baff);
+    rotate: -24deg;
+    transform-origin: left center;
+    opacity: 0;
+    animation: shooting-star 950ms ease-in 1.4s;
+  }
+}

@@ -18,11 +18,16 @@ vi.mock("electron", () => ({
 
 import path from "node:path";
 import { INTERNAL_SCHEME } from "@blinkdisk/constants/app";
+import { VAULT_REQUEST_TIMEOUT_MARKER } from "@blinkdisk/utils/error";
 import {
   isPathSafe,
+  listenProtocol,
   registerProtcol,
   resolveProtocolPath,
 } from "@electron/protocol";
+import { vaultUnavailable } from "@electron/vault/error";
+import { fetchVaultRaw } from "@electron/vault/fetch";
+import { getVault } from "@electron/vault/manage";
 import { protocol } from "electron";
 
 describe("registerProtcol", () => {
@@ -82,5 +87,72 @@ describe("isPathSafe", () => {
   it("returns true for nested paths", () => {
     const filePath = path.resolve(baseDir, "assets/js/main.js");
     expect(isPathSafe(baseDir, filePath)).toBe(true);
+  });
+});
+
+describe("internal vault protocol", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    listenProtocol();
+    vi.mocked(getVault).mockReturnValue({ id: "test" } as ReturnType<
+      typeof getVault
+    >);
+  });
+
+  function requestVault() {
+    const handler = vi.mocked(protocol.handle).mock.calls[0]?.[1];
+    if (!handler) throw new Error("Missing protocol handler");
+    return handler(
+      new Request("app://vault/api/v1/sources", {
+        headers: { "vault-id": "test" },
+      }),
+    );
+  }
+
+  it("returns a JSON error if the vault exited after the renderer read its status", async () => {
+    vi.mocked(getVault).mockImplementationOnce(() => {
+      throw vaultUnavailable();
+    });
+    const response = await requestVault();
+    expect(response.status).toBe(404);
+    expect(response.headers.get("content-type")).toBe("application/json");
+    expect(await response.json()).toEqual({
+      code: "VAULT_SERVER_UNAVAILABLE",
+      error: expect.stringContaining("VAULT_SERVER_UNAVAILABLE"),
+    });
+    expect(fetchVaultRaw).not.toHaveBeenCalled();
+  });
+
+  it("identifies a mid-request worker disconnect without exposing a local socket address", async () => {
+    vi.mocked(fetchVaultRaw).mockRejectedValueOnce(
+      Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:123"), {
+        code: "ECONNREFUSED",
+      }),
+    );
+    const response = await requestVault();
+    expect(await response.json()).toEqual({
+      code: "VAULT_SERVER_UNAVAILABLE",
+      error: expect.not.stringContaining("127.0.0.1"),
+    });
+  });
+
+  it("preserves the timeout marker and returns the renderer's storage error code", async () => {
+    vi.mocked(fetchVaultRaw).mockRejectedValueOnce(
+      new Error(VAULT_REQUEST_TIMEOUT_MARKER),
+    );
+    const response = await requestVault();
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      code: "STORAGE_UNREACHABLE",
+      error: VAULT_REQUEST_TIMEOUT_MARKER,
+    });
+  });
+
+  it("passes through repository errors as before", async () => {
+    const result = { code: "INVALID_PASSWORD", error: "bad password" };
+    vi.mocked(fetchVaultRaw).mockResolvedValueOnce(result);
+    const response = await requestVault();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(result);
   });
 });

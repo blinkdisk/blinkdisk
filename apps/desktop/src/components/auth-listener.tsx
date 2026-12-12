@@ -1,9 +1,12 @@
 import { LOCAL_ACCOUNT_ID } from "@blinkdisk/constants/account";
+import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { useAuthDialog } from "@desktop/hooks/state/use-auth-dialog";
+import { hasVaultSetupDraft } from "@desktop/hooks/state/use-create-vault-dialog";
 import { useMoveVaultsDialog } from "@desktop/hooks/state/use-move-vaults-dialog";
 import {
+  getOnboardingAuthDestination,
   resetOnboarding,
-  resumeOnboardingAfterAuth,
+  setOnboardingView,
 } from "@desktop/hooks/state/use-onboarding";
 import { useAuth } from "@desktop/hooks/use-auth";
 import { completeOnboarding } from "@desktop/hooks/use-onboarding-exit";
@@ -15,34 +18,51 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { usePostHog } from "posthog-js/react";
 import { useCallback, useEffect } from "react";
+import { toast } from "sonner";
+
+async function hasLocalVaults() {
+  const vaults = getVaultCollection(LOCAL_ACCOUNT_ID);
+  await vaults.isReady();
+  return vaults.find({ status: "ACTIVE" }).fetch().length > 0;
+}
 
 export function AuthListener() {
-  const { setIsOpen: setAuthDialogIsOpen } = useAuthDialog();
+  const { t } = useAppTranslation("settings.account");
+  const { finishAuth } = useAuthDialog();
   const { openMoveVaultsDialog } = useMoveVaultsDialog();
-  const { setAuthenticated, accountChanged } = useAuth();
+  const { setAuthenticated, accountChanged, selectAccount } = useAuth();
   const navigate = useNavigate({ from: "/" });
   const posthog = usePostHog();
 
   const onAccountAdd = useCallback(
     async ({ accountId }: { accountId: string }) => {
-      setAuthDialogIsOpen(false);
+      const intent = finishAuth();
 
       await setAuthenticated(true);
+      if (intent === "dismissed") return;
 
       const isOnboarding = isOnboardingActive(
         window.electron.store.get("onboarding") as OnboardingRecord | undefined,
       );
 
       if (isOnboarding) {
-        await accountChanged(accountId, { promptVault: false });
+        const vaults = getVaultCollection(accountId);
+        await vaults.isReady();
 
-        const hasVaults =
-          getVaultCollection(accountId).find({ status: "ACTIVE" }).fetch()
-            .length > 0;
+        // A canceled browser flow can still complete after storage was changed.
+        const requestedCloudBlink = intent === "onboarding-cloudblink";
+        const destination = getOnboardingAuthDestination(requestedCloudBlink);
+        if (!destination) return;
+
+        if (!(await accountChanged(accountId, { promptVault: false }))) return;
+        if (getOnboardingAuthDestination(requestedCloudBlink) !== destination)
+          return;
+
+        const hasVaults = vaults.find({ status: "ACTIVE" }).fetch().length > 0;
 
         if (!hasVaults) {
-          resumeOnboardingAfterAuth();
-          navigate({
+          setOnboardingView(destination);
+          await navigate({
             to: "/onboarding/$accountId",
             params: { accountId },
             replace: true,
@@ -53,26 +73,26 @@ export function AuthListener() {
         // Signing in to an account that is already set up ends the setup.
         posthog.capture("onboarding_skipped", { reason: "existing_account" });
         await completeOnboarding();
-      } else {
-        await navigate({
-          to: "/$accountId/loading",
-          params: { accountId },
-        });
-
-        await accountChanged(accountId);
       }
 
-      const navigation = navigate({
-        to: "/$accountId",
-        params: { accountId },
-      });
-      if (isOnboarding) void navigation.then(resetOnboarding);
+      const startCloudBlink = !isOnboarding && intent === "cloudblink";
+      const offerMove = !startCloudBlink && (await hasLocalVaults());
+      if (!isOnboarding) {
+        // A browser callback can arrive while a different vault is being set up.
+        if (hasVaultSetupDraft()) return;
+        const selected = await selectAccount(accountId, {
+          promptVault: startCloudBlink ? true : offerMove ? false : undefined,
+        });
+        if (!selected) return;
+      } else {
+        await navigate({
+          to: "/$accountId",
+          params: { accountId },
+        });
+        resetOnboarding();
+      }
 
-      const localVaults = getVaultCollection(LOCAL_ACCOUNT_ID)
-        .find({ status: "ACTIVE" })
-        .fetch();
-
-      if (localVaults.length) {
+      if (offerMove) {
         openMoveVaultsDialog({
           allVaults: true,
           toAccountId: accountId,
@@ -80,9 +100,10 @@ export function AuthListener() {
       }
     },
     [
-      setAuthDialogIsOpen,
+      finishAuth,
       setAuthenticated,
       accountChanged,
+      selectAccount,
       navigate,
       openMoveVaultsDialog,
       posthog,
@@ -90,8 +111,14 @@ export function AuthListener() {
   );
 
   useEffect(() => {
-    return window.electron.auth.onAccountAdd(onAccountAdd);
-  }, [onAccountAdd]);
+    return window.electron.auth.onAccountAdd(async (payload) => {
+      try {
+        await onAccountAdd(payload);
+      } catch {
+        toast.error(t("switchError"));
+      }
+    });
+  }, [onAccountAdd, t]);
 
   return null;
 }

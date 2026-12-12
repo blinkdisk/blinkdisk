@@ -34,29 +34,32 @@ export function GoogleCloudStorageForm({
       }}
       className="flex w-full flex-col gap-4"
     >
-      <form.AppField name="bucket">
-        {(field) => (
-          <field.Text
-            label={{ title: t("bucket.label"), required: true }}
-            placeholder={t("bucket.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="prefix">
-        {(field) => (
-          <field.Text
-            label={{ title: t("prefix.label") }}
-            placeholder={t("prefix.placeholder")}
-          />
-        )}
-      </form.AppField>
+      <div className="grid grid-cols-2 gap-3">
+        <form.AppField name="bucket">
+          {(field) => (
+            <field.Text
+              label={{ title: t("bucket.label"), required: true }}
+              placeholder={t("bucket.placeholder")}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="prefix">
+          {(field) => (
+            <field.Text
+              label={{ title: t("prefix.label") }}
+              placeholder={t("prefix.placeholder")}
+            />
+          )}
+        </form.AppField>
+      </div>
       <form.AppField name="credentials">
         {(field) => (
           <field.Text
             label={{ title: t("credentials.label"), required: true }}
             placeholder={t("credentials.placeholder")}
             as="textarea"
-            className="min-h-24"
+            spellCheck={false}
+            className="min-h-24 font-mono"
           />
         )}
       </form.AppField>

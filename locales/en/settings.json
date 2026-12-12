@@ -2,18 +2,25 @@
   "account": {
     "title": "Account",
     "version": "BlinkDisk v{{version}}",
+    "switchError": "We couldn’t open that account. Please try switching again.",
     "profile": {
       "fullName": "Full name",
+      "autosave": "Saves when you leave both fields.",
+      "saving": "Saving your name…",
+      "offline": "Waiting for a connection to save.",
+      "loadError": "We couldn’t load your profile.",
+      "saveError": "We couldn’t save your name.",
+      "retry": "Try again",
       "firstName": {
         "label": "First name",
-        "placeholder": "John"
+        "placeholder": "First name"
       },
       "lastName": {
         "label": "Last name",
-        "placeholder": "Doe"
+        "placeholder": "Last name"
       },
       "email": {
-        "label": "Email"
+        "label": "Email address"
       }
     },
     "emailVisibility": {
@@ -22,34 +29,39 @@
       "hidden": "Email hidden"
     },
     "signOut": {
-      "title": "Sign out",
       "button": "Sign out",
       "dialog": {
         "title": "Sign out of this account?",
-        "description": "Confirm that you want to sign out of this account.",
-        "warning": {
-          "title": "Backups will stop",
-          "description": "Vaults in this account will stop backing up until you sign in again."
+        "warning": "Backups for this account will stop on this device until you sign in again.",
+        "pending": "Some account changes are still syncing. If you sign out now, they may be lost.",
+        "failed": "We couldn’t sign you out. Please try again.",
+        "localOnly": {
+          "title": "Signed out on this device",
+          "description": "We couldn’t confirm that the session ended on the server."
         },
         "cancel": "Cancel",
         "confirm": "Sign out"
       }
     },
     "local": {
-      "title": "Sign in to BlinkDisk",
+      "title": "You’re using BlinkDisk locally",
+      "description": "Sign in to use these features across your devices.",
       "button": "Sign in",
+      "register": "Create free account",
+      "switch": "Switch account",
+      "switchHint": "Switch to a signed-in account to manage its vaults and cloud storage.",
       "features": {
         "cloudblink": {
-          "title": "Built-in cloud storage",
-          "description": "Use CloudBlink for affordable storage built specifically for encrypted BlinkDisk backups."
+          "title": "Explore CloudBlink",
+          "description": "Save encrypted backups in the cloud without setting up a storage provider."
         },
         "sync": {
-          "title": "Cross-device setup",
-          "description": "Sync your encrypted vault configurations so new devices are easier to set up."
+          "title": "Shared vault settings",
+          "description": "Sync encrypted vault settings to make setup easier on a new computer."
         },
         "notifications": {
-          "title": "Important email alerts",
-          "description": "Get notified when storage runs low or when account-level issues need your attention."
+          "title": "Email alerts",
+          "description": "Get a reminder before your CloudBlink trial ends or when storage runs low."
         }
       }
     },
@@ -57,7 +69,7 @@
       "title": "Preferences",
       "theme": {
         "label": "Theme",
-        "description": "Select your theme preference.",
+        "description": "System follows your device’s theme.",
         "items": {
           "light": "Light",
           "dark": "Dark",
@@ -65,80 +77,85 @@
         }
       },
       "language": {
-        "label": "Language",
-        "description": "Select your language preference."
+        "label": "Language"
       }
     }
   },
   "vault": {
-    "title": "Settings",
+    "title": "Vault settings",
     "home": "Home",
     "general": {
-      "title": "General",
-      "description": "Choose the name shown for this vault.",
+      "description": "Changes save when you leave this field.",
+      "saving": "Saving the vault name…",
+      "saved": "Vault name saved.",
+      "saveFailed": "Couldn’t save the vault name.",
+      "retry": "Retry",
       "name": {
         "label": "Vault name",
         "placeholder": "Enter vault name"
       },
       "move": {
-        "title": "Move to account",
-        "description": "Move this vault to another account.",
+        "title": "Move to an account",
+        "description": "Manage this local vault from your BlinkDisk account.",
         "button": "Move vault"
       },
       "delete": {
         "title": "Delete this vault",
-        "description": "Remove this vault from your account.",
+        "description": "Remove this vault from BlinkDisk. Backup files stay in place.",
+        "cloud": "Permanently delete this vault and all its CloudBlink backups.",
         "button": "Delete vault"
       }
     },
     "config": {
-      "title": "Storage config",
-      "description": "View the storage location of this vault.",
-      "provider": "Storage provider:"
+      "title": "Storage details",
+      "description": "These connection settings are read-only.",
+      "loadError": "Couldn’t open the encrypted storage settings.",
+      "missing": "There are no connection details for this profile on this computer.",
+      "retry": "Retry",
+      "provider": "Storage provider"
     },
     "throttle": {
-      "title": "Network throttle",
-      "description": "Throttle the network usage of this vault.",
+      "title": "Transfer limits",
+      "loading": "Loading transfer limits…",
+      "loadFailed": "Couldn’t load the transfer limits.",
+      "saveFailed": "Couldn’t save the limits.",
+      "retry": "Try again",
+      "saved": "Limits saved",
+      "unlimited": "Unlimited",
       "upload": {
         "enabled": {
-          "label": "Limit upload bandwidth",
-          "description": "Cap how quickly this vault can send backup data."
+          "label": "Limit upload speed",
+          "description": "Set the maximum speed for sending backups."
         },
         "limit": {
-          "label": "Upload limit",
-          "description": "Limit the upload bandwidth of this vault."
+          "label": "Upload limit"
         }
       },
       "download": {
         "enabled": {
-          "label": "Limit download bandwidth",
-          "description": "Cap how quickly this vault can download restore data."
+          "label": "Limit download speed",
+          "description": "Set the maximum speed for restoring files."
         },
         "limit": {
-          "label": "Download limit",
-          "description": "Limit the download bandwidth of this vault."
+          "label": "Download limit"
         }
       },
-      "save": "Save"
+      "save": "Save limits"
     }
   },
   "folder": {
     "title": "Backup policy",
     "description": "Configure the backup policy.",
     "general": {
-      "title": "General",
-      "description": "Configure general settings.",
+      "title": "Name and location",
+      "description": "Changing the name or icon only affects how it looks in BlinkDisk.",
       "name": {
-        "label": "Name",
+        "label": "Display name",
         "placeholder": "Enter name"
       },
       "path": {
         "label": "Folder path",
         "fileLabel": "File path"
-      },
-      "emoji": {
-        "change": "Change emoji",
-        "clear": "Remove emoji"
       }
     },
     "modified": "Modified"

@@ -1,88 +1,88 @@
-import { SUBSCRIPTION_PLANS } from "@blinkdisk/constants/plans";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
-import { Alert, AlertDescription } from "@blinkdisk/ui/alert";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
-import { Trans } from "@blinkdisk/utils/i18n";
+import { Artwork } from "@desktop/components/artwork";
+import {
+  formatPlanSize,
+  formatPrice,
+  type getPlanChangeAction,
+  getPlanPrice,
+} from "@desktop/components/subscriptions/price";
 import { useChangePlanForm } from "@desktop/hooks/forms/use-change-plan-form";
-import { useMemo } from "react";
 
-export type PlanChangeAction = "UPGRADE" | "DOWNGRADE" | "PERIOD_CHANGE";
+export type PlanChange = {
+  action: ReturnType<typeof getPlanChangeAction>;
+  priceId: string;
+  currentPriceId: string;
+};
 
 type PlanChangeDialogProps = {
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
-  priceId?: string;
-  action?: PlanChangeAction;
+  change?: PlanChange;
 };
 
 export function PlanChangeDialog({
   isOpen,
   setIsOpen,
-  priceId,
-  action,
+  change,
 }: PlanChangeDialogProps) {
-  const { t } = useAppTranslation(`subscription.subscriptionChangeDialog`);
-
-  const form = useChangePlanForm({ priceId });
-
-  const plan = useMemo(() => {
-    if (!priceId) return null;
-    return SUBSCRIPTION_PLANS.find((plan) =>
-      plan.prices.find((price) => price.id === priceId),
-    );
-  }, [priceId]);
-
-  const price = useMemo(() => {
-    if (!plan) return null;
-    return plan.prices.find((price) => price.id === priceId);
-  }, [plan, priceId]);
+  const { t } = useAppTranslation("subscription.subscriptionChangeDialog");
+  const form = useChangePlanForm({ priceId: change?.priceId });
+  const current = getPlanPrice(change?.currentPriceId);
+  const next = getPlanPrice(change?.priceId);
+  if (!current || !next || !change || current.price.id === next.price.id)
+    return null;
+  const { action } = change;
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="max-w-100 block max-h-[80v]">
-        <DialogTitle>{t(`${action}.title`)}</DialogTitle>
-        <DialogDescription className="mt-3">
-          {t(`${action}.description`)}
-        </DialogDescription>
-
-        <div className="my-5 flex w-full items-center justify-between">
-          <p className="text-xl font-bold">
-            {plan?.storageGB.toLocaleString()} GB
-          </p>
-          <p className="text-xl font-bold">
-            <Trans
-              i18nKey={`subscription:subscriptionChangeDialog.${price?.period?.toLowerCase()}`}
-              components={[
-                <span
-                  key={1}
-                  className="text-muted-foreground text-base font-normal"
-                />,
-              ]}
-              values={{
-                amount:
-                  price?.amount?.toLocaleString(undefined, {
-                    style: "currency",
-                    minimumFractionDigits: 0,
-                    currency: price?.currency,
-                  }) || "",
-              }}
-            />
-          </p>
+    <Dialog
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      onClosed={() => form.reset()}
+    >
+      <DialogContent className="max-w-[29rem] gap-5">
+        <DialogHeader className="pr-7">
+          <DialogTitle>{t(`${action}.title`)}</DialogTitle>
+          <DialogDescription>{t(`${action}.description`)}</DialogDescription>
+        </DialogHeader>
+        <div className="bg-muted flex items-center gap-3 rounded-xl p-4">
+          <Artwork name="cloud" className="size-12" />
+          <dl className="grid flex-1 gap-2 text-[13px]">
+            {[current, next].map((item, index) => (
+              <div
+                key={item.price.id}
+                className="flex flex-wrap items-baseline justify-between gap-x-3"
+              >
+                <dt className="text-muted-foreground">
+                  {t(index === 0 ? "current" : "next")}
+                </dt>
+                <dd
+                  className={
+                    index === 0 ? "text-muted-foreground" : "font-semibold"
+                  }
+                >
+                  {formatPlanSize(item.plan)} ·{" "}
+                  {t(`rate.${item.price.period.toLowerCase()}`, {
+                    amount: formatPrice(item.price.amount, item.price.currency),
+                  })}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
-        <Alert variant="info" className="mt-4">
-          <AlertDescription>{t(`${action}.info`)}</AlertDescription>
-        </Alert>
+        <p className="text-muted-foreground text-sm">{t("info")}</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             form.handleSubmit(e);
           }}
-          className="mt-6 flex w-full flex-col gap-6"
+          className="flex flex-col gap-5"
         >
           <form.AppField name="confirmed">
             {(field) => (

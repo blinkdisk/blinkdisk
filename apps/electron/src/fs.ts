@@ -1,4 +1,5 @@
 import { access, constants, lstat, stat } from "node:fs/promises";
+import { isAbsolute } from "node:path";
 import type { SourceType } from "@blinkdisk/schemas/source";
 import { app } from "electron";
 import getFolderSize from "get-folder-size";
@@ -35,7 +36,11 @@ export async function folderSize(path: string) {
 }
 
 export async function sourceType(path: string): Promise<SourceType> {
+  if (!isAbsolute(path)) throw new Error("Expected an absolute source path");
   const stats = await lstat(path);
+  if (!stats.isSymbolicLink() && !stats.isDirectory() && !stats.isFile())
+    throw new Error("Unsupported source type");
+  await access(path, constants.R_OK);
   if (stats.isSymbolicLink()) return "symlink";
   if (stats.isDirectory()) return "directory";
   return "file";

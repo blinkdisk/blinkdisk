@@ -2,7 +2,7 @@
   "pages": {
     "default": {
       "title": "Something went wrong",
-      "description": "An unexpected error has occurred. Please try again later. If this error persists, please contact <0>support@blinkdisk.com</o>.",
+      "description": "An unexpected error has occurred. Please try again later. If this error persists, please contact <0>support@blinkdisk.com</0>.",
       "button": "Back to home"
     },
     "not-found": {
@@ -49,6 +49,10 @@
   },
   "VAULT_NOT_FOUND": "Vault not found",
   "FOLDER_NOT_FOUND": "Folder not found",
+  "FILE_PICKER_UNAVAILABLE": {
+    "title": "Couldn’t select a file or folder",
+    "description": "Your selection hasn’t changed. Open the picker and choose one item."
+  },
   "PROVIDER_NOT_FOUND": "Provider not found",
   "SPACE_NOT_FOUND": "Space not found",
   "PRICE_NOT_FOUND": "Price not found",

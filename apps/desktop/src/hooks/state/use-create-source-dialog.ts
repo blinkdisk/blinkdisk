@@ -20,12 +20,15 @@ export function useCreateSourceDialog() {
     }));
   }, []);
 
-  function openCreateSource(values?: Partial<ZCreateSourceFormType>) {
-    store.setState(() => ({
-      isOpen: true,
-      defaultValues: values || null,
-    }));
-  }
+  const openCreateSource = useCallback(
+    (values?: Partial<ZCreateSourceFormType>) => {
+      store.setState(() => ({
+        isOpen: true,
+        defaultValues: values || null,
+      }));
+    },
+    [],
+  );
 
   function clearDefaultValues() {
     store.setState((state) => ({

@@ -1,97 +1,144 @@
-import { SourceCard } from "@blinkdisk/components/source-card";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@blinkdisk/ui/button";
+import { Checkbox } from "@blinkdisk/ui/checkbox";
 import { Skeleton } from "@blinkdisk/ui/skeleton";
 import { cn } from "@blinkdisk/utils/class";
+import { useOnboardingProgress } from "@desktop/components/onboarding/progress";
 import {
   OnboardingHeading,
   OnboardingSection,
 } from "@desktop/components/onboarding/step";
-import { useOnboardingFolders } from "@desktop/hooks/queries/use-onboarding-folders";
+import { SourceCard } from "@desktop/components/sources/card";
 import { useOnboarding } from "@desktop/hooks/state/use-onboarding";
-import { useTheme } from "@desktop/hooks/use-theme";
 import { formatSize } from "@desktop/lib/number";
-import type { OnboardingFolder } from "@desktop/lib/onboarding";
-import { ArrowRightIcon, CheckIcon, FolderPlusIcon } from "lucide-react";
+import { folderPathKey, type OnboardingFolder } from "@desktop/lib/onboarding";
+import {
+  ArrowRightIcon,
+  FolderPlusIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
+import { useId, useState } from "react";
 
 export function OnboardingFolders() {
   const { t } = useAppTranslation("onboarding.folders");
   const { setView, selectFolder, addFolder } = useOnboarding();
-  const { folders, sizes, summary, isMeasuring } = useOnboardingFolders();
+  const {
+    folders,
+    sizes,
+    summary,
+    isMeasuring,
+    suggestionsFailed,
+    retrySuggestions,
+    retrySizes,
+  } = useOnboardingProgress().folderSelection;
+  const [dialogFailed, setDialogFailed] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [duplicate, setDuplicate] = useState(false);
 
   async function chooseFolder() {
-    const result = await window.electron.dialog.open({
-      title: t("dialogTitle"),
-      properties: ["openDirectory"],
-    });
+    if (choosing) return;
+    setChoosing(true);
+    setDuplicate(false);
+    setDialogFailed(false);
+    try {
+      const result = await window.electron.dialog.open({
+        title: t("dialogTitle"),
+        properties: ["openDirectory"],
+      });
 
-    const path = result.filePaths[0];
-    if (!result.canceled && path) addFolder(path);
+      const path = result.filePaths[0];
+      if (result.canceled || !path) return;
+      const existing = folders?.find(
+        (folder) => folderPathKey(folder.path) === folderPathKey(path),
+      );
+      if (existing?.selected) setDuplicate(true);
+      else if (existing) selectFolder(existing.path, true);
+      else addFolder(path);
+    } catch {
+      setDialogFailed(true);
+    } finally {
+      setChoosing(false);
+    }
   }
 
-  const count = t("summary", { count: summary.count });
-  const isEmptySelection = !!folders && !summary.count;
+  const unavailable = isMeasuring && summary.hasUnavailable;
 
   return (
     <>
-      <OnboardingHeading title={t("title")} description={t("description")} />
-      <OnboardingSection className="mt-8">
-        {folders?.length === 0 ? (
-          <p className="text-muted-foreground mb-3 text-sm">{t("empty")}</p>
-        ) : null}
-        <div className="grid grid-cols-2 gap-2.5">
-          {folders
-            ? folders.map((folder) => (
-                <FolderTile
-                  key={folder.path}
-                  folder={folder}
-                  size={sizes[folder.path]}
-                  isMeasuring={isMeasuring}
-                  onToggle={() => selectFolder(folder.path, !folder.selected)}
-                />
-              ))
-            : [1, 2, 3, 4, 5, 6].map((key) => (
-                <Skeleton key={key} height="4rem" className="rounded-xl" />
-              ))}
-          <button
-            type="button"
-            onClick={chooseFolder}
-            className="text-muted-foreground hover:text-foreground hover:border-foreground/30 focus-visible:ring-ring/50 focus-visible:ring-3 flex h-16 items-center justify-center gap-2.5 rounded-xl border border-dashed text-sm font-medium outline-none transition-colors"
-          >
-            <FolderPlusIcon className="size-4" />
-            {t("add")}
-          </button>
-        </div>
-      </OnboardingSection>
-      <OnboardingSection
-        order={2}
-        className="mt-8 flex items-center justify-between gap-4"
-      >
-        <p
-          className={cn(
-            "text-sm tabular-nums",
-            isEmptySelection ? "text-destructive" : "text-muted-foreground",
-          )}
+      <OnboardingHeading
+        title={t("title")}
+        description={t(
+          suggestionsFailed || folders?.length === 0 ? "empty" : "description",
+        )}
+      />
+      <OnboardingSection className="ph-no-capture ph-mask compact:mt-3.5 compact:gap-2.5 mt-6 grid grid-cols-2 gap-3">
+        {folders
+          ? folders.map((folder) => (
+              <FolderTile
+                key={folder.path}
+                folder={folder}
+                size={sizes[folder.path]}
+                isMeasuring={isMeasuring}
+                onToggle={() => {
+                  setDuplicate(false);
+                  selectFolder(folder.path, !folder.selected);
+                }}
+              />
+            ))
+          : [1, 2, 3, 4, 5, 6].map((key) => (
+              <Skeleton key={key} height="4.5rem" className="rounded-xl" />
+            ))}
+        <button
+          type="button"
+          disabled={choosing || !folders}
+          onClick={chooseFolder}
+          className="ph-no-capture ph-mask text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-foreground/30 compact:h-10 col-span-full flex h-12 items-center justify-center gap-2.5 rounded-xl border border-dashed text-sm font-medium transition-colors"
         >
-          {!folders
-            ? null
-            : isEmptySelection
-              ? t("none")
-              : !isMeasuring
-                ? count
-                : summary.isCalculating
-                  ? t("summaryCalculating", { summary: count })
-                  : t("summarySize", {
-                      summary: count,
-                      size: formatSize(summary.bytes, { round: 1 }),
-                    })}
-        </p>
+          <FolderPlusIcon className="size-4" />
+          {t("add")}
+        </button>
+        {duplicate && (
+          <p
+            role="status"
+            className="text-muted-foreground col-span-full text-center text-sm"
+          >
+            {t("duplicate")}
+          </p>
+        )}
+        {(suggestionsFailed || dialogFailed || unavailable) && (
+          <div className="col-span-full flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
+            <TriangleAlertIcon className="size-4 shrink-0" />
+            <p role="status" className="flex-1">
+              {t(
+                dialogFailed
+                  ? "dialogFailed"
+                  : suggestionsFailed
+                    ? "suggestionsFailed"
+                    : "sizeFailed",
+              )}
+            </p>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                if (dialogFailed) void chooseFolder();
+                else if (suggestionsFailed) void retrySuggestions();
+                else retrySizes();
+              }}
+            >
+              {t("retry")}
+            </Button>
+          </div>
+        )}
+      </OnboardingSection>
+      <OnboardingSection order={2} className="compact:mt-3.5 mt-6">
         <Button
+          className="w-full"
           size="lg"
           disabled={!summary.count}
           onClick={() => setView("storage")}
         >
-          {t("continue")}
+          {summary.count || !folders ? t("continue") : t("none")}
           <ArrowRightIcon />
         </Button>
       </OnboardingSection>
@@ -101,64 +148,56 @@ export function OnboardingFolders() {
 
 type FolderTileProps = {
   folder: OnboardingFolder;
-  size: number | undefined;
+  size: number | null | undefined;
   isMeasuring: boolean;
   onToggle: () => void;
 };
 
 function FolderTile({ folder, size, isMeasuring, onToggle }: FolderTileProps) {
   const { t } = useAppTranslation("onboarding.folders");
-  const { dark } = useTheme();
+  const id = useId();
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: a native checkbox can't hold the tile's content
-    <button
-      type="button"
-      role="checkbox"
-      aria-checked={folder.selected}
+    <label
+      htmlFor={id}
       title={folder.path}
-      onClick={onToggle}
       className={cn(
-        "focus-visible:ring-ring/50 focus-visible:ring-3 flex h-16 min-w-0 items-center gap-3 rounded-xl border px-3 text-left outline-none transition-colors",
+        "group ph-no-capture ph-mask compact:h-15 has-focus-visible:ring-ring/50 flex h-[clamp(4rem,9vh,4.75rem)] min-w-0 items-center gap-2.5 rounded-xl border px-2.5 text-left transition-colors has-focus-visible:ring-3",
         folder.selected
-          ? "bg-card border-primary/50"
-          : "hover:bg-card border-border",
+          ? "bg-primary/5 border-primary/55"
+          : "bg-card hover:bg-card-hover hover:border-foreground/25",
       )}
     >
       <SourceCard
         emoji={folder.emoji}
-        size={2.25}
-        theme={dark ? "dark" : "light"}
+        size={2.5}
         className={cn(
-          "transition-opacity",
-          !folder.selected && "opacity-60 grayscale",
+          "transition-[opacity,translate] motion-safe:group-hover:-translate-y-0.5",
+          !folder.selected && "opacity-70",
         )}
       />
       <span className="min-w-0 flex-1">
-        <span className="ph-no-capture block truncate text-sm font-medium">
+        <span className="ph-no-capture ph-mask block truncate text-sm font-semibold">
           {folder.name}
         </span>
-        <span className="text-muted-foreground ph-no-capture block truncate text-xs tabular-nums">
-          {!folder.selected || !isMeasuring
+        <span className="text-muted-foreground ph-no-capture ph-mask mt-0.5 block truncate text-xs tabular-nums">
+          {!folder.selected || (!isMeasuring && size === undefined)
             ? folder.path
             : size === undefined
               ? t("calculating")
-              : formatSize(size, { round: 1 })}
+              : size === null
+                ? t("unavailable")
+                : size === 0
+                  ? t("noFiles")
+                  : formatSize(size, { round: 1 })}
         </span>
       </span>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "flex size-5 shrink-0 items-center justify-center rounded-md border transition-colors",
-          folder.selected
-            ? "bg-primary border-primary text-primary-foreground"
-            : "border-input bg-secondary",
-        )}
-      >
-        {folder.selected ? (
-          <CheckIcon className="size-3.5" strokeWidth={3} />
-        ) : null}
-      </span>
-    </button>
+      <Checkbox
+        id={id}
+        checked={folder.selected}
+        onCheckedChange={onToggle}
+        className="ph-no-capture ph-mask size-4.5 rounded-[5px]"
+      />
+    </label>
   );
 }

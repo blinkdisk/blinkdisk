@@ -4,18 +4,12 @@
 
 import { SUPPORTED_SHORTCUTS, UNITS } from "@desktop/components/cron/constants";
 import type {
-  AllowEmpty,
   ClockFormat,
   DropdownConfig,
   DropdownsConfig,
   LeadingZero,
   LeadingZeroType,
-  Locale,
-  OnError,
   PeriodType,
-  SetInternalError,
-  SetValueNumbersOrUndefined,
-  SetValuePeriod,
   Shortcuts,
   ShortcutsType,
   Unit,
@@ -24,91 +18,52 @@ import {
   convertStringToNumber,
   dedup,
   range,
-  setError,
   sort,
 } from "@desktop/components/cron/utils";
-import type { MutableRefObject } from "react";
 
-/**
- * Set values from cron string
- */
-export function setValuesFromCronString(
-  cronString: string,
-  setInternalError: SetInternalError,
-  onError: OnError,
-  allowEmpty: AllowEmpty,
-  internalValueRef: MutableRefObject<string>,
-  firstRender: boolean,
-  locale: Locale,
+export type CronSelection = {
+  period?: PeriodType;
+  months?: number[];
+  monthDays?: number[];
+  weekDays?: number[];
+  hours?: number[];
+  minutes?: number[];
+};
+
+export function readCronSelection(
+  expression: string,
   shortcuts: Shortcuts,
-  setMinutes: SetValueNumbersOrUndefined,
-  setHours: SetValueNumbersOrUndefined,
-  setMonthDays: SetValueNumbersOrUndefined,
-  setMonths: SetValueNumbersOrUndefined,
-  setWeekDays: SetValueNumbersOrUndefined,
-  setPeriod: SetValuePeriod,
-) {
-  if (onError) onError(undefined);
-  setInternalError(false);
+): CronSelection | null {
+  const allowShortcut =
+    shortcuts === true ||
+    (Array.isArray(shortcuts) &&
+      shortcuts.includes(expression as ShortcutsType));
+  if (allowShortcut && expression === "@reboot") return { period: "reboot" };
+  const shortcut = allowShortcut
+    ? SUPPORTED_SHORTCUTS.find((item) => item.name === expression)
+    : undefined;
 
-  let error = false;
-
-  // Handle empty cron string
-  if (!cronString) {
-    if (
-      allowEmpty === "always" ||
-      (firstRender && allowEmpty === "for-default-value")
-    ) {
-      return;
-    }
-
-    error = true;
+  try {
+    const parts = parseCronString(shortcut?.value ?? expression);
+    const [minutes, hours, monthDays, months, weekDays] = parts;
+    return {
+      period: getPeriodFromCronParts(parts),
+      minutes,
+      hours,
+      monthDays,
+      months,
+      weekDays,
+    };
+  } catch {
+    return null;
   }
+}
 
-  if (!error) {
-    // Shortcuts management
-    if (
-      shortcuts &&
-      (shortcuts === true ||
-        (typeof shortcuts === "object" &&
-          shortcuts.includes(cronString as ShortcutsType)))
-    ) {
-      if (cronString === "@reboot") {
-        setPeriod("reboot");
-
-        return;
-      }
-
-      // Convert a shortcut to a valid cron string
-      const shortcutObject = SUPPORTED_SHORTCUTS.find(
-        (supportedShortcut) => supportedShortcut.name === cronString,
-      );
-
-      if (shortcutObject) {
-        cronString = shortcutObject.value;
-      }
-    }
-
-    try {
-      const cronParts = parseCronString(cronString);
-      const period = getPeriodFromCronParts(cronParts);
-
-      setPeriod(period);
-      setMinutes(cronParts[0]);
-      setHours(cronParts[1]);
-      setMonthDays(cronParts[2]);
-      setMonths(cronParts[3]);
-      setWeekDays(cronParts[4]);
-    } catch {
-      // Specific errors are not handle (yet)
-      error = true;
-    }
-  }
-  if (error) {
-    internalValueRef.current = cronString;
-    setInternalError(true);
-    setError(onError, locale);
-  }
+export function getClockFormat(locale?: string): ClockFormat {
+  const { hour12 } = new Intl.DateTimeFormat(locale, {
+    hour: "numeric",
+  }).resolvedOptions();
+  return hour12 ? "12-hour-clock" : "24-hour-clock";
 }
 
 /**

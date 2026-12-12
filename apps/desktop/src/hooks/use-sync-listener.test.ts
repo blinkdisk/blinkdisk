@@ -44,4 +44,14 @@ describe("useSyncListener", () => {
       });
     });
   });
+
+  it("discards user content supplied in a background error code", async () => {
+    mocks.sync.mockRejectedValueOnce({ code: "C:\\Users\\Sam\\🌻" });
+    useSyncListener();
+    await vi.waitFor(() => {
+      expect(mocks.capture.mock.calls).toEqual([
+        ["account_sync_failed", { source: "background", reason: "UNKNOWN" }],
+      ]);
+    });
+  });
 });

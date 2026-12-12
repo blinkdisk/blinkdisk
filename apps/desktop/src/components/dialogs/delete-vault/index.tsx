@@ -16,7 +16,7 @@ import { useVault } from "@desktop/hooks/queries/use-vault";
 import { useDeleteVaultDialog } from "@desktop/hooks/state/use-delete-vault-dialog";
 import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useNavigate } from "@tanstack/react-router";
-import { InfoIcon } from "lucide-react";
+import { InfoIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useState } from "react";
 
 export function DeleteVaultDialog() {
@@ -60,23 +60,32 @@ export function DeleteVaultDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen} onClosed={reset}>
-      <DialogContent className="w-105">
+      <DialogContent className="w-116 gap-5 p-7">
         <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription>{t("description")}</DialogDescription>
+          <DialogTitle className="flex items-center gap-2.5 pr-8">
+            <Trash2Icon className="text-destructive size-5" />
+            {t("title")}
+          </DialogTitle>
+          <DialogDescription className="leading-5">
+            {t(
+              vault?.provider === "CLOUDBLINK"
+                ? "cloudDescription"
+                : "description",
+            )}
+          </DialogDescription>
         </DialogHeader>
         {vault && vault.provider !== "CLOUDBLINK" ? (
-          <Alert className="mt-4 w-full">
+          <Alert className="bg-muted" role="note">
             <InfoIcon />
             <AlertTitle>{t("storageAlert.title")}</AlertTitle>
-            <AlertDescription className="text-xs">
+            <AlertDescription className="text-[13px] leading-5">
               {t("storageAlert.description")}
             </AlertDescription>
           </Alert>
         ) : null}
         {vault && (
           <DynamicField
-            containerClassName="mt-4"
+            labelClassName="[overflow-wrap:anywhere]"
             name="confirm"
             title={t("confirm.label", { vaultName: vault.name })}
             errors={
@@ -98,6 +107,9 @@ export function DeleteVaultDialog() {
             <Input
               id="confirm"
               type="text"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={showError}
               value={confirmName}
               onChange={(e) => {
                 setShowError(false);
@@ -107,11 +119,12 @@ export function DeleteVaultDialog() {
             />
           </DynamicField>
         )}
-        <DialogFooter className="mt-6">
+        <DialogFooter className="mt-1">
           <Button onClick={() => setIsOpen(false)} variant="secondary">
             {t("cancel")}
           </Button>
           <Button
+            disabled={!vault || !options}
             loading={isDeletePending}
             onClick={() => {
               if (!isConfirmed) return setShowError(true);

@@ -2,6 +2,7 @@ import { CustomError } from "@blinkdisk/utils/error";
 import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
+import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
 import {
   type PolicyTarget,
   policyTargetId,
@@ -22,6 +23,7 @@ export function useDeletePolicy({
   const { vaultId } = useVaultId();
 
   return useMutation({
+    networkMode: "always",
     mutationKey: [
       "core",
       "vault",
@@ -39,14 +41,9 @@ export function useDeletePolicy({
     },
     onError: showErrorToast,
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.policy.all,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.source.all,
-        }),
-      ]);
+      await invalidateVaultSources(queryClient, queryKeys, vaultId, {
+        policies: true,
+      });
 
       onSuccess?.();
     },

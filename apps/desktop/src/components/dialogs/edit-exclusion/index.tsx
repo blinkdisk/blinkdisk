@@ -1,3 +1,4 @@
+import { pickSinglePath } from "@blinkdisk/forms/pick-single-path";
 import { useStore } from "@blinkdisk/forms/use-app-form";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@blinkdisk/ui/button";
@@ -8,7 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
-import { useEditExclusionForm } from "@desktop/hooks/forms/use-edit-exclusion-form";
+import { focusFormError } from "@desktop/components/policy/form-focus";
+import {
+  normalizeExclusionExtension,
+  useEditExclusionForm,
+} from "@desktop/hooks/forms/use-edit-exclusion-form";
 import { useEditExclusionDialog } from "@desktop/hooks/state/use-edit-exclusion-dialog";
 import {
   formatExclusionPath,
@@ -17,17 +22,32 @@ import {
   looksLikePath,
   toExclusionPath,
 } from "@desktop/lib/exclusion";
-import { FileIcon, FolderIcon, InfoIcon } from "lucide-react";
+import {
+  CheckIcon,
+  FileIcon,
+  FileTypeIcon,
+  FolderIcon,
+  FolderTreeIcon,
+  InfoIcon,
+  TextIcon,
+} from "lucide-react";
+import { useRef } from "react";
 
 export function EditExclusionDialog() {
   const { t } = useAppTranslation("policy.files.exclusions.dialog");
   const { isOpen, setIsOpen, options } = useEditExclusionDialog();
   const root = options?.root;
+  const formElement = useRef<HTMLFormElement>(null);
 
-  const form = useEditExclusionForm(options?.initialValue, root, (rule) => {
-    options?.onSave?.(rule);
-    setIsOpen(false);
-  });
+  const form = useEditExclusionForm(
+    options?.initialValue,
+    root,
+    (rule) => {
+      options?.onSave?.(rule);
+      setIsOpen(false);
+    },
+    () => focusFormError(formElement.current),
+  );
 
   const values = useStore(form.store, (state) => state.values);
   const showPathType = !!root || values.type === "PATH";
@@ -46,18 +66,18 @@ export function EditExclusionDialog() {
     const current = values.type === "PATH" ? values.path : "";
     const resolved = toExclusionPath(current, root);
 
-    const result = await window.electron.dialog.open({
-      title: t(kind === "folder" ? "path.chooseFolder" : "path.chooseFile"),
-      defaultPath:
-        "path" in resolved ? formatExclusionPath(resolved.path, root) : root,
-      properties:
-        kind === "folder"
-          ? ["openDirectory", "showHiddenFiles"]
-          : ["openFile", "showHiddenFiles"],
-    });
-
-    const selected = result.filePaths[0];
-    if (result.canceled || !selected) return;
+    const selected = await pickSinglePath(() =>
+      window.electron.dialog.open({
+        title: t(kind === "folder" ? "path.chooseFolder" : "path.chooseFile"),
+        defaultPath:
+          "path" in resolved ? formatExclusionPath(resolved.path, root) : root,
+        properties:
+          kind === "folder"
+            ? ["openDirectory", "showHiddenFiles"]
+            : ["openFile", "showHiddenFiles"],
+      }),
+    );
+    if (!selected || !formElement.current) return;
 
     form.setFieldValue("foldersOnly", kind === "folder");
     setPathAndValidate(selected);
@@ -85,41 +105,59 @@ export function EditExclusionDialog() {
       onOpenChange={setIsOpen}
       onClosed={() => form.reset()}
     >
-      <DialogContent className="w-110">
-        <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription className="sr-only">
+      <DialogContent className="ph-no-capture ph-mask w-120 compact:py-6">
+        <DialogHeader className="pr-6">
+          <DialogTitle>
+            {t(options?.initialValue ? "title" : "addTitle")}
+          </DialogTitle>
+          <DialogDescription className="text-[13px] leading-5">
             {t("description")}
           </DialogDescription>
         </DialogHeader>
         <form
+          ref={formElement}
           onSubmit={(e) => {
             e.preventDefault();
-            form.handleSubmit(e);
+            if (!form.state.isSubmitting) void form.handleSubmit();
           }}
-          className="mt-4 flex w-full flex-col gap-4"
+          className="mt-5 flex min-w-0 flex-col gap-5 compact:mt-4 compact:gap-3"
         >
           <form.AppField name="type">
             {(field) => (
               <field.Tabs
-                label={{ title: t("type.label") }}
+                label={{ title: t("type.label"), labelClassName: "sr-only" }}
                 className="w-full"
                 items={[
                   ...(showPathType
                     ? [
                         {
                           value: "PATH",
-                          label: t("type.path"),
+                          label: (
+                            <>
+                              <FolderTreeIcon />
+                              {t("type.path")}
+                            </>
+                          ),
                         },
                       ]
                     : []),
                   {
                     value: "NAME",
-                    label: t("type.name"),
+                    label: (
+                      <>
+                        <TextIcon />
+                        {t("type.name")}
+                      </>
+                    ),
                   },
                   {
                     value: "EXTENSION",
-                    label: t("type.extension"),
+                    label: (
+                      <>
+                        <FileTypeIcon />
+                        {t("type.extension")}
+                      </>
+                    ),
                   },
                 ]}
                 onValueChange={() => {
@@ -149,8 +187,11 @@ export function EditExclusionDialog() {
               >
                 {(field) => (
                   <field.Text
+                    className="ph-no-capture ph-mask"
+                    aria-invalid={field.state.meta.errors.length > 0}
                     label={{
                       title: t("path.label"),
+                      containerClassName: "ph-no-capture ph-mask wrap-anywhere",
                       description: root
                         ? t("path.description", { root })
                         : t("path.descriptionWithoutRoot"),
@@ -169,6 +210,8 @@ export function EditExclusionDialog() {
                   <Button
                     type="button"
                     variant="secondary"
+                    size="sm"
+                    className="ph-no-capture"
                     onClick={() => browse("folder")}
                   >
                     <FolderIcon />
@@ -177,6 +220,8 @@ export function EditExclusionDialog() {
                   <Button
                     type="button"
                     variant="secondary"
+                    size="sm"
+                    className="ph-no-capture"
                     onClick={() => browse("file")}
                   >
                     <FileIcon />
@@ -189,16 +234,20 @@ export function EditExclusionDialog() {
             <>
               <div className="flex flex-col gap-1">
                 <p className="text-sm font-medium">{t("pattern.label")}</p>
-                <p className="text-muted-foreground mb-1 text-sm">
+                <p className="text-muted-foreground mb-1 text-[13px] leading-5">
                   {t("pattern.description")}
                 </p>
-                <div className="flex items-start gap-2">
+                <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-2">
                   <form.AppField name="matchType">
                     {(field) => (
                       <field.Select
-                        label={{}}
+                        triggerClassName="ph-no-capture ph-mask"
+                        contentClassName="ph-no-capture ph-mask"
+                        label={{
+                          title: t("matchType.label"),
+                          labelClassName: "sr-only",
+                        }}
                         placeholder={t("matchType.placeholder")}
-                        triggerClassName="w-29"
                         items={[
                           {
                             value: "EXACT",
@@ -235,7 +284,12 @@ export function EditExclusionDialog() {
                   >
                     {(field) => (
                       <field.Text
-                        label={{}}
+                        aria-invalid={field.state.meta.errors.length > 0}
+                        label={{
+                          title: t("pattern.label"),
+                          labelClassName: "sr-only",
+                        }}
+                        className="ph-no-capture ph-mask"
                         placeholder={t("pattern.placeholder")}
                         spellCheck={false}
                       />
@@ -243,7 +297,7 @@ export function EditExclusionDialog() {
                   </form.AppField>
                 </div>
                 {looksLikePath(values.pattern) ? (
-                  <div className="bg-primary/5 border-primary/30 text-primary mt-2 flex items-start gap-3 rounded-lg border px-3 py-2.5 text-sm">
+                  <div className="bg-accent text-accent-foreground mt-2 flex items-start gap-3 rounded-lg px-3 py-2.5 text-[13px] leading-5">
                     <InfoIcon className="mt-0.5 size-4 shrink-0" />
                     <div className="flex flex-col items-start gap-2">
                       <p>
@@ -256,6 +310,7 @@ export function EditExclusionDialog() {
                           type="button"
                           size="sm"
                           variant="secondary"
+                          className="ph-no-capture"
                           onClick={convertPatternToPath}
                         >
                           {t("pattern.pathHint.action")}
@@ -277,10 +332,26 @@ export function EditExclusionDialog() {
               </form.AppField>
             </>
           ) : values.type === "EXTENSION" ? (
-            <form.AppField name="extension">
+            <form.AppField
+              name="extension"
+              validators={{
+                onSubmit: ({ value, fieldApi }) =>
+                  !value ||
+                  fieldApi.state.meta.isDefaultValue ||
+                  normalizeExclusionExtension(value)
+                    ? undefined
+                    : { message: t("extension.invalid"), translated: true },
+              }}
+            >
               {(field) => (
                 <field.Text
-                  label={{ title: t("extension.label") }}
+                  className="ph-no-capture ph-mask"
+                  aria-invalid={field.state.meta.errors.length > 0}
+                  label={{
+                    title: t("extension.label"),
+                    description: t("extension.description"),
+                  }}
+                  spellCheck={false}
                   placeholder={t("extension.placeholder")}
                 />
               )}
@@ -290,7 +361,10 @@ export function EditExclusionDialog() {
             <PathRulePreview path={values.path} root={root} />
           ) : null}
           <form.AppForm>
-            <form.Submit className="mt-2 w-full">{t("save")}</form.Submit>
+            <form.Submit className="mt-1 w-full">
+              <CheckIcon />
+              {t(options?.initialValue ? "save" : "add")}
+            </form.Submit>
           </form.AppForm>
         </form>
       </DialogContent>
@@ -304,7 +378,7 @@ function PathRulePreview({ path, root }: { path: string; root: string }) {
   if ("error" in result) return null;
 
   return (
-    <p className="text-muted-foreground text-xs">
+    <p className="ph-no-capture ph-mask text-muted-foreground -mt-2 text-[13px] wrap-anywhere">
       {t("preview", {
         path: formatRelativeExclusionPath(result.path, root),
       })}

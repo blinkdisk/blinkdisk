@@ -36,22 +36,24 @@ export function WebDavForm({ action, config, onSubmit }: WebDavFormProps) {
           />
         )}
       </form.AppField>
-      <form.AppField name="user">
-        {(field) => (
-          <field.Text
-            label={{ title: t("user.label") }}
-            placeholder={t("user.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="password">
-        {(field) => (
-          <field.Password
-            label={{ title: t("password.label") }}
-            placeholder={t("password.placeholder")}
-          />
-        )}
-      </form.AppField>
+      <div className="grid grid-cols-2 gap-3">
+        <form.AppField name="user">
+          {(field) => (
+            <field.Text
+              label={{ title: t("user.label") }}
+              placeholder={t("user.placeholder")}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="password">
+          {(field) => (
+            <field.Password
+              label={{ title: t("password.label") }}
+              placeholder={t("password.placeholder")}
+            />
+          )}
+        </form.AppField>
+      </div>
       <CreateVaultAlerts form={form} action={action} />
       <ProviderSubmitButton action={action} form={form} />
     </form>

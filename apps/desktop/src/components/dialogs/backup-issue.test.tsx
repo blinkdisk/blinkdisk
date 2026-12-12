@@ -10,6 +10,8 @@ const queryState = vi.hoisted(() => ({
   logsError: false,
   logs: undefined as CoreTaskLogEntry[] | undefined,
   status: "SUCCESS",
+  copy: vi.fn(),
+  copyMessages: undefined as undefined | (() => Promise<void>),
 }));
 
 vi.mock("@blinkdisk/hooks/use-app-translation", () => ({
@@ -29,6 +31,22 @@ vi.mock("@blinkdisk/ui/dialog", () => {
     DialogFooter: Content,
   };
 });
+
+vi.mock("@blinkdisk/hooks/use-clipboard", () => ({
+  useClipboard: () => ({ copy: queryState.copy }),
+}));
+
+vi.mock("@blinkdisk/ui/button", () => ({
+  Button: (
+    props: PropsWithChildren<{
+      "aria-describedby"?: string;
+      onClick?: () => Promise<void>;
+    }>,
+  ) => {
+    if (props["aria-describedby"]) queryState.copyMessages = props.onClick;
+    return props.children;
+  },
+}));
 
 vi.mock("@desktop/hooks/queries/core/use-task", () => ({
   useTask: () => ({
@@ -90,6 +108,12 @@ function renderBackup(source: CoreSourceItem) {
 }
 
 describe("backup details without saved file errors", () => {
+  it("warns before copying paths and keeps private error text masked", () => {
+    const markup = renderBackup(backupSource("FAILED", "/photos/private"));
+    expect(markup).toContain("folder.backupError.dialog.privacy");
+    expect(markup).toContain("ph-no-capture ph-mask");
+  });
+
   it("explains a failed backup with no error message or count", () => {
     expect(renderBackup(backupSource("FAILED"))).toContain(
       "folder.backupError.dialog.unavailable",
@@ -117,6 +141,31 @@ describe("task log request states", () => {
     queryState.logsError = false;
     queryState.logs = undefined;
     queryState.status = "SUCCESS";
+    queryState.copy.mockReset().mockResolvedValue(true);
+    queryState.copyMessages = undefined;
+  });
+
+  it("warns about paths and copies only messages, leaving extra fields in the private log view", async () => {
+    queryState.logs = [
+      {
+        level: 1,
+        ts: 0,
+        mod: "upload",
+        msg: "Couldn’t open file",
+        source: "/photos/private",
+        details: { user: "alex" },
+      },
+    ];
+    const markup = renderToStaticMarkup(<TaskDialog />);
+    expect(markup).toContain("task.dialog.logs.privacy");
+    expect(markup).toContain("ph-no-capture ph-mask");
+    expect(markup).toContain("/photos/private");
+    expect(queryState.copy).not.toHaveBeenCalled();
+    await queryState.copyMessages?.();
+    expect(queryState.copy).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\[upload\] Couldn’t open file$/),
+    );
+    expect(queryState.copy.mock.calls[0]?.[0]).not.toMatch(/alex|private/);
   });
 
   it("shows unavailable when only the log request fails", () => {
@@ -154,6 +203,7 @@ describe("task log request states", () => {
     ];
     const markup = renderToStaticMarkup(<TaskDialog />);
     expect(markup).toContain("Previously loaded log");
+    expect(markup).toContain("task.dialog.logs.stale");
     expect(markup).not.toContain("task.dialog.logs.unavailable");
   });
 });

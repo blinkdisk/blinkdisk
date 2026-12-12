@@ -26,7 +26,7 @@ export function AmazonS3Form({ action, config, onSubmit }: AmazonS3FormProps) {
         e.preventDefault();
         form.handleSubmit(e);
       }}
-      className="flex w-full flex-col gap-4"
+      className="@container flex w-full flex-col gap-4 compact:gap-2.5"
     >
       <form.AppField name="endpoint">
         {(field) => (
@@ -36,54 +36,60 @@ export function AmazonS3Form({ action, config, onSubmit }: AmazonS3FormProps) {
           />
         )}
       </form.AppField>
-      <form.AppField name="bucket">
-        {(field) => (
-          <field.Text
-            label={{ title: t("bucket.label"), required: true }}
-            placeholder={t("bucket.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="region">
-        {(field) => (
-          <field.Text
-            label={{ title: t("region.label"), required: true }}
-            placeholder={t("region.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="accessKeyId">
-        {(field) => (
-          <field.Text
-            label={{ title: t("accessKeyId.label"), required: true }}
-            placeholder={t("accessKeyId.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="accessKeySecret">
-        {(field) => (
-          <field.Password
-            label={{ title: t("accessKeySecret.label"), required: true }}
-            placeholder={t("accessKeySecret.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="sessionToken">
-        {(field) => (
-          <field.Password
-            label={{ title: t("sessionToken.label") }}
-            placeholder={t("sessionToken.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="prefix">
-        {(field) => (
-          <field.Text
-            label={{ title: t("prefix.label") }}
-            placeholder={t("prefix.placeholder")}
-          />
-        )}
-      </form.AppField>
+      <div className="grid grid-cols-2 gap-3">
+        <form.AppField name="bucket">
+          {(field) => (
+            <field.Text
+              label={{ title: t("bucket.label"), required: true }}
+              placeholder={t("bucket.placeholder")}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="region">
+          {(field) => (
+            <field.Text
+              label={{ title: t("region.label"), required: true }}
+              placeholder={t("region.placeholder")}
+            />
+          )}
+        </form.AppField>
+      </div>
+      <div className="grid gap-4 compact:gap-2.5 compact:@xl:grid-cols-2">
+        <form.AppField name="accessKeyId">
+          {(field) => (
+            <field.Text
+              label={{ title: t("accessKeyId.label"), required: true }}
+              placeholder={t("accessKeyId.placeholder")}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="accessKeySecret">
+          {(field) => (
+            <field.Password
+              label={{ title: t("accessKeySecret.label"), required: true }}
+              placeholder={t("accessKeySecret.placeholder")}
+            />
+          )}
+        </form.AppField>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <form.AppField name="sessionToken">
+          {(field) => (
+            <field.Password
+              label={{ title: t("sessionToken.label") }}
+              placeholder={t("sessionToken.placeholder")}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="prefix">
+          {(field) => (
+            <field.Text
+              label={{ title: t("prefix.label") }}
+              placeholder={t("prefix.placeholder")}
+            />
+          )}
+        </form.AppField>
+      </div>
       <CreateVaultAlerts form={form} action={action} />
       <ProviderSubmitButton action={action} form={form} />
     </form>

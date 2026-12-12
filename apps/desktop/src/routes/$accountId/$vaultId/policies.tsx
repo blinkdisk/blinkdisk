@@ -1,4 +1,4 @@
-import { getEmojiUrl } from "@blinkdisk/components/folder-card";
+import { settleMutation } from "@blinkdisk/forms/settle-mutation";
 import { useStore } from "@blinkdisk/forms/use-app-form";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ZPolicyType } from "@blinkdisk/schemas/policy";
@@ -13,11 +13,12 @@ import { SettingsCategorySkeleton } from "@desktop/components/policy/category";
 import { CompressionSettings } from "@desktop/components/policy/compression";
 import { PolicyContextProvider } from "@desktop/components/policy/context";
 import { FilesSettings } from "@desktop/components/policy/files";
+import { focusFormError } from "@desktop/components/policy/form-focus";
 import { RetentionSettings } from "@desktop/components/policy/retention";
 import { ScheduleSettings } from "@desktop/components/policy/schedule";
+import { SourceCard } from "@desktop/components/sources/card";
 import { SourceGeneralSettings } from "@desktop/components/sources/general-settings";
 import {
-  getPolicyFromFormValues,
   type PolicyForm,
   usePolicyForm,
 } from "@desktop/hooks/forms/use-policy-form";
@@ -32,6 +33,7 @@ import { useAppStorage } from "@desktop/hooks/use-app-storage";
 import { useLocalProfile } from "@desktop/hooks/use-local-profile";
 import {
   getRealPolicyUserName,
+  isDraftPolicyUserName,
   isPolicyTargetEqual,
   type PolicySearch,
   type PolicyTarget,
@@ -47,16 +49,16 @@ import {
   ChevronRightIcon,
   FileIcon,
   FolderIcon,
-  ListChecksIcon,
   MonitorIcon,
   PlusIcon,
   SaveIcon,
   SlidersHorizontalIcon,
   TrashIcon,
+  Undo2Icon,
   UserIcon,
   VaultIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { z } from "zod";
 
 type PolicyEditorMode = "basic" | "advanced";
@@ -96,6 +98,7 @@ export const Route = createFileRoute("/$accountId/$vaultId/policies")({
 });
 
 function RouteComponent() {
+  const { accountId, vaultId } = Route.useParams();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
 
@@ -110,21 +113,15 @@ function RouteComponent() {
     });
 
   return (
-    <div className="flex min-h-full flex-col overflow-y-auto px-6 py-6 md:px-8 md:py-8">
-      <div className="mx-auto flex w-full max-w-[80rem] flex-col gap-10">
-        <div className="flex flex-col gap-8">
-          <div className="grid min-h-0 justify-center gap-y-8 gap-x-6 lg:grid-cols-[18rem_minmax(0,40rem)] xl:gap-x-12 2xl:gap-x-16">
-            <PolicyTreePanel
-              selectedTarget={selectedTarget}
-              onSelectTarget={selectTarget}
-            />
-            <PolicyEditor
-              target={selectedTarget}
-              onSelectTarget={selectTarget}
-            />
-          </div>
-        </div>
-      </div>
+    <div
+      key={JSON.stringify([accountId, vaultId])}
+      className="ph-no-capture ph-mask app-page mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-[clamp(11.5rem,20vw,17rem)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-5 compact:pt-4 compact:pb-0 xl:gap-x-8"
+    >
+      <PolicyTreePanel
+        selectedTarget={selectedTarget}
+        onSelectTarget={selectTarget}
+      />
+      <PolicyEditor target={selectedTarget} onSelectTarget={selectTarget} />
     </div>
   );
 }
@@ -139,49 +136,49 @@ function PolicyTreePanel({
   onSelectTarget,
 }: PolicyTreePanelProps) {
   const { t } = useAppTranslation("policy.page");
-  const { data: tree, isPending } = usePolicyTree();
+  const { data: tree, isPending, refetch } = usePolicyTree();
   const { localHostName, localUserName } = useLocalProfile();
-  const [expandedNodeIds, setExpandedNodeIds] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [expansion, setExpansion] = useState<{
+    targetId: string;
+    ids: Set<string>;
+  }>();
+  const targetId = policyTargetId(selectedTarget);
 
-  useEffect(() => {
-    if (!tree) return;
+  const expandedNodeIds = useMemo(() => {
+    if (expansion?.targetId === targetId) return expansion.ids;
+    if (!tree) return new Set<string>();
 
-    setExpandedNodeIds(
-      getInitialExpandedPolicyTreeNodeIds({
-        tree,
-        selectedTarget,
-        hostName: localHostName || undefined,
-        userName: localUserName || undefined,
-      }),
-    );
-  }, [tree, selectedTarget, localHostName, localUserName]);
+    return getInitialExpandedPolicyTreeNodeIds({
+      tree,
+      selectedTarget,
+      hostName: localHostName || undefined,
+      userName: localUserName || undefined,
+    });
+  }, [tree, selectedTarget, localHostName, localUserName, expansion, targetId]);
 
   const toggleNode = (nodeId: string) => {
-    setExpandedNodeIds((ids) => {
-      const next = new Set(ids);
-      if (next.has(nodeId)) {
-        next.delete(nodeId);
-      } else {
-        next.add(nodeId);
-      }
-      return next;
-    });
+    const ids = new Set(expandedNodeIds);
+    if (ids.has(nodeId)) ids.delete(nodeId);
+    else ids.add(nodeId);
+    setExpansion({ targetId, ids });
   };
 
   return (
-    <aside className="lg:sticky lg:top-0 lg:self-start">
-      <section className="grid gap-3">
-        <div className="px-2">
-          <h2 className="text-xl font-semibold">{t("tree.title")}</h2>
-          <p className="text-muted-foreground mt-0.5 text-xs">
+    <aside className="col-start-1 row-start-2 min-w-0 overflow-y-auto pt-6 pr-1 compact:py-4">
+      <section className="grid gap-3 compact:gap-2">
+        <div className="px-1">
+          <h2 className="text-[17px] font-semibold tracking-tight compact:text-base">
+            {t("tree.title")}
+          </h2>
+          <p className="text-muted-foreground mt-1 text-[13px] leading-5 compact:text-xs">
             {t("tree.description")}
           </p>
         </div>
-        <div className="flex w-full flex-col gap-0.5">
-          {isPending || !tree ? (
+        <div className="flex min-w-0 flex-col gap-1">
+          {isPending ? (
             <Skeleton count={8} height="2.25rem" />
+          ) : !tree ? (
+            <PolicyLoadError retry={refetch} />
           ) : (
             <PolicyTreeItem
               node={tree}
@@ -218,36 +215,41 @@ function PolicyTreeItem({
   const hasChildren = node.children.length > 0;
   const collapsible = hasChildren && node.target.kind !== "GLOBAL";
   const expanded = expandedNodeIds.has(node.id);
-  const emoji = node.source?.emoji;
-  const emojiUrl = useMemo(() => {
-    if (!emoji) return undefined;
-    return getEmojiUrl(emoji);
-  }, [emoji]);
+  const label = node.target.kind === "GLOBAL" ? t("tree.vault") : node.label;
 
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
+    <div className="flex min-w-0 flex-col gap-1 compact:gap-0.5">
       <div
         className={cn(
-          "flex h-9 w-full min-w-0 items-center rounded-md text-sm transition-colors",
+          "flex h-9 w-full min-w-0 items-center rounded-lg pr-1 text-[13px] font-medium transition-colors compact:h-8",
           active
-            ? "bg-foreground/6 text-foreground font-medium"
-            : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
+            ? "bg-accent text-accent-foreground"
+            : "text-muted-foreground hover:bg-muted hover:text-foreground",
         )}
       >
         <button
           type="button"
+          aria-current={active ? "true" : undefined}
+          title={"path" in node.target ? node.target.path : label}
           onClick={() => onSelectTarget(node.target)}
-          className="flex h-full min-w-0 flex-1 items-center gap-2 pl-2 text-left"
+          className="ph-no-capture ph-mask focus-visible:ring-ring flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
         >
-          {emojiUrl ? (
-            <img src={emojiUrl} alt={emoji} className="size-4 shrink-0" />
+          {node.source ? (
+            <SourceCard
+              type={node.source.type}
+              emoji={node.source.emoji}
+              size={1.25}
+            />
           ) : (
-            <Icon className="size-4 shrink-0" />
+            <Icon className="size-4 shrink-0" aria-hidden="true" />
           )}
           <span className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="min-w-0 truncate">{node.label}</span>
+            <span className="min-w-0 truncate">{label}</span>
             {node.target.kind === "DRAFT_SOURCE" ? (
-              <Badge variant="subtle" className="shrink-0">
+              <Badge
+                variant="subtle"
+                className="text-accent-foreground shrink-0 px-1.5 text-[11px]"
+              >
                 {t("draft.badge")}
               </Badge>
             ) : null}
@@ -257,8 +259,11 @@ function PolicyTreeItem({
           <button
             type="button"
             aria-expanded={expanded}
+            aria-label={t(expanded ? "tree.collapse" : "tree.expand", {
+              name: label,
+            })}
             onClick={() => onToggleNode(node.id)}
-            className="flex size-7 shrink-0 items-center justify-center rounded-md text-current opacity-75 transition-opacity hover:opacity-100"
+            className="ph-no-capture ph-mask hover:bg-foreground/5 focus-visible:ring-ring flex size-7 shrink-0 items-center justify-center rounded-md text-current transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
           >
             <ChevronRightIcon
               className={cn(
@@ -270,7 +275,7 @@ function PolicyTreeItem({
         ) : null}
       </div>
       {hasChildren && (expanded || !collapsible) ? (
-        <div className="border-border/70 ml-[1.05rem] flex flex-col gap-0.5 border-l pl-2">
+        <div className="ml-2 flex min-w-32 flex-col gap-1 border-l pl-1 compact:gap-0.5 lg:ml-3 lg:pl-1.5">
           {node.children.map((child) => (
             <PolicyTreeItem
               key={child.id}
@@ -371,18 +376,53 @@ function PolicyEditor({
 }) {
   return (
     <PolicyContextProvider key={policyTargetId(target)} target={target}>
-      {({ policy }) =>
+      {({ policy, loading, refetch }) =>
         policy ? (
           <PolicyEditorForm
             target={target}
             policy={policy.defined}
             onSelectTarget={onSelectTarget}
           />
-        ) : (
+        ) : loading ? (
           <PolicyEditorLoading target={target} />
+        ) : (
+          <PolicyLoadError retry={refetch} editor />
         )
       }
     </PolicyContextProvider>
+  );
+}
+
+function PolicyLoadError({
+  retry,
+  editor,
+}: {
+  retry: () => void;
+  editor?: boolean;
+}) {
+  const { t } = useAppTranslation("policy.page.editor");
+  return (
+    <>
+      {editor ? (
+        <header className={policyEditorHeaderClassName}>
+          <h1 className="page-title">{t("title")}</h1>
+        </header>
+      ) : null}
+      <div className={editor ? policyEditorBodyClassName : undefined}>
+        <p role="alert" className="text-muted-foreground text-sm">
+          {t("loadError")}
+        </p>
+        <Button
+          type="button"
+          className="mt-2 w-fit"
+          size="sm"
+          variant="secondary"
+          onClick={() => retry()}
+        >
+          {t("retry")}
+        </Button>
+      </div>
+    </>
   );
 }
 
@@ -395,8 +435,13 @@ function PolicyEditorForm({
   policy: ZPolicyType;
   onSelectTarget: (target: PolicyTarget) => void;
 }) {
-  const form = usePolicyForm();
+  const { t } = useAppTranslation("policy.page.editor");
+  const formElement = useRef<HTMLFormElement>(null);
   const [storedMode, setMode] = useAppStorage("preferences.mode", "basic");
+  const form = usePolicyForm((advanced) => {
+    if (advanced) setMode("advanced");
+    focusFormError(formElement.current);
+  });
   const mode = storedMode ?? "basic";
   const showAdvanced = mode === "advanced";
   const { data: sources } = useSourceList({
@@ -406,46 +451,86 @@ function PolicyEditorForm({
   const policySourceType =
     getPolicyTargetSource(target, sources)?.type || policy.initialSourceType;
   const isFileLikePolicy = isFileLikeSource(policySourceType);
-  const currentPolicy = useStore(form.store, (state) =>
-    getPolicyFromFormValues(state.values, policy, target.kind !== "GLOBAL"),
-  );
+  const submitting = useStore(form.store, (state) => state.isSubmitting);
 
   return (
     <form
+      ref={formElement}
       onSubmit={(e) => {
         e.preventDefault();
-        form.handleSubmit(e);
+        const { isDirty, isDefaultValue, isSubmitting } = form.state;
+        if (isDirty && !isDefaultValue && !isSubmitting) {
+          void settleMutation(form.handleSubmit());
+        }
       }}
-      className="flex w-full max-w-[40rem] min-w-0 flex-col gap-8"
+      onKeyDown={(e) => {
+        if (
+          (e.ctrlKey || e.metaKey) &&
+          !e.shiftKey &&
+          e.key.toLowerCase() === "s"
+        ) {
+          e.preventDefault();
+          e.currentTarget
+            .querySelector<HTMLButtonElement>('button[type="submit"]:enabled')
+            ?.click();
+        }
+      }}
+      className="contents"
     >
       <PolicyEditorHeader
-        draftPolicy={target.kind === "DRAFT_SOURCE" ? currentPolicy : undefined}
-        draftTarget={target.kind === "DRAFT_SOURCE" ? target : undefined}
+        target={target}
+        fileLike={isFileLikePolicy}
         form={form}
         mode={mode}
         onModeChange={setMode}
         onSelectTarget={onSelectTarget}
       />
-      {target.kind === "SOURCE" || target.kind === "DRAFT_SOURCE" ? (
-        <SourceGeneralSettings form={form} />
-      ) : null}
-      <ScheduleSettings form={form} showAdvanced={showAdvanced} />
-      {isFileLikePolicy ? null : (
-        <FilesSettings form={form} showAdvanced={showAdvanced} />
-      )}
-      {showAdvanced ? (
-        <>
-          <CompressionSettings
+      <div className={policyEditorBodyClassName} inert={submitting}>
+        <form.Subscribe
+          selector={(state) => state.submissionAttempts > 0 && !state.isValid}
+        >
+          {(invalid) =>
+            invalid ? (
+              <p
+                role="alert"
+                tabIndex={-1}
+                data-form-error
+                className="text-destructive text-sm"
+              >
+                {t("invalid")}
+              </p>
+            ) : null
+          }
+        </form.Subscribe>
+        {target.kind === "SOURCE" || target.kind === "DRAFT_SOURCE" ? (
+          <SourceGeneralSettings
             form={form}
-            showExtensionFilters={!isFileLikePolicy}
+            path={target.path}
+            type={policySourceType}
           />
-          <RetentionSettings form={form} />
-        </>
-      ) : (
-        <PolicyAdvancedModeBanner
-          onSwitchToAdvanced={() => setMode("advanced")}
+        ) : null}
+        <ScheduleSettings
+          form={form}
+          showAdvanced={showAdvanced}
+          onShowAdvanced={() => setMode("advanced")}
         />
-      )}
+        {isFileLikePolicy ? null : (
+          <FilesSettings form={form} showAdvanced={showAdvanced} />
+        )}
+        {showAdvanced ? (
+          <>
+            <CompressionSettings
+              form={form}
+              showExtensionFilters={!isFileLikePolicy}
+            />
+            <RetentionSettings form={form} />
+          </>
+        ) : (
+          <PolicyAdvancedModeBanner
+            onSwitchToAdvanced={() => setMode("advanced")}
+          />
+        )}
+      </div>
     </form>
   );
 }
@@ -461,6 +546,8 @@ function getPolicyTargetSource(
   return sources?.find(
     (source) =>
       source.source.host === target.hostName &&
+      isDraftPolicyUserName(source.source.userName) ===
+        (target.kind === "DRAFT_SOURCE") &&
       getRealPolicyUserName(source.source.userName) === target.userName &&
       source.source.path === target.path,
   );
@@ -474,46 +561,59 @@ function PolicyAdvancedModeBanner({
   const { t } = useAppTranslation("policy.page");
 
   return (
-    <aside className="border-border bg-card flex flex-col gap-4 rounded-xl border p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0">
-        <h2 className="text-base font-semibold">
-          {t("editor.advancedBanner.title")}
-        </h2>
-        <p className="text-muted-foreground mt-1 max-w-lg text-sm">
+    <button
+      type="button"
+      className="group text-muted-foreground hover:bg-muted focus-visible:ring-ring -mt-2 flex w-full items-center gap-3 rounded-xl p-3 text-left text-[13px] transition-colors outline-none focus-visible:ring-2 compact:py-2"
+      onClick={onSwitchToAdvanced}
+    >
+      <SlidersHorizontalIcon className="size-4 shrink-0" />
+      <span className="flex-1">
+        <span className="text-foreground block font-medium">
+          {t("editor.advancedBanner.button")}
+        </span>
+        <span className="compact:sr-only">
           {t("editor.advancedBanner.description")}
-        </p>
-      </div>
-      <Button
-        type="button"
-        variant="secondary"
-        className="w-full sm:w-auto"
-        onClick={onSwitchToAdvanced}
-      >
-        <SlidersHorizontalIcon />
-        {t("editor.advancedBanner.button")}
-      </Button>
-    </aside>
+        </span>
+      </span>
+      <ChevronRightIcon className="group-hover:text-accent-foreground size-4 shrink-0 transition-transform motion-safe:group-hover:translate-x-0.5" />
+    </button>
   );
 }
 
 function PolicyEditorHeader({
-  draftPolicy,
-  draftTarget,
+  target,
+  fileLike,
   form,
   mode,
   onModeChange,
   onSelectTarget,
 }: {
-  draftPolicy?: ZPolicyType;
-  draftTarget?: Extract<PolicyTarget, { kind: "DRAFT_SOURCE" }>;
+  target: PolicyTarget;
+  fileLike: boolean;
   form: PolicyForm;
   mode: PolicyEditorMode;
   onModeChange: (mode: PolicyEditorMode) => void;
   onSelectTarget: (target: PolicyTarget) => void;
 }) {
   const { t } = useAppTranslation("policy.page");
+  const draftTarget = target.kind === "DRAFT_SOURCE" ? target : undefined;
+  const scope =
+    target.kind === "GLOBAL"
+      ? t("tree.vault")
+      : target.kind === "HOST"
+        ? target.hostName
+        : target.kind === "USER"
+          ? t("tree.user", { user: target.userName, device: target.hostName })
+          : t("tree.source", {
+              path: target.path,
+              user: target.userName,
+              device: target.hostName,
+            });
   const [alertShown, setAlertShown] = useState(false);
-  const isDirty = useStore(form.store, (state) => state.isDirty);
+  const isDirty = useStore(
+    form.store,
+    (state) => state.isDirty && !state.isDefaultValue,
+  );
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
   const activate = useActivateSourceDraftPolicy({
     target: draftTarget,
@@ -536,84 +636,109 @@ function PolicyEditorHeader({
       if (parent) onSelectTarget(parent);
     },
   });
+  const busy = isSubmitting || activate.isPending || discard.isPending;
+  const submitDraft = (force = false) => {
+    if (!draftTarget || busy) return;
+    void settleMutation(
+      form.handleSubmit({
+        activate: (policy) => activate.mutateAsync({ policy, force }),
+      }),
+    );
+  };
 
   return (
     <>
-      <div className={policyEditorHeaderClassName}>
-        <div className="relative z-10 flex flex-wrap items-center gap-3">
-          <h1 className="shrink-0 text-2xl font-bold">{t("editor.title")}</h1>
-          <div className="flex min-w-fit flex-1 justify-center">
-            <Tabs
-              value={mode}
-              onValueChange={(value) => onModeChange(value as PolicyEditorMode)}
-              className="shrink-0"
+      <header className={policyEditorHeaderClassName}>
+        <div className="min-w-0 flex-1">
+          <h1 className="page-title compact:text-2xl">{t("editor.title")}</h1>
+          <p
+            className="ph-no-capture ph-mask text-muted-foreground mt-1 truncate text-[13px] compact:mt-0.5 compact:text-xs"
+            title={scope}
+          >
+            {scope}
+          </p>
+        </div>
+        <Tabs
+          value={mode}
+          onValueChange={(value) => onModeChange(value as PolicyEditorMode)}
+          className="shrink-0"
+        >
+          <TabsList className="h-9" aria-label={t("editor.mode.label")}>
+            <TabsTrigger value="basic" className="px-3 text-[13px]">
+              {t("editor.mode.basic")}
+            </TabsTrigger>
+            <TabsTrigger value="advanced" className="px-3 text-[13px]">
+              {t("editor.mode.advanced")}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+        {isDirty ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("editor.revert")}
+            title={t("editor.revert")}
+            disabled={busy}
+            onClick={() => form.reset()}
+          >
+            <Undo2Icon />
+          </Button>
+        ) : null}
+        {draftTarget ? (
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="destructive-secondary"
+              aria-label={t("draft.discard.button")}
+              title={t("draft.discard.button")}
+              onClick={() => discard.mutate()}
+              disabled={busy}
+              loading={discard.isPending}
             >
-              <TabsList className="h-10">
-                <TabsTrigger value="basic" className="px-4">
-                  <ListChecksIcon />
-                  {t("editor.mode.basic")}
-                </TabsTrigger>
-                <TabsTrigger value="advanced" className="px-4">
-                  <SlidersHorizontalIcon />
-                  {t("editor.mode.advanced")}
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
-          {draftTarget ? (
-            <div className="flex shrink-0 items-center gap-2">
-              <Button
-                type="button"
-                size="icon"
-                variant="destructive-secondary"
-                aria-label={t("draft.discard.button")}
-                title={t("draft.discard.button")}
-                onClick={() => discard.mutate()}
-                loading={discard.isPending}
-              >
-                <TrashIcon />
-              </Button>
-              <Button
-                type="submit"
-                size="icon"
-                variant="secondary"
-                aria-label={t("editor.save")}
-                title={t("editor.save")}
-                disabled={!isDirty || isSubmitting}
-                loading={isSubmitting}
-              >
-                <SaveIcon />
-              </Button>
-              <Button
-                type="button"
-                onClick={() =>
-                  draftPolicy && activate.mutate({ policy: draftPolicy })
-                }
-                disabled={!draftPolicy}
-                loading={activate.isPending}
-              >
-                <PlusIcon />
-                {t("draft.activate.button")}
-              </Button>
-            </div>
-          ) : (
+              <TrashIcon />
+            </Button>
             <Button
               type="submit"
-              disabled={!isDirty || isSubmitting}
-              loading={isSubmitting}
+              size="icon-sm"
+              variant="secondary"
+              aria-label={t("editor.save")}
+              title={t("editor.save")}
+              disabled={!isDirty || busy}
+              loading={isSubmitting && !activate.isPending}
             >
               <SaveIcon />
-              {t("editor.save")}
             </Button>
-          )}
-        </div>
-      </div>
-      {draftPolicy ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => submitDraft()}
+              disabled={busy}
+              loading={activate.isPending}
+            >
+              <PlusIcon />
+              {t(fileLike ? "draft.activate.file" : "draft.activate.folder")}
+            </Button>
+          </div>
+        ) : (
+          <Button
+            type="submit"
+            size="sm"
+            disabled={!isDirty || busy}
+            loading={isSubmitting}
+          >
+            <SaveIcon />
+            {t("editor.save")}
+          </Button>
+        )}
+      </header>
+      {draftTarget ? (
         <ExceedingAlert
           open={alertShown}
           setOpen={setAlertShown}
           loading={activate.isPending}
-          submit={() => activate.mutate({ policy: draftPolicy, force: true })}
+          submit={() => submitDraft(true)}
         />
       ) : null}
     </>
@@ -622,26 +747,33 @@ function PolicyEditorHeader({
 
 function PolicyEditorLoading({ target }: { target: PolicyTarget }) {
   return (
-    <div className="flex w-full max-w-[40rem] min-w-0 flex-col gap-8">
+    <>
       <div className={policyEditorHeaderClassName}>
-        <div className="relative z-10 flex items-center justify-between gap-4">
-          <Skeleton width={80} height="1.25rem" />
-          <Skeleton width={88} height="2.25rem" />
+        <div className="flex-1">
+          <Skeleton width={180} height="1.75rem" />
+          <Skeleton width={90} height="1rem" />
         </div>
+        <Skeleton width={174} height="2.25rem" />
+        <Skeleton width={90} height="2.25rem" />
       </div>
-      {target.kind === "SOURCE" || target.kind === "DRAFT_SOURCE" ? (
-        <SettingsCategorySkeleton id="general" />
-      ) : null}
-      <SettingsCategorySkeleton id="schedule" />
-      <SettingsCategorySkeleton id="files" />
-      <SettingsCategorySkeleton id="compression" />
-      <SettingsCategorySkeleton id="retention" />
-    </div>
+      <div className={policyEditorBodyClassName}>
+        {target.kind === "SOURCE" || target.kind === "DRAFT_SOURCE" ? (
+          <SettingsCategorySkeleton id="general" />
+        ) : null}
+        <SettingsCategorySkeleton id="schedule" />
+        <SettingsCategorySkeleton id="files" />
+        <SettingsCategorySkeleton id="compression" />
+        <SettingsCategorySkeleton id="retention" />
+      </div>
+    </>
   );
 }
 
 const policyEditorHeaderClassName =
-  "before:content-[''] after:content-[''] before:bg-background bg-background after:bg-border/70 sticky top-0 z-50 -mx-1 -mt-2 px-1 py-3 before:absolute before:inset-x-0 before:-top-8 before:h-8 after:absolute after:inset-x-0 after:bottom-0 after:h-px";
+  "col-span-2 row-start-1 flex min-w-0 items-center gap-3 border-b pb-5 compact:pb-3";
+
+const policyEditorBodyClassName =
+  "col-start-2 row-start-2 -mr-3 grid min-w-0 content-start gap-7 overflow-y-auto pt-6 pr-3 pb-3 pl-1 compact:gap-4 compact:py-4";
 
 function getPolicyTreeItemIcon(node: PolicyTreeNode) {
   if (node.target.kind === "SOURCE" || node.target.kind === "DRAFT_SOURCE") {

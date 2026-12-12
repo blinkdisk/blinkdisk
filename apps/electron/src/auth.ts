@@ -4,7 +4,10 @@ import {
   ELECTRON_CLIENT_ID,
   ELECTRON_COOKIE_PREFIX,
 } from "@blinkdisk/constants/auth";
-import type { ZUpdateAccountType } from "@blinkdisk/schemas/accounts";
+import {
+  formatAccountName,
+  type ZUpdateAccountType,
+} from "@blinkdisk/schemas/accounts";
 import type { ZUpdatePreferencesType } from "@blinkdisk/schemas/settings";
 import { tryCatch } from "@blinkdisk/utils/try-catch";
 import { initAccountCollections } from "@electron/db";
@@ -65,9 +68,24 @@ export const authClient = createAuthClient({
       parseAccount(context);
     },
   },
+  plugins: [electronPlugin("register"), magicLinkClient()],
+});
+
+// The Electron plugin attaches its last signed-in cookie to every request.
+// Account operations must use only the selected account's explicit headers.
+const accountClient = createAuthClient({
+  baseURL: process.env.API_URL,
+  basePath: "/api/auth",
+  fetchOptions: {
+    credentials: "omit",
+    onSuccess: (context) => {
+      const id = context.data?.user?.id;
+      if (!id || store.get(`accounts.${id}.active`) !== true) return;
+      parseCookies(context);
+      parseAccount(context);
+    },
+  },
   plugins: [
-    electronPlugin("register"),
-    magicLinkClient(),
     inferAdditionalFields({
       user: {
         language: {
@@ -88,14 +106,11 @@ export async function updateAccount(
     id: string;
   },
 ) {
-  return await authClient.updateUser({
-    ...("firstName" in user && user.firstName && user.lastName
-      ? {
-          name: `${user.firstName.replace(/\s+/g, "")} ${user.lastName.replace(
-            /\s+/g,
-            "",
-          )}`,
-        }
+  if (store.get(`accounts.${user.id}.active`) !== true)
+    throw new Error("Account signed out");
+  return await accountClient.updateUser({
+    ...("firstName" in user && user.firstName.trim() && user.lastName.trim()
+      ? { name: formatAccountName(user) }
       : {}),
     ...("language" in user && user.language ? { language: user.language } : {}),
     fetchOptions: {
@@ -105,23 +120,23 @@ export async function updateAccount(
 }
 
 export async function getAccount(accountId: string) {
-  const [res] = await tryCatch(
-    authClient.getSession({
+  if (store.get(`accounts.${accountId}.active`) !== true) return null;
+  const [res] = await tryCatch(() =>
+    accountClient.getSession({
       fetchOptions: {
         headers: getAccountHeaders(accountId),
       },
     }),
   );
 
-  if (res?.data?.user) return res.data.user;
+  if (store.get(`accounts.${accountId}.active`) !== true) return null;
+  if (res?.data?.user?.id === accountId) return res.data.user;
 
   const cached = store.get(
     `accounts.${accountId}.data`,
   ) as AccountStorageType["data"];
 
-  if (cached) return cached;
-
-  return null;
+  return cached?.id === accountId ? cached : null;
 }
 
 // requestAuth always opens the plugin's signInURL, so the login page needs its
@@ -137,21 +152,59 @@ export async function openAuth(page: AuthPage = "register") {
   return await client.requestAuth();
 }
 
+function ownsBrowserSession(accountId: string) {
+  try {
+    const cookie = getAccountCookie(accountId);
+    return (
+      !!cookie &&
+      authClient
+        .getCookie()
+        .split(";")
+        .some((entry) => decodeURIComponent(entry.trim()) === cookie)
+    );
+  } catch {
+    // Local sign-out must still work when the system keychain is unavailable.
+    return false;
+  }
+}
+
 export async function logout(accountId: string) {
-  const session = store.get(`accounts.${accountId}.session.token`) as
-    | string
-    | null;
+  const key = `accounts.${accountId}`;
+  const session = store.get(`${key}.session`) as
+    | AccountStorageType["session"]
+    | string;
+  const token = typeof session === "string" ? session : session?.token;
+  let revoked = false;
 
-  if (session)
-    await authClient.revokeSession({
-      token: session,
-      fetchOptions: {
-        headers: getAccountHeaders(accountId),
-      },
-    });
+  if (token) {
+    try {
+      const { data, error } = await accountClient.revokeSession({
+        token,
+        fetchOptions: {
+          headers: getAccountHeaders(accountId),
+          signal: AbortSignal.timeout(8000),
+        },
+      });
+      revoked = !error && data?.status === true;
+    } catch {
+      // Signing out of this device must still work without a connection.
+    }
+  }
 
-  store.set(`accounts.${accountId}.active`, false);
-  store.set(`accounts.${accountId}.secret`, null);
+  if (ownsBrowserSession(accountId)) {
+    store.delete("auth.cookie");
+    store.delete("auth.local_cache");
+  }
+  store.set(key, {
+    ...(store.get(key) as AccountStorageType),
+    active: false,
+    secret: null,
+    session: null,
+    data: null,
+  });
+  if (store.get("currentAccountId") === accountId)
+    store.set("currentAccountId", null);
+  return { revoked };
 }
 
 export async function authenticateToken({ token }: { token: string }) {

@@ -5,12 +5,21 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
+import { SourceCard } from "@desktop/components/sources/card";
 import { useRestoreDirectoryForm } from "@desktop/hooks/forms/use-restore-directory-form";
 import { useDirectoryEmpty } from "@desktop/hooks/queries/use-directory-empty";
 import { useRestoreDirectoryDialog } from "@desktop/hooks/state/use-restore-directory-dialog";
-import { AlertTriangleIcon } from "lucide-react";
+import { formatBackupDate } from "@desktop/lib/backup";
+import {
+  AlertTriangleIcon,
+  CloudDownloadIcon,
+  FileArchiveIcon,
+  FolderOpenIcon,
+} from "lucide-react";
+import { useEffect } from "react";
 
 export function RestoreDirectoryDialog() {
   const { t } = useAppTranslation("directory.restoreDialog");
@@ -26,23 +35,55 @@ export function RestoreDirectoryDialog() {
   const values = useStore(form.store, (state) => state.values);
   const errors = useStore(form.store, (state) => state.errorMap);
 
-  const { data: isEmpty } = useDirectoryEmpty(
-    "directoryPath" in values ? values.directoryPath : undefined,
-  );
+  const directoryPath =
+    values.type === "UNPACKED" ? values.directoryPath : undefined;
+  const { data: isEmpty, isError: checkFailed } =
+    useDirectoryEmpty(directoryPath);
+  const folderName =
+    options?.path?.at(-1)?.name ||
+    options?.source?.name ||
+    options?.source?.source.path.split(/[\\/]/).filter(Boolean).at(-1) ||
+    t("fallback");
+
+  useEffect(() => {
+    form.resetField("confirmed");
+  }, [form, directoryPath, isEmpty, checkFailed]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="w-fit">
-        <DialogTitle>{t("title")}</DialogTitle>
-        <DialogDescription className="sr-only">
-          {t("description")}
-        </DialogDescription>
+    <Dialog
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      onClosed={() => form.reset()}
+    >
+      <DialogContent className="ph-no-capture ph-mask w-120">
+        <DialogHeader className="pr-5">
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
+        </DialogHeader>
+        {options?.backup && (
+          <div className="ph-no-capture ph-mask bg-muted mt-5 flex min-w-0 items-center gap-3 rounded-xl px-4 py-3">
+            <SourceCard
+              size={2.75}
+              emoji={options.path?.length ? undefined : options.source?.emoji}
+            />
+            <div className="min-w-0">
+              <p className="truncate font-semibold" title={folderName}>
+                {folderName}
+              </p>
+              <p className="text-muted-foreground mt-0.5 truncate text-[13px]">
+                {formatBackupDate(options.backup)}
+                {options.backup.description &&
+                  ` · ${options.backup.description}`}
+              </p>
+            </div>
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             form.handleSubmit(e);
           }}
-          className="w-100 mt-6 flex flex-col gap-4"
+          className="mt-5 flex min-w-0 flex-col gap-5"
         >
           <form.AppField name="type">
             {(field) => (
@@ -52,11 +93,21 @@ export function RestoreDirectoryDialog() {
                 items={[
                   {
                     value: "UNPACKED",
-                    label: t("type.items.UNPACKED"),
+                    label: (
+                      <>
+                        <FolderOpenIcon />
+                        {t("type.items.UNPACKED")}
+                      </>
+                    ),
                   },
                   {
                     value: "ZIP",
-                    label: t("type.items.ZIP"),
+                    label: (
+                      <>
+                        <FileArchiveIcon />
+                        {t("type.items.ZIP")}
+                      </>
+                    ),
                   },
                 ]}
                 onValueChange={(to) => {
@@ -74,6 +125,7 @@ export function RestoreDirectoryDialog() {
               <form.AppField name="directoryPath">
                 {(field) => (
                   <field.Path
+                    className="ph-no-capture ph-mask"
                     label={{ title: t("directoryPath.label"), required: true }}
                     placeholder={t("directoryPath.placeholder")}
                     title={t("directoryPath.placeholder")}
@@ -81,12 +133,20 @@ export function RestoreDirectoryDialog() {
                   />
                 )}
               </form.AppField>
-              {isEmpty === false ? (
+              {checkFailed ? (
+                <Alert variant="warn">
+                  <AlertTriangleIcon />
+                  <AlertTitle>{t("unavailable.title")}</AlertTitle>
+                  <AlertDescription className="text-[13px] leading-5">
+                    {t("unavailable.description")}
+                  </AlertDescription>
+                </Alert>
+              ) : isEmpty === false ? (
                 <>
                   <Alert variant="warn">
                     <AlertTriangleIcon />
                     <AlertTitle>{t("warning.title")}</AlertTitle>
-                    <AlertDescription className="text-xs">
+                    <AlertDescription className="text-[13px] leading-5">
                       {t("warning.description")}
                     </AlertDescription>
                   </Alert>
@@ -119,22 +179,19 @@ export function RestoreDirectoryDialog() {
               <form.AppField name="filePath">
                 {(field) => (
                   <field.Path
+                    className="ph-no-capture ph-mask"
                     label={{ title: t("filePath.label"), required: true }}
                     placeholder={t("filePath.placeholder")}
                     title={t("filePath.placeholder")}
-                    defaultFileName={t("filePath.defaultFileName", {
-                      directory:
-                        (options?.path?.length
-                          ? options.path.at(-1)?.name
-                          : undefined) ||
-                        options?.source?.name ||
-                        "Folder",
-                      date: options?.backup?.startTime
-                        ? new Date(options.backup.startTime)
-                            .toLocaleDateString()
-                            .replace(/\//g, ".")
-                        : "Unknown",
-                    })}
+                    defaultFileName={
+                      options?.backup &&
+                      t("filePath.defaultFileName", {
+                        directory: folderName.replace(/[<>:"/\\|?*]/g, "-"),
+                        date: new Date(options.backup.startTime)
+                          .toLocaleDateString()
+                          .replace(/\//g, "."),
+                      })
+                    }
                     mode="save"
                     type="file"
                   />
@@ -153,7 +210,10 @@ export function RestoreDirectoryDialog() {
             </>
           )}
           <form.AppForm>
-            <form.Submit className="mt-4">{t("submit")}</form.Submit>
+            <form.Submit className="mt-1 w-full">
+              <CloudDownloadIcon />
+              {t(values.type === "ZIP" ? "createZip" : "submit")}
+            </form.Submit>
           </form.AppForm>
         </form>
       </DialogContent>

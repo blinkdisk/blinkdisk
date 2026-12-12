@@ -3,6 +3,7 @@ import { Button } from "@blinkdisk/ui/button";
 import VaultIcon from "@desktop/components/icons/vault";
 import { useVaultStatus } from "@desktop/hooks/queries/use-vault-status";
 import { useTaskDialog } from "@desktop/hooks/state/use-task-dialog";
+import { ScrollTextIcon } from "lucide-react";
 
 export function VaultStarting() {
   const { t } = useAppTranslation("vault.starting");
@@ -10,25 +11,27 @@ export function VaultStarting() {
   const { openTaskDialog } = useTaskDialog();
 
   return (
-    <div className="flex h-full w-full flex-col items-center overflow-y-auto py-12">
-      <div className="mt-auto"></div>
-      <div className="flex flex-col items-center justify-center">
-        <VaultIcon className="size-28" />
-        <h1 className="mt-8 text-4xl font-bold">{t("title")}</h1>
-        <p className="text-muted-foreground mt-4 max-w-72 text-center">
-          {t("description")}
-        </p>
+    <div className="app-page flex min-h-0 flex-1 flex-col items-center overflow-y-auto">
+      <div className="my-auto flex shrink-0 flex-col items-center text-center">
+        <span aria-hidden="true">
+          <VaultIcon className="size-20 drop-shadow-md" />
+        </span>
+        <h1 className="page-title mt-6" aria-live="polite">
+          {t("title")}
+        </h1>
+        <p className="text-muted-foreground mt-2 text-sm">{t("description")}</p>
         {initTask && (
           <Button
             variant="secondary"
+            size="sm"
             className="mt-6"
             onClick={() => openTaskDialog({ taskId: initTask })}
           >
-            Show Logs
+            <ScrollTextIcon />
+            {t("logs")}
           </Button>
         )}
       </div>
-      <div className="mb-auto"></div>
     </div>
   );
 }

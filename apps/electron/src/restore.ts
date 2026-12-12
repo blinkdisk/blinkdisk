@@ -1,6 +1,8 @@
 import { chmod, readdir, symlink } from "node:fs/promises";
+import { platform } from "node:os";
 import { dirname, join } from "node:path";
 import type { ZRestoreDirectoryType } from "@blinkdisk/schemas/directory";
+import { isValidPathComponent } from "@blinkdisk/utils/path-component";
 import { fileExists } from "@electron/fs";
 import { fetchVault } from "@electron/vault/fetch";
 import { getVault } from "@electron/vault/manage";
@@ -9,9 +11,20 @@ import { window } from "@electron/window";
 import { app, dialog } from "electron";
 import pLimit from "p-limit";
 
+type RestoreResult =
+  | "COMPLETE"
+  | "CLEANUP_NEEDED"
+  | "PARTIAL"
+  | "FAILED"
+  | "CANCELED"
+  | "UNKNOWN";
+type ActiveStatus = "RUNNING" | "CANCELING";
+type ReportProgress = (progress: number, status?: ActiveStatus) => void;
+
 type Restore = {
   id: string;
-  status: "RUNNING" | "COMPLETE";
+  status: ActiveStatus | RestoreResult;
+  vaultId: string;
   sourceId: string;
   destination: string;
   progress: number;
@@ -20,6 +33,42 @@ type Restore = {
 };
 
 const restores: Restore[] = [];
+
+type RestoreTask = {
+  id?: string;
+  status?: string;
+  counters?: Record<string, { value: number }> | null;
+  error?: string;
+};
+
+function queueRestore(
+  details: Omit<Restore, "id" | "status" | "progress">,
+  run: (report: ReportProgress) => Promise<RestoreResult>,
+) {
+  const id = Math.random().toString(16);
+  restores.push({ ...details, id, status: "RUNNING", progress: 0 });
+
+  queueMicrotask(async () => {
+    let status: RestoreResult;
+    try {
+      status = await run((fraction, state = "RUNNING") =>
+        updateRestore(id, {
+          status: state,
+          // Reaching the item count doesn't mean the task has finished.
+          progress: Math.max(0, Math.min(0.99, fraction || 0)),
+        }),
+      );
+    } catch {
+      status = "FAILED";
+    }
+
+    updateRestore(
+      id,
+      status === "COMPLETE" ? { status, progress: 1 } : { status },
+    );
+    setTimeout(() => removeRestore(id), status === "COMPLETE" ? 5000 : 15000);
+  });
+}
 
 export type RestoreItem = {
   objectId: string;
@@ -53,8 +102,9 @@ async function restore(
   item: RestoreItem,
   directory: string,
   vault: VaultInstance,
-  onProgress?: (progress: number) => void,
-) {
+  onProgress?: ReportProgress,
+): Promise<RestoreResult> {
+  if (!isValidPathComponent(item.name, platform())) return "FAILED";
   let path = join(directory, item.name);
   const pathExists = await fileExists(path);
 
@@ -103,31 +153,11 @@ async function restore(
           writeSparseFiles: false,
         },
       },
-    })) as { id: string };
+    })) as RestoreTask;
 
-    let total = 0;
-    if (onProgress) total = await getDirectoryItemCount(vault, item.objectId);
-
-    while (true) {
-      const restore = await getRestoreStatus(vault, res.id);
-
-      if (restore.status !== "RUNNING") {
-        try {
-          // Kopia doesn't set the correct permissions on
-          // the parent folder, so we change it manually.
-          // https://github.com/kopia/kopia/issues/4324
-          await chmod(path, 0o755);
-        } catch (e) {
-          console.warn("Failed to change folder permissions:", e);
-        }
-
-        break;
-      }
-
-      if (onProgress) onProgress(restore.count / total);
-
-      await new Promise((res) => setTimeout(res, 1000));
-    }
+    const result = await waitForRestore(vault, res, item.objectId, onProgress);
+    if (!res?.id || result === "UNKNOWN") return result;
+    return finishFolder(path, result, false);
   } else if (item.type === "SYMLINK") {
     const res = (await fetchVault(vault, {
       method: "GET",
@@ -138,10 +168,10 @@ async function restore(
       raw: true,
     })) as string;
 
-    if (!res) return;
+    if (!res) return "FAILED";
     await symlink(res, path);
   } else {
-    await fetchVault(vault, {
+    const result = await fetchVault(vault, {
       method: "GET",
       path: `/api/v1/objects/${item.objectId}`,
       search: {
@@ -149,7 +179,9 @@ async function restore(
       },
       filePath: path,
     });
+    if (result === "CLEANUP_NEEDED") return result;
   }
+  return "COMPLETE";
 }
 
 export async function restoreSingle({
@@ -177,25 +209,16 @@ export async function restoreSingle({
   if (result.canceled || !result.filePaths[0]) return false;
   const destination = result.filePaths[0];
 
-  queueMicrotask(async () => {
-    const restoreId = Math.random().toString(16);
-
-    restores.push({
-      id: restoreId,
-      status: "RUNNING",
+  queueRestore(
+    {
       destination,
-      progress: 0,
       files: item.type !== "DIRECTORY" ? 1 : 0,
       directories: item.type === "DIRECTORY" ? 1 : 0,
+      vaultId,
       sourceId,
-    });
-
-    await restore(item, destination, vault, (progress) =>
-      updateRestore(restoreId, { progress: progress * 0.9 }),
-    );
-
-    completeRestore(restoreId);
-  });
+    },
+    (report) => restore(item, destination, vault, report),
+  );
 
   return true;
 }
@@ -225,33 +248,46 @@ export async function restoreMultiple({
   if (result.canceled || !result.filePaths.length) return false;
   const directory = result.filePaths[0] || app.getPath("downloads");
 
-  queueMicrotask(async () => {
-    const limit = pLimit(10);
-    const restoreId = Math.random().toString(16);
-
-    restores.push({
-      id: restoreId,
-      status: "RUNNING",
+  queueRestore(
+    {
       destination: directory,
       files: items.filter((item) => item.type !== "DIRECTORY").length,
       directories: items.filter((item) => item.type === "DIRECTORY").length,
-      progress: 0,
+      vaultId,
       sourceId,
-    });
+    },
+    async (report) => {
+      const limit = pLimit(10);
+      let settled = 0;
+      const results = await Promise.all(
+        items.map((item) =>
+          limit(async () => {
+            const result = await restore(item, directory, vault).catch(
+              () => "FAILED" as const,
+            );
+            report(++settled / items.length);
+            return result;
+          }),
+        ),
+      );
 
-    const tasks = items.map((item) =>
-      limit(async () => {
-        await restore(item, directory, vault);
-        updateRestore(restoreId, {
-          progress: ((items.length - limit.pendingCount) / items.length) * 0.9,
-        });
-      }),
-    );
-
-    await Promise.all(tasks);
-
-    completeRestore(restoreId);
-  });
+      if (results.includes("UNKNOWN")) return "UNKNOWN";
+      const cleanupNeeded = results.includes("CLEANUP_NEEDED");
+      if (
+        results.every(
+          (result) => result === "COMPLETE" || result === "CLEANUP_NEEDED",
+        )
+      )
+        return cleanupNeeded ? "CLEANUP_NEEDED" : "COMPLETE";
+      if (
+        cleanupNeeded ||
+        results.includes("COMPLETE") ||
+        results.includes("PARTIAL")
+      )
+        return "PARTIAL";
+      return results.includes("FAILED") ? "FAILED" : "CANCELED";
+    },
+  );
 
   return true;
 }
@@ -270,122 +306,132 @@ export async function restoreDirectory({
   const vault = getVault(vaultId);
   if (!vault) throw new Error("VAULT_NOT_FOUND");
 
-  queueMicrotask(async () => {
-    const restoreId = Math.random().toString(16);
-
-    restores.push({
-      id: restoreId,
-      status: "RUNNING",
+  queueRestore(
+    {
       destination:
         options.type === "UNPACKED"
           ? options.directoryPath
           : dirname(options.filePath),
       files: 0,
       directories: 1,
-      progress: 0,
+      vaultId,
       sourceId,
-    });
-
-    const res = (await fetchVault(vault, {
-      method: "POST",
-      path: `/api/v1/restore`,
-      data: {
-        root: objectId,
-        options: {
-          incremental: false,
-          ignoreErrors: true,
-          restoreDirEntryAtDepth: 1000000,
-          minSizeForPlaceholder: 1000000,
+    },
+    async (report) => {
+      const res = (await fetchVault(vault, {
+        method: "POST",
+        path: `/api/v1/restore`,
+        data: {
+          root: objectId,
+          options: {
+            incremental: false,
+            ignoreErrors: true,
+            restoreDirEntryAtDepth: 1000000,
+            minSizeForPlaceholder: 1000000,
+          },
+          ...(options.type === "ZIP"
+            ? {
+                zipFile: options.filePath,
+                uncompressedZip: !options.compress,
+              }
+            : {
+                fsOutput: {
+                  targetPath: options.directoryPath,
+                  skipOwners: false,
+                  skipPermissions: false,
+                  skipTimes: false,
+                  ignorePermissionErrors: true,
+                  overwriteFiles: true,
+                  overwriteDirectories: true,
+                  overwriteSymlinks: true,
+                  writeFilesAtomically: false,
+                  writeSparseFiles: false,
+                },
+              }),
         },
-        ...(options.type === "ZIP"
-          ? {
-              zipFile: options.filePath,
-              uncompressedZip: !options.compress,
-            }
-          : {
-              fsOutput: {
-                targetPath: options.directoryPath,
-                skipOwners: false,
-                skipPermissions: false,
-                skipTimes: false,
-                ignorePermissionErrors: true,
-                overwriteFiles: true,
-                overwriteDirectories: true,
-                overwriteSymlinks: true,
-                writeFilesAtomically: false,
-                writeSparseFiles: false,
-              },
-            }),
-      },
-    })) as { id: string };
-
-    const total = await getDirectoryItemCount(vault, objectId);
-
-    while (true) {
-      const restore = await getRestoreStatus(vault, res.id);
-
-      if (restore.status !== "RUNNING") {
-        if (options.type === "UNPACKED") {
-          // Kopia doesn't set the correct permissions on
-          // the parent folder, so we change it manually.
-          // https://github.com/kopia/kopia/issues/4324
-          await chmod(options.directoryPath, 0o755);
-
-          const items = await readdir(options.directoryPath, {
-            withFileTypes: true,
-          });
-
-          const directories = items.filter((item) => item.isDirectory());
-
-          for (const directory of directories) {
-            // Kopia doesn't set the correct permissions on
-            // the parent folder, so we change it manually.
-            // https://github.com/kopia/kopia/issues/4324
-            try {
-              await chmod(join(options.directoryPath, directory.name), 0o755);
-            } catch (e) {
-              console.warn("Failed to change folder permissions:", e);
-            }
-          }
-        }
-
-        completeRestore(restoreId);
-        break;
-      }
-
-      updateRestore(restoreId, { progress: (restore.count / total) * 0.9 });
-      await new Promise((res) => setTimeout(res, 1000));
-    }
-  });
+      })) as RestoreTask;
+      const result = await waitForRestore(vault, res, objectId, report);
+      if (options.type === "ZIP" || !res?.id || result === "UNKNOWN")
+        return result;
+      return finishFolder(options.directoryPath, result, true);
+    },
+  );
 
   return true;
 }
 
-async function getRestoreStatus(vault: VaultInstance, restoreId: string) {
-  const task = (await fetchVault(vault, {
-    method: "GET",
-    path: `/api/v1/tasks/${restoreId}`,
-  })) as {
-    status: string;
-    counters: {
-      "Ignored Errors": { value: 0 };
-      "Restored Directories": { value: 2924 };
-      "Restored Files": { value: 28481 };
-      "Restored Symlinks": { value: 0 };
-      "Skipped Files": { value: 0 };
-    };
-  };
+function terminalStatus(task: RestoreTask): RestoreResult | undefined {
+  if (task.status === "FAILED" || task.status === "CANCELED")
+    return task.status;
+  if (task.status === "SUCCESS") {
+    return task.counters?.["Ignored Errors"]?.value ||
+      task.counters?.["Skipped Files"]?.value
+      ? "PARTIAL"
+      : "COMPLETE";
+  }
+}
 
-  const count =
-    (task?.counters?.["Restored Files"]?.value || 0) +
-    (task?.counters?.["Restored Directories"]?.value || 0) +
-    (task?.counters?.["Restored Symlinks"]?.value || 0) +
-    (task?.counters?.["Skipped Files"]?.value || 0);
+async function waitForRestore(
+  vault: VaultInstance,
+  started: RestoreTask,
+  objectId: string,
+  report?: ReportProgress,
+): Promise<RestoreResult> {
+  if (!started?.id) return started?.error ? "FAILED" : "UNKNOWN";
+  const immediate = terminalStatus(started);
+  if (immediate) return immediate;
+  const total = report
+    ? await getDirectoryItemCount(vault, objectId).catch(() => 0)
+    : 0;
 
-  return {
-    status: task?.status,
-    count,
-  };
+  while (true) {
+    const task = (await fetchVault(vault, {
+      method: "GET",
+      path: `/api/v1/tasks/${started.id}`,
+    }).catch(() => undefined)) as RestoreTask | undefined;
+    if (!task) return "UNKNOWN";
+    const result = terminalStatus(task);
+    if (result) return result;
+    if (task.status !== "RUNNING" && task.status !== "CANCELING")
+      return "UNKNOWN";
+
+    if (report) {
+      const count =
+        (task.counters?.["Restored Files"]?.value || 0) +
+        (task.counters?.["Restored Directories"]?.value || 0) +
+        (task.counters?.["Restored Symlinks"]?.value || 0) +
+        (task.counters?.["Skipped Files"]?.value || 0);
+      report(total > 0 ? count / total : 0, task.status);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
+
+// Work around missing parent folder permissions in Kopia (kopia/kopia#4324).
+async function finishFolder(
+  path: string,
+  result: RestoreResult,
+  includeChildren: boolean,
+): Promise<RestoreResult> {
+  try {
+    await chmod(path, 0o755);
+    if (includeChildren) {
+      const entries = await readdir(path, { withFileTypes: true });
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue;
+        try {
+          await chmod(join(path, entry.name), 0o755);
+        } catch (error) {
+          console.warn("Failed to change folder permissions:", error);
+          if (result === "COMPLETE") result = "PARTIAL";
+        }
+      }
+    }
+  } catch (error) {
+    console.warn("Failed to change folder permissions:", error);
+    if (result === "COMPLETE") return "PARTIAL";
+  }
+  return result;
 }
 
 async function getDirectoryItemCount(vault: VaultInstance, objectId: string) {
@@ -412,19 +458,22 @@ export async function checkEmpty({ directoryPath }: { directoryPath: string }) {
   return files.length === 0;
 }
 
-export async function listRestores({ sourceId }: { sourceId: string }) {
-  return restores.filter((restore) => restore.sourceId === sourceId);
+export async function listRestores({
+  vaultId,
+  sourceId,
+}: {
+  vaultId: string;
+  sourceId: string;
+}) {
+  return restores.filter(
+    (restore) => restore.vaultId === vaultId && restore.sourceId === sourceId,
+  );
 }
 
 function updateRestore(id: string, update: Partial<Restore>) {
   const index = restores.findIndex((restore) => restore.id === id);
   if (index !== -1 && restores[index])
     restores[index] = { ...restores[index], ...update };
-}
-
-function completeRestore(id: string) {
-  updateRestore(id, { status: "COMPLETE", progress: 1 });
-  setTimeout(() => removeRestore(id), 5000);
 }
 
 function removeRestore(id: string) {

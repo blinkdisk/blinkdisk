@@ -1,21 +1,50 @@
+import { useId } from "react";
+
 export type WebdavIconProps = {
   className?: string;
 };
 
 export function WebdavIcon({ className }: WebdavIconProps) {
+  const id = useId();
+
   return (
     <svg
-      width="100"
-      height="100"
-      viewBox="0 0 100 100"
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
       <title>WebDAV</title>
+      <defs>
+        <radialGradient id={id} cx=".3" cy=".2" r=".85">
+          <stop stopColor="#52e1eb" />
+          <stop offset=".6" stopColor="#149dd2" />
+          <stop offset="1" stopColor="#375bba" />
+        </radialGradient>
+      </defs>
+      <circle cx="14.5" cy="15" r="13" fill={`url(#${id})`} />
+      <g stroke="#d4ffff" strokeWidth="1.25" opacity=".9">
+        <ellipse cx="14.5" cy="15" rx="6" ry="12.5" />
+        <path d="M4 8q10.5 4 21 0M4 22q10.5-4 21 0M2 15h25" />
+      </g>
+      <rect
+        x="14"
+        y="17"
+        width="17"
+        height="13"
+        rx="4"
+        fill="#4744ae"
+        stroke="#918bfc"
+        strokeWidth=".8"
+      />
       <path
-        d="M22.1073 17.4607C28.1418 15.069 34.7227 14.4019 41.1142 15.5349C47.5057 16.668 53.4561 19.5565 58.3007 23.8767C63.1453 28.197 66.6932 33.7793 68.5478 39.9998H77.499C83.4666 39.9999 89.1903 42.3698 93.4101 46.5896C97.6299 50.8094 99.9999 56.5331 99.9999 62.5007C99.9999 68.4684 97.6297 74.192 93.4101 78.4119C89.1903 82.6317 83.4666 85.0026 77.499 85.0027H34.995C28.5041 85.0009 22.1414 83.1945 16.6181 79.7849C11.0946 76.3752 6.62816 71.4962 3.7177 65.6941C0.807366 59.8922 -0.432783 53.3954 0.136645 46.9295C0.706163 40.4635 3.06263 34.2828 6.94231 29.0789C10.8221 23.875 16.073 19.8524 22.1073 17.4607ZM50.9775 47.7712C50.012 47.7558 49.0423 48.1726 48.3056 49.0222L34.5409 64.8982C33.094 66.5673 33.0939 69.2731 34.5409 70.9421C35.9881 72.6112 38.334 72.6112 39.7812 70.9421L46.9999 62.616V84.9998H54.9999V62.7078L62.1396 70.9431C63.5867 72.6117 65.9328 72.6118 67.3798 70.9431C68.827 69.274 68.827 66.5673 67.3798 64.8982L53.6152 49.0222C52.8871 48.1827 51.9316 47.766 50.9775 47.7712Z"
-        fill="currentColor"
+        d="M18 21.5h9l-2-2m2 6h-9l2 2"
+        stroke="white"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
     </svg>
   );

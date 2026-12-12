@@ -15,7 +15,7 @@ export function OnboardingProvider() {
   return (
     <>
       <OnboardingHeading title={t("title")} description={t("description")} />
-      <OnboardingSection>
+      <OnboardingSection className="compact:mt-3.5 mt-6">
         <CreateVaultProviders selectProvider={selectProvider} />
       </OnboardingSection>
     </>
@@ -37,7 +37,7 @@ export function OnboardingConfig() {
         })}
         description={t("description")}
       />
-      <OnboardingSection>
+      <OnboardingSection className="ph-no-capture ph-mask compact:mt-3.5 mt-6">
         <CreateVaultConfig
           provider={provider}
           config={config}

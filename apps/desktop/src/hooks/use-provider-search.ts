@@ -6,20 +6,22 @@ export function useProviderSearch() {
   const { t } = useAppTranslation("vault");
   const [search, setSearch] = useState("");
 
-  const providersWithName = useMemo(() => {
+  const providers = useMemo(() => {
     return STORAGE_PROVIDERS.filter((provider) => !provider.hidden).map(
       (provider) => ({
         ...provider,
         name: t(`providers.${provider.type}.name`),
+        description: t(`providers.${provider.type}.description`),
       }),
     );
   }, [t]);
 
   const filteredProviders = useMemo(() => {
-    return providersWithName.filter((provider) =>
-      provider.name.toLowerCase().includes(search.toLowerCase()),
+    const query = search.trim().toLowerCase();
+    return providers.filter(({ name, description }) =>
+      `${name} ${description}`.toLowerCase().includes(query),
     );
-  }, [providersWithName, search]);
+  }, [providers, search]);
 
   return {
     search,

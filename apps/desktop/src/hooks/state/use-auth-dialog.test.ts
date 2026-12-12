@@ -95,4 +95,19 @@ describe("useAuthDialog", () => {
     expect(open).toHaveBeenLastCalledWith("register");
     expect(useAuthDialog()).toMatchObject({ page: "register" });
   });
+
+  it("keeps the CloudBlink request on browser retry and clears it on close", async () => {
+    const open = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("window", { electron: { auth: { open } } });
+
+    await useAuthDialog().openAuthDialog("register", "cloudblink");
+    await useAuthDialog().openAuthDialog("register");
+    expect(useAuthDialog().finishAuth()).toBe("cloudblink");
+    expect(useAuthDialog().finishAuth()).toBeUndefined();
+
+    await useAuthDialog().openAuthDialog("register", "cloudblink");
+    useAuthDialog().setIsOpen(false);
+    await useAuthDialog().openAuthDialog();
+    expect(useAuthDialog().finishAuth()).toBeUndefined();
+  });
 });

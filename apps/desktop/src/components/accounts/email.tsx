@@ -20,7 +20,7 @@ export function Email({
   return (
     <span
       className={cn(
-        "min-w-0",
+        "ph-no-capture min-w-0",
         className,
         shouldBlurEmail && "!overflow-visible",
       )}

@@ -275,7 +275,7 @@ export type PeriodType =
   | "hour"
   | "minute"
   | "reboot";
-export type AllowEmpty = "always" | "never" | "for-default-value";
+type AllowEmpty = "always" | "never" | "for-default-value";
 type CronType =
   | "period"
   | "months"
@@ -408,11 +408,8 @@ export interface CustomSelectProps
   getPopupContainer?: () => HTMLElement;
   placeholder?: string;
 }
-export type SetValueNumbersOrUndefined = Dispatch<
-  SetStateAction<number[] | undefined>
->;
-export type SetValuePeriod = Dispatch<SetStateAction<PeriodType | undefined>>;
-export type SetInternalError = Dispatch<SetStateAction<boolean>>;
+type SetValueNumbersOrUndefined = (value: number[]) => void;
+type SetValuePeriod = (value: PeriodType) => void;
 export interface DefaultLocale {
   everyText: string;
   emptyMonths: string;

@@ -45,7 +45,17 @@ export function LocalFilesystemForm({
       <form.AppField name="path">
         {(field) => (
           <field.Path
-            label={{ title: t("path.label"), required: true }}
+            label={{
+              title: t("path.label"),
+              description:
+                action === "UPDATE"
+                  ? undefined
+                  : t(
+                      action === "SETUP"
+                        ? "vault:setup.config.folder"
+                        : "vault:createDialog.config.folder",
+                    ),
+            }}
             placeholder={t("path.placeholder")}
             title={t("path.dialogTitle")}
             type="directory"

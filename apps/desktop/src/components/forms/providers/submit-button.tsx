@@ -1,13 +1,14 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { VaultAction } from "@desktop/hooks/use-config-validation";
+import { ArrowRightIcon } from "lucide-react";
 
-interface FormProps {
+type FormProps = {
   AppForm: React.ComponentType<{ children?: React.ReactNode }>;
   Submit: React.ComponentType<{
     className?: string;
     children: React.ReactNode;
   }>;
-}
+};
 
 export type ProviderSubmitButtonProps = {
   action: VaultAction;
@@ -26,8 +27,11 @@ export function ProviderSubmitButton({
 
   return (
     <form.AppForm>
-      <form.Submit className="mt-2">
-        {t("createDialog.config.submit")}
+      <form.Submit className="mt-2 compact:mt-0">
+        {action === "SETUP"
+          ? t("setup.config.submit")
+          : t("createDialog.config.submit")}
+        <ArrowRightIcon />
       </form.Submit>
     </form.AppForm>
   );

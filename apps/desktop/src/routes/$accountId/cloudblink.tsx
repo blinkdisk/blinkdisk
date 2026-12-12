@@ -1,5 +1,5 @@
-import { LOCAL_ACCOUNT_ID } from "@blinkdisk/constants/account";
 import { SUBSCRIPTION_PLANS } from "@blinkdisk/constants/plans";
+import { resolveStorageProviderType } from "@blinkdisk/constants/providers";
 import {
   STORAGE_USAGE_CRITICAL_THRESHOLD,
   STORAGE_USAGE_WARNING_THRESHOLD,
@@ -10,49 +10,42 @@ import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
 import { Badge } from "@blinkdisk/ui/badge";
 import { Button } from "@blinkdisk/ui/button";
+import { Progress } from "@blinkdisk/ui/progress";
 import { Skeleton } from "@blinkdisk/ui/skeleton";
 import { cn } from "@blinkdisk/utils/class";
-import { getErrorCode } from "@blinkdisk/utils/error";
+import { Artwork } from "@desktop/components/artwork";
 import { CloudBlinkLogo } from "@desktop/components/icons/cloudblink";
-import {
-  SettingsGroup,
-  SettingsPanel,
-  SettingsRow,
-} from "@desktop/components/settings";
 import { SubscriptionPlans } from "@desktop/components/subscriptions/plans";
+import {
+  formatPlanSize,
+  formatPrice,
+} from "@desktop/components/subscriptions/price";
+import { CloudBlinkStartButton } from "@desktop/components/subscriptions/start-button";
 import { useOpenBillingPortal } from "@desktop/hooks/mutations/use-open-billing-portal";
 import { useBilling } from "@desktop/hooks/queries/use-billing";
-import { useSpace } from "@desktop/hooks/queries/use-space";
-import { useSubscription } from "@desktop/hooks/queries/use-subscription";
-import { useCreateVaultDialog } from "@desktop/hooks/state/use-create-vault-dialog";
+import { useVaultList } from "@desktop/hooks/queries/use-vault-list";
+import { useAccountId } from "@desktop/hooks/use-account-id";
+import { useCloudBlinkPlan } from "@desktop/hooks/use-cloudblink-plan";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useRelativeTime } from "@desktop/hooks/use-relative-time";
 import { formatSize } from "@desktop/lib/number";
 import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import {
+  ArrowDownIcon,
   CircleAlertIcon,
+  ClockIcon,
+  CreditCardIcon,
   ExternalLinkIcon,
+  HeartIcon,
   MailIcon,
-  PlusIcon,
+  RefreshCwIcon,
+  RulerIcon,
 } from "lucide-react";
 import { usePostHog } from "posthog-js/react";
-import { useEffect, useMemo } from "react";
-
-const STORAGE_SEGMENT_COUNT = 28;
-const STORAGE_SEGMENTS = Array.from(
-  { length: STORAGE_SEGMENT_COUNT },
-  (_, index) => index,
-);
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 export const Route = createFileRoute("/$accountId/cloudblink")({
-  beforeLoad: ({ params }) => {
-    if (params.accountId === LOCAL_ACCOUNT_ID)
-      throw redirect({
-        to: "/$accountId",
-        from: "/$accountId/cloudblink",
-      });
-  },
   component: RouteComponent,
 });
 
@@ -61,23 +54,47 @@ function RouteComponent() {
   const posthog = usePostHog();
   const queryClient = useQueryClient();
   const { queryKeys } = useQueryKey();
+  const {
+    isOnlineAccount,
+    availability,
+    space,
+    subscription,
+    retry,
+    loading,
+    retrying,
+  } = useCloudBlinkPlan();
+  const plansHeading = useRef<HTMLHeadingElement>(null);
+  const { data: vaults } = useVaultList();
+  const [comparing, setComparing] = useState(false);
+  const customVaults = vaults?.filter(
+    (vault) => resolveStorageProviderType(vault.provider) !== "CLOUDBLINK",
+  );
 
-  const { error } = useSpace();
-  const noSpace = getErrorCode(error) === "SPACE_NOT_FOUND";
+  const canStart = availability === "start";
+  const showStorage =
+    availability === "ready" ||
+    (availability === "pastDue" && !!space?.capacity);
 
   useEffect(() => {
+    if (!isOnlineAccount) return;
     posthog.capture("cloudblink_page_show");
     queryClient.invalidateQueries({ queryKey: queryKeys.space });
-  }, [posthog, queryClient, queryKeys.space]);
+  }, [isOnlineAccount, posthog, queryClient, queryKeys.space]);
+
+  const canCompare = !!customVaults?.length && (canStart || showStorage);
+
+  useEffect(() => {
+    if (comparing) plansHeading.current?.scrollIntoView({ block: "start" });
+  }, [comparing]);
 
   return (
-    <div className="flex min-h-full flex-col overflow-y-auto px-6 py-12 md:px-8 md:py-16">
-      <div className="mx-auto flex w-full max-w-[41.5rem] flex-col gap-10">
-        <div className="flex items-center justify-between gap-4">
+    <div className="app-page min-h-full overflow-y-auto">
+      <div className="mx-auto grid w-full max-w-[54rem] gap-5">
+        <header className="flex items-center justify-between gap-4">
           <h1 aria-label={t("title")}>
-            <CloudBlinkLogo className="text-foreground h-4.5 w-auto" />
+            <CloudBlinkLogo className="h-4.5 w-auto [&_path:nth-child(-n+2)]:fill-accent-foreground" />
           </h1>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -90,276 +107,348 @@ function RouteComponent() {
             <Button
               variant="secondary"
               size="sm"
-              className="text-muted-foreground px-3"
               onClick={() =>
                 window.open(
                   `${process.env.MARKETING_URL}/cloudblink?ref=desktop`,
                 )
               }
             >
-              <ExternalLinkIcon />
               {t("learnMore")}
+              <ExternalLinkIcon />
             </Button>
           </div>
-        </div>
+        </header>
 
-        {noSpace ? (
-          <StartTrialSection />
+        {canStart ? (
+          <StartTrialSection
+            onSeePlans={() => {
+              plansHeading.current?.focus({ preventScroll: true });
+              plansHeading.current?.scrollIntoView({ block: "start" });
+            }}
+          />
+        ) : showStorage && space ? (
+          <StorageSection space={space} subscription={subscription} />
+        ) : availability === "unavailable" && loading ? (
+          <Skeleton height={250} borderRadius={16} />
         ) : (
-          <>
-            <StorageSection />
-            <PlanSection />
-          </>
+          <section className="surface overflow-hidden">
+            <PlanNotice
+              availability={availability}
+              retry={retry}
+              retrying={retrying}
+            />
+            {subscription ? <CurrentPlan subscription={subscription} /> : null}
+          </section>
         )}
 
-        <PlansSection />
+        <section>
+          <div className="mb-3 flex items-baseline justify-between gap-4">
+            <h2
+              ref={plansHeading}
+              tabIndex={-1}
+              className="scroll-mt-5 text-lg font-semibold"
+            >
+              {t("plans.title")}
+            </h2>
+            {canCompare && (
+              <button
+                type="button"
+                className="text-accent-foreground flex items-center gap-1.5 text-[13px] font-medium rounded-sm hover:underline underline-offset-3"
+                aria-expanded={comparing}
+                aria-controls={comparing ? "backup-fit" : undefined}
+                onClick={() => setComparing(!comparing)}
+              >
+                <RulerIcon className="size-4" />
+                {t(comparing ? "fit.close" : "fit.title")}
+              </button>
+            )}
+            <p className="text-muted-foreground ml-auto text-xs">
+              {t("subscription:upgradeDialog.description")}
+            </p>
+          </div>
+          <SubscriptionPlans
+            showTrialTerms={canStart}
+            compareVaults={canCompare && comparing ? customVaults : undefined}
+          />
+        </section>
       </div>
     </div>
   );
 }
 
-function StartTrialSection() {
-  const { t } = useAppTranslation("cloudblink.page.empty");
-  const { openCreateVault } = useCreateVaultDialog();
-
+function PlanNotice({
+  availability,
+  retry,
+  retrying,
+}: {
+  availability: ReturnType<typeof useCloudBlinkPlan>["availability"];
+  retry?: () => void;
+  retrying?: boolean;
+}) {
+  const { t } = useAppTranslation("cloudblink.page");
+  const knownIssue =
+    availability === "pastDue" || availability === "storagePending";
   return (
-    <SettingsPanel>
-      <SettingsRow
-        title={t("title")}
-        titleClassName="text-lg font-semibold"
-        description={t("description", {
-          storage: formatSize(TRIAL_STORAGE),
-          days: TRIAL_DAYS,
-        })}
-      >
-        <Button
-          onClick={() =>
-            openCreateVault({
-              step: "DETAILS",
-              provider: "CLOUDBLINK",
-              autoSelectedProvider: true,
-            })
-          }
-          className="w-fit"
-        >
-          <PlusIcon />
-          {t("button")}
-        </Button>
-      </SettingsRow>
-    </SettingsPanel>
-  );
-}
-
-function StorageSection() {
-  const { t } = useAppTranslation("cloudblink.page.storage");
-  const { data: space, isLoading } = useSpace();
-
-  const storagePercentage = useMemo(() => {
-    if (!space) return null;
-    if (space.capacity === 0) return 1;
-    return Math.min(space.used / space.capacity, 1);
-  }, [space]);
-
-  const hasData = !isLoading && !!space;
-  const storageRatio = storagePercentage || 0;
-  const storagePercent = Math.round(storageRatio * 100);
-  const filledSegments = Math.round(storageRatio * STORAGE_SEGMENT_COUNT);
-  const filledSegmentClassName =
-    storageRatio >= STORAGE_USAGE_CRITICAL_THRESHOLD
-      ? "bg-destructive"
-      : storageRatio >= STORAGE_USAGE_WARNING_THRESHOLD
-        ? "bg-amber-600 dark:bg-amber-500"
-        : "bg-primary";
-
-  if (!isLoading && !space) return null;
-
-  return (
-    <SettingsGroup title={t("title")}>
-      <SettingsPanel>
-        <SettingsRow fullWidth>
-          {hasData ? (
-            <div className="grid gap-5 py-1">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <p className="flex items-baseline gap-1">
-                  <span className="text-[2.75rem] font-bold tabular-nums leading-none tracking-normal">
-                    {storagePercent.toLocaleString()}
-                  </span>
-                  <span className="text-xl font-bold">%</span>
-                  <span className="text-muted-foreground ml-1 text-sm font-medium">
-                    {t("usedSuffix")}
-                  </span>
-                </p>
-                <div className="tabular-nums sm:text-right">
-                  <p className="text-foreground text-base font-semibold">
-                    {
-                      // Show 0B used if less than 20kb. Users were confused that
-                      // there was already space used after creating an empty vault.
-                      formatSize(space.used < 20000 ? 0 : space.used)
-                    }
-                  </p>
-                  <p className="text-muted-foreground text-sm font-medium">
-                    {t("ofCapacity", {
-                      capacity: formatSize(space.capacity),
-                    })}
-                  </p>
-                </div>
-              </div>
-              <div className="flex h-9 w-full gap-1 overflow-hidden">
-                {STORAGE_SEGMENTS.map((segment) => (
-                  <div
-                    key={segment}
-                    className={cn(
-                      "h-full flex-1 rounded-[3px]",
-                      segment < filledSegments
-                        ? filledSegmentClassName
-                        : "bg-gray-200 dark:bg-white/5",
-                    )}
-                  />
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-3 py-1">
-              <div className="flex items-center justify-between gap-4">
-                <Skeleton width={160} />
-                <Skeleton width={40} />
-              </div>
-              <Skeleton height={8} />
-            </div>
-          )}
-        </SettingsRow>
-        {hasData && space.capacity === 0 ? (
-          <SettingsRow fullWidth>
-            <Alert variant="destructive">
-              <CircleAlertIcon />
-              <AlertTitle>{t("full.title")}</AlertTitle>
-              <AlertDescription>{t("full.description")}</AlertDescription>
-            </Alert>
-          </SettingsRow>
+    <Alert variant="warn" className="rounded-none border-0">
+      <CircleAlertIcon />
+      <AlertTitle>
+        {t(knownIssue ? `${availability}.title` : "loadError")}
+      </AlertTitle>
+      <AlertDescription>
+        {knownIssue ? <p>{t(`${availability}.description`)}</p> : null}
+        {availability !== "pastDue" && retry ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-2"
+            onClick={retry}
+            loading={retrying}
+          >
+            <RefreshCwIcon />
+            {t("retry")}
+          </Button>
         ) : null}
-      </SettingsPanel>
-    </SettingsGroup>
+      </AlertDescription>
+    </Alert>
   );
 }
 
-function PlanSection() {
-  const { t } = useAppTranslation("cloudblink.page.plan");
-  const { t: billingT } = useAppTranslation("cloudblink.page.billing");
-  const { data: space, isLoading: isSpaceLoading } = useSpace();
-  const { data: subscription, isLoading: isSubscriptionLoading } =
-    useSubscription();
+function CloudHouse({ children }: { children: ReactNode }) {
+  const { t } = useAppTranslation("cloudblink.page");
+  const [pets, setPets] = useState(0);
+
+  return (
+    <div className="relative flex min-h-48 items-center overflow-hidden bg-linear-to-br from-[#faf7fc] to-[#ffe6ce] dark:from-[#231e2a] dark:to-[#281839]">
+      <div className="relative z-1 w-1/2 py-6 pl-7">{children}</div>
+      <div className="pointer-events-none absolute inset-y-0 right-0 w-[74%] [container-type:size] [mask-image:linear-gradient(to_right,transparent_5%,black_54%)]">
+        <div className="scene-home absolute top-1/2 right-0 aspect-[2.2] w-[max(100cqw,220cqh)] -translate-y-1/2">
+          <button
+            type="button"
+            aria-label={t("petMilo")}
+            onClick={() => setPets((count) => count + 1)}
+            className="group pointer-events-auto absolute top-[56%] left-[62.4%] h-[11.5%] w-[5.5%] rounded-full"
+          >
+            <HeartIcon
+              key={pets}
+              className={cn(
+                "absolute right-0 bottom-full w-4 fill-current text-rose-400 opacity-0 drop-shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100",
+                pets > 0 &&
+                  "motion-safe:animate-[cloudblink-heart_900ms_ease-out]",
+              )}
+              strokeWidth={0}
+            />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const benefits = ["backpack", "send", "key"] as const;
+
+function StartTrialSection({ onSeePlans }: { onSeePlans: () => void }) {
+  const { t } = useAppTranslation("cloudblink.page.empty");
+  const { isOnlineAccount } = useAccountId();
+
+  return (
+    <section className="surface overflow-hidden">
+      <CloudHouse>
+        <h2 className="page-title">{t("title")}</h2>
+        <p className="mt-2 max-w-[25em] text-sm leading-5 text-pretty text-foreground/75">
+          {t("description")}
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <CloudBlinkStartButton />
+          <button
+            type="button"
+            className="text-accent-foreground inline-flex items-center gap-1 rounded-sm py-1 text-[13px] font-medium underline-offset-2 hover:underline [@media(min-height:48rem)]:hidden"
+            onClick={onSeePlans}
+          >
+            {t("seePlans")}
+            <ArrowDownIcon className="size-3.5" />
+          </button>
+        </div>
+        <p className="mt-2 text-xs font-medium text-balance text-foreground/75">
+          {t(isOnlineAccount ? "trial" : "newAccountTrial", {
+            storage: formatSize(TRIAL_STORAGE),
+            days: TRIAL_DAYS,
+          })}
+        </p>
+      </CloudHouse>
+      <ul className="grid grid-cols-3 gap-5 border-t px-6 py-4">
+        {benefits.map((icon) => (
+          <li key={icon} className="group flex items-start gap-3">
+            <Artwork
+              name={icon}
+              className="size-10 transition-transform duration-300 motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:-rotate-6 xl:size-12"
+            />
+            <div>
+              <h3 className="text-sm font-semibold">
+                {t(`benefits.${icon}.title`)}
+              </h3>
+              <p className="text-muted-foreground mt-1 text-[13px] leading-[1.4] text-pretty">
+                {t(`benefits.${icon}.description`)}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+type Space = NonNullable<ReturnType<typeof useCloudBlinkPlan>["space"]>;
+type Subscription = ReturnType<typeof useCloudBlinkPlan>["subscription"];
+
+function StorageSection({
+  space,
+  subscription,
+}: {
+  space: Space;
+  subscription: Subscription;
+}) {
+  const { t } = useAppTranslation("cloudblink.page.storage");
+  // An empty vault already contains a few kilobytes of metadata.
+  const used = space.used < 20_000 ? 0 : space.used;
+  const ratio = space.capacity ? Math.min(used / space.capacity, 1) : 0;
+
+  return (
+    <section className="surface overflow-hidden">
+      <CloudHouse>
+        <h2 className="text-sm font-medium">{t("title")}</h2>
+        {space.capacity > 0 ? (
+          <>
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
+              <strong className="text-[34px] font-semibold tracking-[-0.05em]">
+                {formatSize(used)}
+              </strong>
+              <span className="text-foreground/70">
+                {t("ofCapacity", { capacity: formatSize(space.capacity) })}
+              </span>
+            </p>
+            <Progress
+              aria-label={t("title")}
+              value={ratio * 100}
+              className={cn(
+                "mt-3 [&_[data-slot=progress-track]]:h-2 [&_[data-slot=progress-track]]:bg-foreground/10",
+                ratio >= STORAGE_USAGE_CRITICAL_THRESHOLD
+                  ? "[&_[data-slot=progress-indicator]]:bg-destructive"
+                  : ratio >= STORAGE_USAGE_WARNING_THRESHOLD &&
+                      "[&_[data-slot=progress-indicator]]:bg-amber-500",
+              )}
+            />
+            <div className="mt-2.5 flex flex-wrap justify-between gap-x-3 text-[13px] text-foreground/75">
+              <span>
+                {t("used", {
+                  percent: ratio.toLocaleString(undefined, {
+                    style: "percent",
+                  }),
+                })}
+              </span>
+              <span>
+                {t("free", {
+                  remaining: formatSize(Math.max(0, space.capacity - used)),
+                })}
+              </span>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="page-title mt-2">{t("inactive.title")}</p>
+            <p className="mt-2 text-sm text-foreground/75">
+              {t("inactive.description")}
+            </p>
+          </>
+        )}
+      </CloudHouse>
+      {subscription?.status === "PAST_DUE" ? (
+        <PlanNotice availability="pastDue" />
+      ) : ratio >= 1 ? (
+        <Alert variant="destructive" className="rounded-none border-x-0">
+          <CircleAlertIcon />
+          <AlertTitle>{t("full.title")}</AlertTitle>
+          <AlertDescription>{t("full.description")}</AlertDescription>
+        </Alert>
+      ) : null}
+      <CurrentPlan space={space} subscription={subscription} />
+    </section>
+  );
+}
+
+function CurrentPlan({
+  space,
+  subscription,
+}: {
+  space?: Space;
+  subscription: Subscription;
+}) {
+  const { t, language } = useAppTranslation("cloudblink.page.plan");
   const { data: billing } = useBilling();
   const { mutate: openPortal, isPending } = useOpenBillingPortal();
 
-  const plan = useMemo(
-    () => SUBSCRIPTION_PLANS.find((p) => p.id === subscription?.planId),
-    [subscription],
-  );
-
-  const price = useMemo(
-    () => plan?.prices.find((p) => p.id === subscription?.priceId),
-    [plan, subscription],
-  );
-
+  const plan = SUBSCRIPTION_PLANS.find((p) => p.id === subscription?.planId);
+  const price = plan?.prices.find((p) => p.id === subscription?.priceId);
   const trialEndsIn = useRelativeTime(space?.trialEndsAt);
 
-  const isLoading = isSpaceLoading || isSubscriptionLoading;
-
-  return (
-    <SettingsGroup title={t("title")}>
-      <SettingsPanel>
-        {isLoading ? (
-          <SettingsRow fullWidth>
-            <div className="flex flex-col gap-2 py-1">
-              <Skeleton width={160} />
-              <Skeleton width={240} />
-            </div>
-          </SettingsRow>
-        ) : subscription && plan && price ? (
-          <SettingsRow fullWidth>
-            <div className="flex flex-col gap-4 md:min-h-12 md:flex-row md:items-center md:justify-between">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-base font-medium">
-                    {t("current", {
-                      storageGB: plan.storageGB.toLocaleString(),
-                      period: t(`period.${price.period.toLowerCase()}`),
-                    })}
-                  </p>
-                  <Badge
-                    variant={
-                      subscription.status === "ACTIVE" ||
-                      subscription.status === "TRIALING"
-                        ? "subtle"
-                        : "destructive"
-                    }
-                  >
-                    {t(`status.${subscription.status}`)}
-                  </Badge>
-                </div>
-                <p className="text-muted-foreground mt-1 max-w-sm text-sm">
-                  {t(`amount.${price.period.toLowerCase()}`, {
-                    amount: price.amount.toLocaleString(undefined, {
-                      style: "currency",
-                      minimumFractionDigits: 0,
-                      currency: price.currency,
-                    }),
-                  })}
-                </p>
-              </div>
-              {billing?.portalEnabled ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => openPortal()}
-                  loading={isPending}
-                  className="w-fit"
-                >
-                  <ExternalLinkIcon />
-                  {billingT("portal.button")}
-                </Button>
-              ) : null}
-            </div>
-          </SettingsRow>
-        ) : space?.trialEndsAt ? (
-          <SettingsRow
-            title={t("trial.title")}
-            description={t("trial.description", {
-              capacity: formatSize(space.capacity),
-            })}
-          >
-            <Badge variant="subtle">{t("trial.endsIn", { trialEndsIn })}</Badge>
-          </SettingsRow>
-        ) : (
-          <SettingsRow
-            title={t("none.title")}
-            description={t("none.description")}
-          >
-            {null}
-          </SettingsRow>
-        )}
-      </SettingsPanel>
-    </SettingsGroup>
-  );
-}
-
-function PlansSection() {
-  const { t } = useAppTranslation("cloudblink.page.plans");
-  const { t: subscriptionT } = useAppTranslation("subscription.upgradeDialog");
-
-  return (
-    <section>
-      <SubscriptionPlans
-        header={
-          <div>
-            <h2 className="text-xl font-semibold">{t("title")}</h2>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {subscriptionT("description")}
-            </p>
+  if (subscription && plan && price) {
+    const active =
+      subscription.status === "ACTIVE" || subscription.status === "TRIALING";
+    return (
+      <div className="flex items-center gap-3 border-t px-6 py-4">
+        <CreditCardIcon className="text-muted-foreground size-5 shrink-0" />
+        <div className="flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold">
+              {t("current", { capacity: formatPlanSize(plan) })}
+            </h3>
+            <Badge
+              variant={active ? "secondary" : "destructive"}
+              className={active ? "bg-success/10 text-success" : undefined}
+            >
+              {t(`status.${subscription.status}`)}
+            </Badge>
           </div>
-        }
-        plansClassName="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2"
-        cardClassName="w-full"
-      />
-    </section>
+          <p className="text-muted-foreground mt-1 text-[13px]">
+            {t(`rate.${price.period.toLowerCase()}`, {
+              amount: formatPrice(price.amount, price.currency),
+            })}
+          </p>
+        </div>
+        {billing?.portalEnabled ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => openPortal()}
+            loading={isPending}
+          >
+            {t("portal")}
+            <ExternalLinkIcon />
+          </Button>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (!space?.trialEndsAt) return null;
+  const endsAt = new Date(space.trialEndsAt);
+
+  return (
+    <div className="flex items-center gap-3 border-t px-6 py-4">
+      <ClockIcon className="text-muted-foreground size-5 shrink-0" />
+      <div>
+        <h3 className="text-sm font-semibold">
+          {t("trial.endsIn", { trialEndsIn })} ·{" "}
+          <time
+            className="text-muted-foreground font-normal"
+            dateTime={endsAt.toISOString()}
+          >
+            {endsAt.toLocaleDateString(language, { dateStyle: "medium" })}
+          </time>
+        </h3>
+        <p className="text-muted-foreground mt-1 text-[13px]">
+          {t("trial.description")}
+        </p>
+      </div>
+    </div>
   );
 }

@@ -27,7 +27,9 @@ export function useTask(taskId?: string, enabled = true) {
   const { vaultId } = useVaultId();
 
   return useQuery({
-    queryKey: queryKeys.task.single(taskId),
+    networkMode: "always",
+    refetchOnReconnect: true,
+    queryKey: queryKeys.task.single(vaultId, taskId),
     queryFn: async () => {
       const res = await vaultApi(vaultId).get<CoreTask>(
         `/api/v1/tasks/${taskId}`,

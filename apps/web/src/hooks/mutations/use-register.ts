@@ -1,4 +1,5 @@
 import { LANGUAGE_HEADER } from "@blinkdisk/constants/header";
+import { formatAccountName } from "@blinkdisk/schemas/accounts";
 import type {
   ZRegisterServerType,
   ZRegisterType,
@@ -18,10 +19,7 @@ export function useRegister() {
     mutationFn: async (values: ZRegisterType) => {
       const { data, error } = await authClient.signIn.magicLink({
         ...({
-          name: `${values.firstName.replace(/\s+/g, "")} ${values.lastName.replace(
-            /\s+/g,
-            "",
-          )}`,
+          name: formatAccountName(values),
           email: values.email,
           // @ts-expect-error Additional fields are inferred incorrectly.
         } satisfies ZRegisterServerType),

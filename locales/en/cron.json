@@ -2,6 +2,14 @@
   "placeholders": {
     "period": "Select a period"
   },
+  "labels": {
+    "period": "Repeat every",
+    "months": "Months",
+    "month-days": "Days of the month",
+    "week-days": "Days of the week",
+    "hours": "Hours",
+    "minutes": "Minutes"
+  },
   "component": {
     "everyText": "every",
     "emptyMonths": "every month",

@@ -1,24 +1,17 @@
-import type { ZBandwithType } from "@blinkdisk/schemas/vault";
+import { BITS_PER_UNIT, type ZBandwithType } from "@blinkdisk/schemas/vault";
 
-export function fromBits(bytes: number): ZBandwithType {
-  if (bytes === undefined) return { value: undefined, unit: "bps" };
-
-  let unit: ZBandwithType["unit"] = "bps";
-  let value = bytes;
-
-  if (bytes >= 1000 * 1000 * 1000) {
-    value = bytes / (1000 * 1000 * 1000);
-    unit = "Gbps";
-  } else if (bytes >= 1000 * 1000) {
-    value = bytes / (1000 * 1000);
-    unit = "Mbps";
-  } else if (bytes >= 1000) {
-    value = bytes / 1000;
-    unit = "Kbps";
-  }
+export function fromBits(bits: number): ZBandwithType {
+  const unit =
+    bits >= BITS_PER_UNIT.Gbps
+      ? "Gbps"
+      : bits >= BITS_PER_UNIT.Mbps
+        ? "Mbps"
+        : bits >= BITS_PER_UNIT.Kbps
+          ? "Kbps"
+          : "bps";
 
   return {
-    value,
+    value: bits === undefined ? undefined : bits / BITS_PER_UNIT[unit],
     unit,
   };
 }
@@ -26,7 +19,11 @@ export function fromBits(bytes: number): ZBandwithType {
 export function toBits(size: ZBandwithType): number | undefined {
   if (size.value === undefined) return undefined;
   if (size.unit === "bps") return size.value;
-  if (size.unit === "Kbps") return size.value * 1000;
-  if (size.unit === "Mbps") return size.value * 1000 * 1000;
-  return size.value * 1000 * 1000 * 1000;
+  const bits = size.value * BITS_PER_UNIT[size.unit];
+  const rounded = Math.round(bits);
+  // Decimal rates like 1.001 Mbps can land one floating-point step below
+  // an integer. Preserve genuine fractional bits.
+  return Math.abs(bits - rounded) <= Number.EPSILON * Math.abs(bits)
+    ? rounded
+    : bits;
 }

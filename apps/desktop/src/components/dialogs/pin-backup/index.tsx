@@ -1,5 +1,4 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
-import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
 import { Button } from "@blinkdisk/ui/button";
 import {
   Dialog,
@@ -13,20 +12,20 @@ import { Input } from "@blinkdisk/ui/input";
 import { PinBadge } from "@desktop/components/backups/pin-badge";
 import { useEditBackup } from "@desktop/hooks/mutations/core/use-edit-backup";
 import { usePinBackupDialog } from "@desktop/hooks/state/use-pin-backup-dialog";
-import { InfoIcon, PlusIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { PlusIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 export function PinBackupDialog() {
   const { t } = useAppTranslation("backup.pinDialog");
   const { isOpen, setIsOpen, options } = usePinBackupDialog();
   const [newPin, setNewPin] = useState("");
+  const [pins, setPins] = useState<string[]>([]);
+  const input = useRef<HTMLInputElement>(null);
 
-  const { mutateAsync, isPending } = useEditBackup({
+  const { mutate, isPending } = useEditBackup({
     onSuccess: () => setIsOpen(false),
   });
-
-  const [pins, setPins] = useState<string[]>([]);
 
   useEffect(() => {
     if (isOpen && options) {
@@ -35,73 +34,64 @@ export function PinBackupDialog() {
     }
   }, [isOpen, options]);
 
-  function handleOpen(open: boolean) {
-    setIsOpen(open);
-    if (!open) {
-      setNewPin("");
-    }
-  }
-
   function addPin() {
     const trimmed = newPin.trim();
     if (!trimmed) return;
     if (pins.includes(trimmed)) {
       toast.error(t("duplicate"));
+      input.current?.select();
       return;
     }
 
-    setPins((prev) => [...prev, trimmed]);
+    setPins((previous) => [...previous, trimmed]);
     setNewPin("");
+    input.current?.focus();
   }
 
-  function removePin(pin: string) {
-    setPins((prev) => prev.filter((p) => p !== pin));
-  }
-
-  async function save() {
+  function save() {
     if (!options) return;
 
-    const currentPins = options.currentPins;
-    const addPins = pins.filter((p) => !currentPins.includes(p));
-    const removePins = currentPins.filter((p) => !pins.includes(p));
+    const current = options.currentPins;
+    const trimmed = newPin.trim();
+    const next = trimmed && !pins.includes(trimmed) ? [...pins, trimmed] : pins;
+    const addPins = next.filter((pin) => !current.includes(pin));
+    const removePins = current.filter((pin) => !next.includes(pin));
 
-    if (addPins.length === 0 && removePins.length === 0) {
+    if (!addPins.length && !removePins.length) {
       setIsOpen(false);
       return;
     }
 
-    await mutateAsync({
+    mutate({
       backupId: options.backupId,
-      addPins: addPins.length > 0 ? addPins : undefined,
-      removePins: removePins.length > 0 ? removePins : undefined,
+      addPins: addPins.length ? addPins : undefined,
+      removePins: removePins.length ? removePins : undefined,
     });
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleOpen}>
-      <DialogContent className="w-105">
-        <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription className="sr-only">
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogContent className="ph-no-capture ph-mask w-112">
+        <DialogHeader className="pr-5">
+          <DialogTitle>
+            {t(options?.currentPins.length ? "manage" : "title")}
+          </DialogTitle>
+          <DialogDescription className="leading-relaxed">
             {t("description")}
           </DialogDescription>
         </DialogHeader>
-        <Alert variant="info" className="mt-4">
-          <InfoIcon />
-          <AlertTitle>{t("alert.title")}</AlertTitle>
-          <AlertDescription className="text-xs">
-            {t("alert.description")}
-          </AlertDescription>
-        </Alert>
-        <div className="mt-4 flex flex-col gap-4">
-          <div className="flex gap-2">
+        <fieldset disabled={isPending} className="mt-5 min-w-0 space-y-3">
+          <div className="flex items-center gap-2">
             <Input
+              ref={input}
               value={newPin}
-              onChange={(e) => setNewPin(e.target.value)}
+              aria-label={t("label")}
+              className="ph-no-capture ph-mask"
+              onChange={(event) => setNewPin(event.target.value)}
               placeholder={t("placeholder")}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
                   addPin();
                 }
               }}
@@ -119,11 +109,15 @@ export function PinBackupDialog() {
           {pins.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {pins.map((pin) => (
-                <PinBadge key={pin} pin={pin} onRemove={() => removePin(pin)} />
+                <PinBadge
+                  key={pin}
+                  pin={pin}
+                  onRemove={() => setPins(pins.filter((item) => item !== pin))}
+                />
               ))}
             </div>
           )}
-        </div>
+        </fieldset>
         <DialogFooter className="mt-6">
           <Button className="w-full" onClick={save} loading={isPending}>
             {t("save")}

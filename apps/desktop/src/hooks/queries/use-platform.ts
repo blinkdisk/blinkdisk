@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 
 export function usePlatform() {
   return useQuery({
+    networkMode: "always",
+    refetchOnReconnect: true,
     queryKey: ["platform"],
     queryFn: async () => {
       const platform = window.electron.os.platform();

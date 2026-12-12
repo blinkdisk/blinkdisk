@@ -1,21 +1,65 @@
+import { useId } from "react";
+
 export type SftpIconProps = {
   className?: string;
 };
 
 export function SftpIcon({ className }: SftpIconProps) {
+  const id = useId();
+
   return (
     <svg
-      width="100"
-      height="100"
-      viewBox="0 0 100 100"
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
       <title>SFTP</title>
+      <defs>
+        <linearGradient id={`${id}-folder`} x2=".15" y2="1">
+          <stop stopColor="#ffe387" />
+          <stop offset="1" stopColor="#f4a226" />
+        </linearGradient>
+        <linearGradient id={`${id}-lock`} x2=".3" y2="1">
+          <stop stopColor="#39dba1" />
+          <stop offset="1" stopColor="#03956e" />
+        </linearGradient>
+      </defs>
       <path
-        d="M29.6504 7C31.3058 7.00034 32.9353 7.41191 34.3926 8.19727C35.8498 8.98267 37.0895 10.1174 38 11.5L42.0498 17.5C42.9696 18.8968 44.225 20.041 45.7012 20.8271C47.1774 21.6133 48.8276 22.0164 50.5 22H90C92.6522 22 95.1959 23.0533 97.0713 24.9287C98.9466 26.8041 100 29.3479 100 32V82C99.9999 84.6521 98.9466 87.196 97.0713 89.0713C95.1959 90.9466 92.6521 92 90 92H10C7.34788 92 4.80407 90.9466 2.92871 89.0713C1.05339 87.196 5.17268e-05 84.6521 0 82V17C0 14.3479 1.05341 11.8041 2.92871 9.92871C4.80407 8.05335 7.34784 7 10 7H29.6504ZM50.0049 38.7705C49.0567 38.7706 48.1082 39.188 47.3848 40.0225L33.6201 55.8975C32.173 57.5665 32.1731 60.2733 33.6201 61.9424C35.0673 63.6115 37.4142 63.6115 38.8613 61.9424L46.0801 53.6162V74C46.0801 76.2091 47.8709 78 50.0801 78C52.2891 77.9999 54.0801 76.2091 54.0801 74V53.709L61.2188 61.9424C62.6659 63.6115 65.0118 63.6114 66.459 61.9424C67.9062 60.2733 67.9062 57.5676 66.459 55.8984L52.6953 40.0225C51.9718 39.188 51.0234 38.7706 50.0752 38.7705H50.0049Z"
-        fill="currentColor"
+        d="M2 8a3 3 0 0 1 3-3h6c2 0 3 3 5 3h9a3 3 0 0 1 3 3v12H2z"
+        fill="#e79422"
+      />
+      <rect x="4" y="10" width="22" height="9" rx="1" fill="#fff5da" />
+      <rect
+        x="1.5"
+        y="12"
+        width="27"
+        height="14.5"
+        rx="2.5"
+        fill={`url(#${id}-folder)`}
+        stroke="#ef9b27"
+        strokeWidth=".7"
+      />
+      <path d="M4 13h21" stroke="#ffedb9" strokeLinecap="round" />
+      <path d="M20 21v-3a4 4 0 0 1 8 0v3" stroke="#475365" strokeWidth="3" />
+      <rect
+        x="17"
+        y="19"
+        width="14"
+        height="11"
+        rx="2.8"
+        fill={`url(#${id}-lock)`}
+        stroke="#148967"
+        strokeWidth=".75"
+      />
+      <circle cx="24" cy="23.5" r="1.6" fill="white" />
+      <path
+        d="M24 24v2.5"
+        stroke="white"
+        strokeWidth="1.7"
+        strokeLinecap="round"
       />
     </svg>
   );

@@ -5,8 +5,10 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { cn } from "@blinkdisk/utils/class";
 import {
+  type CronSelection,
+  getClockFormat,
   getCronStringFromValues,
-  setValuesFromCronString,
+  readCronSelection,
 } from "@desktop/components/cron/converter";
 import { Hours } from "@desktop/components/cron/fields/hours";
 import { Minutes } from "@desktop/components/cron/fields/minutes";
@@ -17,10 +19,20 @@ import { WeekDays } from "@desktop/components/cron/fields/week-days";
 import type {
   CronProps,
   Locale,
-  PeriodType,
+  Shortcuts,
 } from "@desktop/components/cron/types";
-import { usePrevious } from "@desktop/components/cron/utils";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { setError } from "@desktop/components/cron/utils";
+import { useEffect, useMemo, useState } from "react";
+
+const defaultShortcuts: Shortcuts = [
+  "@yearly",
+  "@annually",
+  "@monthly",
+  "@weekly",
+  "@daily",
+  "@midnight",
+  "@hourly",
+];
 
 export function Cron(props: CronProps) {
   const { t } = useAppTranslation("cron");
@@ -41,15 +53,7 @@ export function Cron(props: CronProps) {
     disabled = false,
     readOnly = false,
     leadingZero = false,
-    shortcuts = [
-      "@yearly",
-      "@annually",
-      "@monthly",
-      "@weekly",
-      "@daily",
-      "@midnight",
-      "@hourly",
-    ],
+    shortcuts = defaultShortcuts,
     periodicityOnDoubleClick = true,
     mode = "multiple",
     allowedDropdowns = [
@@ -73,120 +77,69 @@ export function Cron(props: CronProps) {
     dropdownsConfig,
     getPopupContainer,
   } = props;
-  const internalValueRef = useRef<string>(value);
-  const defaultPeriodRef = useRef<PeriodType>(defaultPeriod);
-  const [period, setPeriod] = useState<PeriodType | undefined>();
-  const [monthDays, setMonthDays] = useState<number[] | undefined>();
-  const [months, setMonths] = useState<number[] | undefined>();
-  const [weekDays, setWeekDays] = useState<number[] | undefined>();
-  const [hours, setHours] = useState<number[] | undefined>();
-  const [minutes, setMinutes] = useState<number[] | undefined>();
-  const [valueCleared, setValueCleared] = useState<boolean>(false);
-  const previousValueCleared = usePrevious(valueCleared);
-
-  useEffect(() => {
-    setValuesFromCronString(
-      value,
-      () => {},
-      onError,
-      allowEmpty,
-      internalValueRef,
-      true,
-      locale,
-      shortcuts,
-      setMinutes,
-      setHours,
-      setMonthDays,
-      setMonths,
-      setWeekDays,
-      setPeriod,
-    );
-  }, []);
-
-  useEffect(() => {
-    if (value !== internalValueRef.current) {
-      setValuesFromCronString(
-        value,
-        () => {},
-        onError,
-        allowEmpty,
-        internalValueRef,
-        false,
-        locale,
-        shortcuts,
-        setMinutes,
-        setHours,
-        setMonthDays,
-        setMonths,
-        setWeekDays,
-        setPeriod,
-      );
-    }
-  }, [value, allowEmpty, shortcuts, locale]);
-
-  useEffect(() => {
-    // Only change the value if a user touched a field
-    // and if the user didn't use the clear button
+  const [initialValue] = useState(value);
+  const [edit, setEdit] = useState<{
+    value: string;
+    selection: CronSelection;
+  }>();
+  const parsed = useMemo(() => {
     if (
-      (period || minutes || months || monthDays || weekDays || hours) &&
-      !valueCleared &&
-      !previousValueCleared
-    ) {
-      const selectedPeriod = period || defaultPeriodRef.current;
-      const cron = getCronStringFromValues(
-        selectedPeriod,
-        months,
-        monthDays,
-        weekDays,
-        hours,
-        minutes,
-        humanizeValue,
-        dropdownsConfig,
-      );
+      !value &&
+      (allowEmpty === "always" ||
+        (allowEmpty === "for-default-value" && !initialValue))
+    )
+      return {};
+    return readCronSelection(value, shortcuts);
+  }, [value, shortcuts, allowEmpty, initialValue]);
 
-      setValue(cron, { selectedPeriod });
-      internalValueRef.current = cron;
+  // A wildcard expression can represent several periods while the user is
+  // choosing times. Keep that selection locally, without rewriting loaded rules.
+  const selection = edit?.value === value ? edit.selection : parsed;
+  const { months, monthDays, weekDays, hours, minutes } = selection ?? {};
+  const periodForRender = selection?.period ?? defaultPeriod;
+  const clockFormat = useMemo(() => getClockFormat(), []);
 
-      if (onError) onError(undefined);
-    } else if (valueCleared) {
-      setValueCleared(false);
-    }
-  }, [
-    period,
-    monthDays,
-    months,
-    weekDays,
-    hours,
-    minutes,
-    humanizeValue,
-    valueCleared,
-    dropdownsConfig,
-  ]);
+  useEffect(() => {
+    if (selection === null) setError(onError, locale);
+    else onError?.(undefined);
+  }, [selection, onError, locale]);
 
-  const clockFormat = useMemo(() => {
-    const date = new Date(Date.UTC(2020, 0, 1, 13, 0, 0)); // 1:00 PM UTC
-    const formatted = new Intl.DateTimeFormat(undefined, {
-      hour: "numeric",
-      hour12: undefined, // Let the system decide
-    }).format(date);
+  function update(change: CronSelection) {
+    const next = { ...selection, ...change };
+    const selectedPeriod = next.period ?? defaultPeriod;
+    const expression = getCronStringFromValues(
+      selectedPeriod,
+      next.months,
+      next.monthDays,
+      next.weekDays,
+      next.hours,
+      next.minutes,
+      humanizeValue,
+      dropdownsConfig,
+    );
+    setEdit({ value: expression, selection: next });
+    if (expression !== value) setValue(expression, { selectedPeriod });
+  }
 
-    const hasAMPM = /AM|PM/i.test(formatted);
-    return hasAMPM ? "12-hour-clock" : "24-hour-clock";
-  }, []);
-
-  const periodForRender = period || defaultPeriodRef.current;
+  if (!selection) {
+    return (
+      <div className="ph-no-capture ph-mask min-w-0 text-[13px]">
+        <p className="text-muted-foreground">
+          {t("policy:schedule.cron.unsupported")}
+        </p>
+        <code className="wrap-anywhere">{value}</code>
+      </div>
+    );
+  }
 
   return (
-    <div className={cn("flex flex-wrap gap-2", className)}>
+    <div
+      className={cn("ph-no-capture ph-mask flex flex-wrap gap-2", className)}
+    >
       {allowedDropdowns.includes("period") && (
         <Period
           value={periodForRender}
-          setValue={(to) => {
-            // This prevents the component from overriding
-            // the period on mount.
-            if (!to) return;
-            setPeriod(to as PeriodType);
-          }}
+          setValue={(period) => update({ period })}
           locale={locale}
           disabled={dropdownsConfig?.period?.disabled ?? disabled}
           readOnly={dropdownsConfig?.period?.readOnly ?? readOnly}
@@ -200,7 +153,7 @@ export function Cron(props: CronProps) {
       {periodForRender === "year" && allowedDropdowns.includes("months") && (
         <Months
           value={months}
-          setValue={setMonths}
+          setValue={(months) => update({ months })}
           locale={locale}
           humanizeLabels={
             dropdownsConfig?.months?.humanizeLabels ?? humanizeLabels
@@ -223,7 +176,7 @@ export function Cron(props: CronProps) {
         allowedDropdowns.includes("month-days") && (
           <MonthDays
             value={monthDays}
-            setValue={setMonthDays}
+            setValue={(monthDays) => update({ monthDays })}
             locale={locale}
             weekDays={weekDays}
             disabled={dropdownsConfig?.["month-days"]?.disabled ?? disabled}
@@ -251,7 +204,7 @@ export function Cron(props: CronProps) {
         allowedDropdowns.includes("week-days") && (
           <WeekDays
             value={weekDays}
-            setValue={setWeekDays}
+            setValue={(weekDays) => update({ weekDays })}
             locale={locale}
             humanizeLabels={
               dropdownsConfig?.["week-days"]?.humanizeLabels ?? humanizeLabels
@@ -273,13 +226,13 @@ export function Cron(props: CronProps) {
           />
         )}
 
-      <div className="flex gap-2">
+      <div className="flex min-w-0 flex-wrap gap-2">
         {periodForRender !== "minute" &&
           periodForRender !== "hour" &&
           allowedDropdowns.includes("hours") && (
             <Hours
               value={hours}
-              setValue={setHours}
+              setValue={(hours) => update({ hours })}
               locale={locale}
               disabled={dropdownsConfig?.hours?.disabled ?? disabled}
               readOnly={dropdownsConfig?.hours?.readOnly ?? readOnly}
@@ -301,7 +254,7 @@ export function Cron(props: CronProps) {
           allowedDropdowns.includes("minutes") && (
             <Minutes
               value={minutes}
-              setValue={setMinutes}
+              setValue={(minutes) => update({ minutes })}
               locale={locale}
               period={periodForRender}
               disabled={dropdownsConfig?.minutes?.disabled ?? disabled}

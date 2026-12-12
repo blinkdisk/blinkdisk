@@ -32,6 +32,8 @@ export function usePolicy(target: PolicyTarget | null | undefined) {
   );
 
   return useQuery({
+    networkMode: "always",
+    refetchOnReconnect: true,
     queryKey: queryKeys.policy.target(vaultId, targetId),
     queryFn: async () => {
       if (!vaultId || !target) return null;

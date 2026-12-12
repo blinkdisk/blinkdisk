@@ -1,0 +1,82 @@
+{
+  "groups": [
+    {
+      "key": "smileys-emotion",
+      "order": 0,
+      "message": "Smileys & emotion"
+    },
+    {
+      "key": "people-body",
+      "order": 1,
+      "message": "People & body"
+    },
+    {
+      "key": "component",
+      "order": 2,
+      "message": "Component"
+    },
+    {
+      "key": "animals-nature",
+      "order": 3,
+      "message": "Animals & nature"
+    },
+    {
+      "key": "food-drink",
+      "order": 4,
+      "message": "Food & drink"
+    },
+    {
+      "key": "travel-places",
+      "order": 5,
+      "message": "Travel & places"
+    },
+    {
+      "key": "activities",
+      "order": 6,
+      "message": "Activities"
+    },
+    {
+      "key": "objects",
+      "order": 7,
+      "message": "Objects"
+    },
+    {
+      "key": "symbols",
+      "order": 8,
+      "message": "Symbols"
+    },
+    {
+      "key": "flags",
+      "order": 9,
+      "message": "Flags"
+    }
+  ],
+  "subgroups": [
+    {
+      "key": "country-flag",
+      "order": 1
+    }
+  ],
+  "skinTones": [
+    {
+      "key": "light",
+      "message": "light skin tone"
+    },
+    {
+      "key": "medium-light",
+      "message": "medium-light skin tone"
+    },
+    {
+      "key": "medium",
+      "message": "medium skin tone"
+    },
+    {
+      "key": "medium-dark",
+      "message": "medium-dark skin tone"
+    },
+    {
+      "key": "dark",
+      "message": "dark skin tone"
+    }
+  ]
+}

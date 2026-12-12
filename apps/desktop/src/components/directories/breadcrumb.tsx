@@ -1,3 +1,4 @@
+import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -7,136 +8,137 @@ import {
   BreadcrumbSeparator,
 } from "@blinkdisk/ui/breadcrumb";
 import { Button } from "@blinkdisk/ui/button";
-import { Skeleton } from "@blinkdisk/ui/skeleton";
-import { useBackup } from "@desktop/hooks/use-backup";
-import { useSource } from "@desktop/hooks/use-source";
-import { Link, useSearch } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
-import { Fragment } from "react/jsx-runtime";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@blinkdisk/ui/dropdown-menu";
+import { Link } from "@tanstack/react-router";
+import { ArrowUpIcon, EllipsisIcon, FolderOpenIcon } from "lucide-react";
 
-type BreadcrumbSearchParams = {
+type DirectoryBreadcrumbProps = {
+  rootId?: string;
   path?: { objectId: string; name: string }[];
 };
 
-export function useDirectoryBreadcrumbPath() {
-  const { path } = useSearch({
-    strict: false,
-  }) as BreadcrumbSearchParams;
+export function DirectoryBreadcrumb({
+  rootId,
+  path = [],
+}: DirectoryBreadcrumbProps) {
+  const { t } = useAppTranslation("directory.table.path");
+  const current = path.at(-1);
+  const parent = path.at(-2);
 
-  return path;
-}
-
-export function DirectoryBreadcrumb() {
-  const path = useDirectoryBreadcrumbPath();
-  const { data: source } = useSource();
-  const { data: backup } = useBackup();
-
-  if (!path?.length) {
-    return null;
+  function location(depth: number) {
+    return {
+      from: "/$accountId/$vaultId/$sourceId/$backupId/$directoryId/",
+      to: "/$accountId/$vaultId/$sourceId/$backupId/$directoryId",
+      params: { directoryId: path[depth - 1]?.objectId ?? rootId ?? "" },
+      search: (search: DirectoryBreadcrumbProps) => ({
+        ...search,
+        path: depth ? path.slice(0, depth) : undefined,
+      }),
+    } as const;
   }
 
-  const parentPath = path.slice(0, -1);
-  const parentDirectoryId =
-    parentPath.length > 0
-      ? parentPath[parentPath.length - 1]?.objectId
-      : backup?.rootID;
-  const sourceName = source?.name || source?.source.path || "";
-
   return (
-    <div className="mt-6 flex items-center justify-between gap-4">
-      <Breadcrumb className="min-w-0 overflow-x-auto">
-        <BreadcrumbList className="flex flex-nowrap whitespace-nowrap">
-          {!source || !backup ? (
-            <BreadcrumbItem>
-              <BreadcrumbPage className="text-base">
-                <Skeleton width={100} />
-              </BreadcrumbPage>
-            </BreadcrumbItem>
+    <Breadcrumb
+      aria-label={t("label")}
+      className="ph-no-capture ph-mask flex min-w-0 items-center gap-2"
+    >
+      {current && rootId ? (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={t("up")}
+          title={t("up")}
+          className="ph-no-capture ph-mask text-muted-foreground hover:text-foreground -ml-2"
+          nativeButton={false}
+          render={<Link {...location(path.length - 1)} />}
+        >
+          <ArrowUpIcon />
+        </Button>
+      ) : (
+        <FolderOpenIcon className="text-accent-foreground size-4.5 shrink-0" />
+      )}
+      <BreadcrumbList className="min-w-0 flex-nowrap whitespace-nowrap">
+        <BreadcrumbItem className="shrink-0">
+          {current && rootId ? (
+            <BreadcrumbLink
+              className="ph-no-capture ph-mask"
+              render={<Link {...location(0)}>{t("root")}</Link>}
+            />
           ) : (
-            <>
-              <BreadcrumbItem>
-                <BreadcrumbLink
-                  className="text-base"
+            <BreadcrumbPage className="font-medium">{t("root")}</BreadcrumbPage>
+          )}
+        </BreadcrumbItem>
+        {path.length > 2 && (
+          <>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <DropdownMenu>
+                <DropdownMenuTrigger
                   render={
-                    <Link
-                      to="/$accountId/$vaultId/$sourceId/$backupId/$directoryId"
-                      from="/$accountId/$vaultId/$sourceId/$backupId/$directoryId/"
-                      params={(params) => ({
-                        ...params,
-                        directoryId: backup.rootID,
-                      })}
-                      search={(search: BreadcrumbSearchParams) => ({
-                        ...search,
-                        path: undefined,
-                      })}
+                    <Button
+                      size="icon-xs"
+                      variant="ghost"
+                      aria-label={t("ancestors")}
                     >
-                      {sourceName}
-                    </Link>
+                      <EllipsisIcon />
+                    </Button>
                   }
                 />
-              </BreadcrumbItem>
-              {path.map(({ objectId, name }, index) => (
-                <Fragment key={objectId}>
-                  <BreadcrumbSeparator className="[&>svg]:size-4" />
-                  <BreadcrumbItem>
-                    {index === path.length - 1 ? (
-                      <BreadcrumbPage className="text-base">
-                        {name}
-                      </BreadcrumbPage>
-                    ) : (
-                      <BreadcrumbLink
-                        className="text-base"
-                        render={
-                          <Link
-                            to="/$accountId/$vaultId/$sourceId/$backupId/$directoryId"
-                            from="/$accountId/$vaultId/$sourceId/$backupId/$directoryId/"
-                            params={(params) => ({
-                              ...params,
-                              directoryId: objectId,
-                            })}
-                            search={(search: BreadcrumbSearchParams) => ({
-                              ...search,
-                              path: search.path?.slice(0, index + 1),
-                            })}
-                          >
+                <DropdownMenuContent className="ph-no-capture ph-mask w-max max-w-80">
+                  {path.slice(0, -2).map(({ objectId, name }, index) => (
+                    <DropdownMenuItem
+                      key={objectId}
+                      render={
+                        <Link
+                          {...location(index + 1)}
+                          className="ph-no-capture ph-mask"
+                        >
+                          <FolderOpenIcon />
+                          <span className="truncate" title={name}>
                             {name}
-                          </Link>
-                        }
-                      />
-                    )}
-                  </BreadcrumbItem>
-                </Fragment>
-              ))}
-            </>
-          )}
-        </BreadcrumbList>
-      </Breadcrumb>
-      {backup && parentDirectoryId ? (
-        <Button
-          variant="secondary"
-          size="sm"
-          aria-label="Go to parent folder"
-          className="shrink-0"
-          nativeButton={false}
-          render={
-            <Link
-              to="/$accountId/$vaultId/$sourceId/$backupId/$directoryId"
-              from="/$accountId/$vaultId/$sourceId/$backupId/$directoryId/"
-              params={(params) => ({
-                ...params,
-                directoryId: parentDirectoryId,
-              })}
-              search={(search: BreadcrumbSearchParams) => ({
-                ...search,
-                path: parentPath.length > 0 ? parentPath : undefined,
-              })}
-            />
-          }
-        >
-          <ArrowLeftIcon />
-          Back
-        </Button>
-      ) : null}
-    </div>
+                          </span>
+                        </Link>
+                      }
+                    />
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </BreadcrumbItem>
+          </>
+        )}
+        {parent && (
+          <>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem className="ph-no-capture ph-mask min-w-0 max-w-32">
+              <BreadcrumbLink
+                className="ph-no-capture ph-mask truncate"
+                title={parent.name}
+                render={
+                  <Link {...location(path.length - 1)}>{parent.name}</Link>
+                }
+              />
+            </BreadcrumbItem>
+          </>
+        )}
+        {current && (
+          <>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem className="ph-no-capture ph-mask min-w-0">
+              <BreadcrumbPage
+                className="truncate font-medium"
+                title={current.name}
+              >
+                {current.name}
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </>
+        )}
+      </BreadcrumbList>
+    </Breadcrumb>
   );
 }

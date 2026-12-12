@@ -1,80 +1,91 @@
 {
   "upgradeDialog": {
-    "title": "Get more cloud storage",
-    "description": "All prices shown are exclusive of VAT.",
+    "title": "Choose a CloudBlink plan",
+    "description": "Prices in USD before tax and discounts.",
     "period": {
+      "label": "Billing frequency",
       "monthly": "Monthly",
-      "yearly": "Yearly",
-      "badge": "-25%"
+      "yearly": "Yearly"
     },
     "plan": {
-      "description": "of backup cloud storage",
-      "originalAmount": "{{original}}/month",
-      "monthlyAmount": "{{monthlyAmount}}<0> /month</0> ",
-      "yearlySavings": "Save {{yearlySavings}} yearly",
-      "current": "Current",
-      "upgrade": "Upgrade to {{storageGB}} GB",
-      "downgrade": "Downgrade to {{storageGB}} GB",
+      "storage": "Cloud storage",
+      "less": "Less storage",
+      "more": "More storage",
+      "photos": "About {{photos}} photos",
+      "morePhotos": "Over {{photos}} photos",
+      "estimate": "At 4 MB per photo",
+      "perMonth": "/ month",
+      "yearlySavings": "Save {{savings}} a year vs. monthly billing",
+      "current": "Current plan",
+      "loading": "Checking your plan…",
+      "retry": "Retry loading plan",
+      "storagePending": "Your subscription is on file. We couldn’t verify your storage.",
+      "pastDue": "Resolve your overdue payment before changing plans.",
+      "upgrade": "Upgrade to {{capacity}}",
+      "downgrade": "Downgrade to {{capacity}}",
       "manage": "Manage subscription",
-      "periodChange": "Switch to {{period}} plan",
-      "downgradeNotPossible": "Downgrade not possible",
-      "insufficientStorage": "Your current usage exceeds {{storageGB}} GB. Free up storage to select this plan.",
-      "period": {
-        "monthly": "Monthly",
-        "yearly": "Yearly"
+      "insufficientStorage": "You’re using more than {{capacity}}. Free up space to choose this plan.",
+      "switch": {
+        "monthly": "Switch to monthly billing",
+        "yearly": "Switch to yearly billing"
+      },
+      "switchPlan": {
+        "monthly": "Switch to {{capacity}} monthly",
+        "yearly": "Switch to {{capacity}} yearly"
       },
       "business": {
-        "eyebrow": "Business",
-        "title": "For teams & organizations",
-        "features": {
-          "billing": "Centralized billing",
-          "support": "Priority support",
-          "discounts": "Volume discounts"
-        },
-        "button": "Contact us"
+        "title": "CloudBlink for teams",
+        "description": "Get volume discounts, centralized billing and priority support.",
+        "button": "Contact sales"
       },
       "contact": {
-        "back": "Go back",
-        "title": "Need more storage?",
-        "description": "Feel free to contact us at cloud@blinkdisk.com for a quote.",
-        "button": "Contact us"
+        "title": "Custom plan",
+        "description": "Tell us how much storage you need and we’ll send you a quote.",
+        "button": "Request a quote"
       }
     },
     "checkout": {
       "toast": {
-        "title": "Checkout opened in browser",
-        "description": "We opened your checkout in your browser."
+        "title": "Checkout opened in your browser",
+        "description": "Return to BlinkDisk when you’ve finished."
       }
     }
   },
   "pendingCheckoutDialog": {
-    "title": "Checkout in progress",
-    "description": "Please finish the checkout in your browser. Afterwards, press the button below to complete the payment.",
-    "open": "Open checkout",
-    "check": "Check status"
+    "title": "Finish checkout in your browser",
+    "description": "BlinkDisk will update your plan automatically when the payment goes through.",
+    "open": "Reopen checkout",
+    "check": "Check payment status"
   },
   "subscriptionChangeDialog": {
     "UPGRADE": {
       "title": "Confirm plan upgrade",
-      "description": "You’re switching to a higher plan. Your subscription will be updated immediately, and you’ll unlock more storage right away.",
-      "info": "Since you’re upgrading mid-cycle, we’ll only charge you the difference for the rest of your current billing period.",
+      "description": "Your extra storage will be available right away.",
       "submit": "Upgrade"
     },
     "DOWNGRADE": {
       "title": "Confirm plan downgrade",
-      "description": "You’re moving to a lower plan. Your subscription will be adjusted immediately.",
-      "info": "Because you’re downgrading mid-cycle, the unused amount from your current plan will be credited toward your new plan.",
+      "description": "Your storage limit will decrease right away.",
       "submit": "Downgrade"
     },
     "PERIOD_CHANGE": {
       "title": "Confirm billing period change",
-      "description": "You’re changing how often you’re billed. Your subscription will be updated right away with the new billing period.",
-      "info": "Because you’re switching the billing period mid-cycle, the unused amount from your current plan will be credited toward your new plan.",
+      "description": "Your new billing period starts right away. Your storage limit stays the same.",
       "submit": "Change billing period"
     },
-    "monthly": "{{amount}}<0> /month</0>",
-    "yearly": "{{amount}}<0j> /year</0>",
-    "confirmation": "I understand that I may be charged a prorated amount today and the new price afterwards."
+    "PLAN_AND_PERIOD_CHANGE": {
+      "title": "Confirm plan and billing changes",
+      "description": "Your storage limit and billing frequency will both change right away.",
+      "submit": "Change plan and billing"
+    },
+    "current": "Current plan",
+    "next": "New plan",
+    "rate": {
+      "monthly": "{{amount}} per month",
+      "yearly": "{{amount}} per year"
+    },
+    "info": "Both plans show standard prices before tax and discounts. You may be charged today, with an adjustment for any unused time on your current plan.",
+    "confirmation": "I agree to the new recurring price and any prorated charge today."
   },
   "portal": {
     "loading": {
@@ -82,8 +93,8 @@
       "description": "Please wait while we open your billing portal."
     },
     "success": {
-      "title": "Billing portal opened in browser",
-      "description": "We opened your billing portal in your browser."
+      "title": "Billing portal opened",
+      "description": "Continue in your browser to manage your subscription."
     },
     "error": {
       "title": "Failed to open billing portal",
@@ -97,12 +108,12 @@
   },
   "planChangeToast": {
     "START": {
-      "title": "Subscribed successfully",
-      "description": "Your subscription has been successfully started."
+      "title": "CloudBlink subscription confirmed",
+      "description": "You can review your plan and billing in CloudBlink."
     },
     "CHANGE": {
-      "title": "Subscription changed successfully",
-      "description": "Your subscription has been successfully changed."
+      "title": "CloudBlink plan updated",
+      "description": "Your new plan is now active."
     }
   }
 }

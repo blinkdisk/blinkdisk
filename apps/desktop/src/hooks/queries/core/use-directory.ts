@@ -50,14 +50,16 @@ export type DirectoryItem = {
   modifiedAt: string;
 };
 
-export function useDirectory() {
+export function useDirectory(enabled: boolean) {
   const { queryKeys } = useQueryKey();
   const { vaultId } = useVaultId();
   const { directoryId } = useDirectoryId();
   const { running } = useVaultStatus();
 
   return useQuery({
-    queryKey: queryKeys.directory.detail(directoryId),
+    networkMode: "always",
+    refetchOnReconnect: true,
+    queryKey: queryKeys.directory.detail(vaultId, directoryId),
     queryFn: async () => {
       const res = await vaultApi(vaultId).get<{
         stream: string;
@@ -101,6 +103,6 @@ export function useDirectory() {
           }) satisfies DirectoryItem,
       );
     },
-    enabled: !!vaultId && !!directoryId && running,
+    enabled: enabled && !!vaultId && !!directoryId && running,
   });
 }

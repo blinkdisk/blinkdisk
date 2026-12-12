@@ -11,20 +11,13 @@ export function ConfigValidationError({ message }: ConfigValidationErrorProps) {
 
   return (
     <Alert variant="destructive">
-      <AlertTitle>
-        <AlertTriangleIcon className="mb-0.5 mr-2 inline-block size-3.5" />
-        {t("title")}
-      </AlertTitle>
-      <AlertDescription className="mt-1">
-        <p
-          style={{
-            overflowWrap: "anywhere",
-          }}
-          className="whitespace-pre-wrap text-sm"
-        >
+      <AlertTriangleIcon />
+      <AlertTitle className="line-clamp-none">{t("title")}</AlertTitle>
+      {message && (
+        <AlertDescription className="mt-1 max-h-36 min-w-0 select-text overflow-y-auto whitespace-pre-wrap text-[13px] leading-5 [overflow-wrap:anywhere]">
           {message}
-        </p>
-      </AlertDescription>
+        </AlertDescription>
+      )}
     </Alert>
   );
 }

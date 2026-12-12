@@ -3,33 +3,39 @@ import { useAppForm } from "@blinkdisk/forms/use-app-form";
 import { ZUpdateAccount } from "@blinkdisk/schemas/accounts";
 import { useUpdateAccount } from "@desktop/hooks/mutations/use-update-account";
 import { useAccount } from "@desktop/hooks/queries/use-account";
-import { useMemo } from "react";
+
+function splitName(name: string) {
+  const fullName = name.trim();
+  const separator = fullName.search(/\s/);
+  if (separator === -1) return { firstName: fullName, lastName: "" };
+  return {
+    firstName: fullName.slice(0, separator),
+    lastName: fullName.slice(separator).trimStart(),
+  };
+}
 
 export function useUpdateAccountForm() {
-  const { data: account } = useAccount();
-  const { mutateAsync } = useUpdateAccount(() => form.reset());
-
-  const [firstName, lastName] = useMemo(() => {
-    if (!account) return [null, null];
-    const parts = account.name.split(" ");
-
-    return [parts[0] ?? "", parts.length > 1 ? (parts[1] ?? "") : ""] as [
-      string,
-      string,
-    ];
-  }, [account]);
+  const account = useAccount();
+  const { mutateAsync, isError, isPaused } = useUpdateAccount((saved) => {
+    const { firstName, lastName } = form.state.values;
+    if (
+      firstName.trim() === saved.firstName &&
+      lastName.trim() === saved.lastName
+    )
+      form.reset(saved);
+  });
 
   const form = useAppForm({
     defaultValues: {
-      firstName: firstName || "",
-      lastName: lastName || "",
-      email: account?.email || "",
+      ...splitName(account.data?.name ?? ""),
+      email: account.data?.email ?? "",
     },
     validators: {
       onSubmit: ZUpdateAccount,
     },
-    onSubmit: ({ value }) => settleMutation(mutateAsync(value)),
+    onSubmit: ({ value }) =>
+      settleMutation(mutateAsync(ZUpdateAccount.parse(value))),
   });
 
-  return form;
+  return { form, account, saveFailed: isError, isPaused };
 }

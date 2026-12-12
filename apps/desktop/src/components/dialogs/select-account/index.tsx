@@ -9,31 +9,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
-import { Field, FieldLabel } from "@blinkdisk/ui/field";
 import { RadioGroup, RadioGroupItem } from "@blinkdisk/ui/radio-group";
 import { AccountPreview } from "@desktop/components/accounts/preview";
+import { Artwork } from "@desktop/components/artwork";
 import { useAccountList } from "@desktop/hooks/queries/use-account-list";
 import { useSelectAccountDialog } from "@desktop/hooks/state/use-select-account-dialog";
-import { UserRoundIcon } from "lucide-react";
-import { useCallback, useState } from "react";
+import { ArrowRightIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 export function SelectAccountDialog() {
   const { t } = useAppTranslation("auth.account.selectDialog");
-
   const { isOpen, setIsOpen, options } = useSelectAccountDialog();
   const { accounts } = useAccountList();
-
-  const [accountId, setAccountId] = useState<string>("");
-
-  const reset = useCallback(() => {
-    setAccountId("");
-  }, []);
-
-  const handleSelect = useCallback(() => {
-    if (!accountId || !options?.onSelect) return;
-    options.onSelect(accountId);
-    setIsOpen(false);
-  }, [accountId, options, setIsOpen]);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [accountId, setAccountId] = useState("");
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const allAccounts = [
     ...(options?.showLocal
@@ -45,61 +36,117 @@ export function SelectAccountDialog() {
       account,
     })),
   ];
+  const selected = allAccounts.find((entry) => entry.id === accountId);
+
+  async function handleSelect() {
+    if (!selected || !options?.onSelect || pending) return;
+
+    setFailed(false);
+    setPending(true);
+    try {
+      await options.onSelect(selected.id);
+      setIsOpen(false);
+    } catch {
+      setFailed(true);
+    } finally {
+      setPending(false);
+    }
+  }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen} onClosed={reset}>
-      <DialogContent className="w-95">
-        <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription className="sr-only">
-            {t("description")}
-          </DialogDescription>
-        </DialogHeader>
-        {allAccounts.length === 0 ? (
-          <div className="mb-4 mt-10 flex flex-col items-center">
-            <div className="bg-card text-muted-foreground flex size-12 items-center justify-center rounded-xl border">
-              <UserRoundIcon className="size-5" />
-            </div>
-            <p className="mt-4 text-base font-medium">{t("empty.title")}</p>
-            <p className="text-muted-foreground mt-1 text-center text-sm">
-              {t("empty.description")}
-            </p>
-          </div>
-        ) : (
-          <>
-            <RadioGroup
-              className="mt-6 gap-3"
-              value={accountId}
-              onValueChange={setAccountId}
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!pending) setIsOpen(open);
+      }}
+      onClosed={() => {
+        setAccountId("");
+        setFailed(false);
+      }}
+    >
+      <DialogContent
+        initialFocus={titleRef}
+        showCloseButton={!pending}
+        className="ph-no-capture flex w-116 flex-col gap-5 p-7 compact:gap-4 compact:py-5"
+      >
+        <DialogHeader className="shrink-0 flex-row items-center gap-3 pr-7">
+          <Artwork name="key" className="-ml-1 size-13" />
+          <div className="grid gap-1">
+            <DialogTitle
+              ref={titleRef}
+              tabIndex={-1}
+              className="text-[22px] outline-none"
             >
-              {allAccounts.map((entry) => (
-                <FieldLabel key={entry.id} htmlFor={`account-${entry.id}`}>
-                  <Field orientation="horizontal" className="items-center">
-                    <div className="flex-1">
-                      <AccountPreview
-                        account={entry.local ? undefined : entry.account}
-                        local={entry.local}
-                      />
-                    </div>
-                    <RadioGroupItem
-                      value={entry.id}
-                      id={`account-${entry.id}`}
-                    />
-                  </Field>
-                </FieldLabel>
-              ))}
-            </RadioGroup>
-            <DialogFooter className="mt-6">
-              <Button
-                className="w-full"
-                onClick={handleSelect}
-                disabled={!accountId}
+              {t(allAccounts.length ? "title" : "empty.title")}
+            </DialogTitle>
+            <DialogDescription className="text-pretty leading-5">
+              {t(
+                !allAccounts.length
+                  ? "empty.description"
+                  : options?.showLocal
+                    ? "withGuest"
+                    : "description",
+              )}
+            </DialogDescription>
+          </div>
+        </DialogHeader>
+
+        {!!allAccounts.length && (
+          <RadioGroup
+            aria-label={t("title")}
+            className="-my-1 min-h-0 max-h-80 gap-2 overflow-y-auto py-1"
+            value={selected?.id ?? ""}
+            onValueChange={(id) => {
+              setFailed(false);
+              setAccountId(id);
+            }}
+            disabled={pending}
+          >
+            {allAccounts.map((entry) => (
+              <label
+                key={entry.id}
+                htmlFor={`account-${entry.id}`}
+                className="hover:bg-muted has-data-checked:bg-accent/65 has-data-checked:border-primary/45 flex min-w-0 items-center gap-3 rounded-xl border p-3 transition-colors"
               >
-                {t("select")}
-              </Button>
-            </DialogFooter>
-          </>
+                <div className="min-w-0 flex-1">
+                  <AccountPreview
+                    account={entry.local ? undefined : entry.account}
+                    local={entry.local}
+                  />
+                </div>
+                <RadioGroupItem
+                  value={entry.id}
+                  id={`account-${entry.id}`}
+                  className="size-4.5"
+                />
+              </label>
+            ))}
+          </RadioGroup>
         )}
+        {failed && (
+          <p role="alert" className="text-destructive text-[13px]">
+            {t("failed")}
+          </p>
+        )}
+        <DialogFooter className="shrink-0">
+          <Button
+            variant="secondary"
+            disabled={pending}
+            onClick={() => setIsOpen(false)}
+          >
+            {t(allAccounts.length ? "cancel" : "close")}
+          </Button>
+          {!!allAccounts.length && (
+            <Button
+              onClick={handleSelect}
+              disabled={!selected}
+              loading={pending}
+            >
+              {t("select")}
+              <ArrowRightIcon />
+            </Button>
+          )}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

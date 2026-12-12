@@ -30,7 +30,7 @@ export function SftpForm({ action, config, onSubmit }: SftpFormProps) {
   const values = useStore(form.store, (store) => store.values);
 
   const {
-    mutateAsync: scan,
+    mutate: scan,
     error,
     isPending,
   } = useMutation({
@@ -48,41 +48,45 @@ export function SftpForm({ action, config, onSubmit }: SftpFormProps) {
         e.preventDefault();
         form.handleSubmit(e);
       }}
-      className="flex w-full flex-col gap-4"
+      className="@container flex w-full flex-col gap-4 compact:gap-2.5"
     >
-      <form.AppField name="host">
-        {(field) => (
-          <field.Text
-            label={{ title: t("host.label"), required: true }}
-            placeholder={t("host.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="user">
-        {(field) => (
-          <field.Text
-            label={{ title: t("user.label"), required: true }}
-            placeholder={t("user.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="port">
-        {(field) => (
-          <field.Text
-            type="number"
-            label={{ title: t("port.label"), required: true }}
-            placeholder={t("port.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="path">
-        {(field) => (
-          <field.Text
-            label={{ title: t("path.label"), required: true }}
-            placeholder={t("path.placeholder")}
-          />
-        )}
-      </form.AppField>
+      <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
+        <form.AppField name="host">
+          {(field) => (
+            <field.Text
+              label={{ title: t("host.label"), required: true }}
+              placeholder={t("host.placeholder")}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="port">
+          {(field) => (
+            <field.Text
+              type="number"
+              label={{ title: t("port.label"), required: true }}
+              placeholder={t("port.placeholder")}
+            />
+          )}
+        </form.AppField>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <form.AppField name="user">
+          {(field) => (
+            <field.Text
+              label={{ title: t("user.label"), required: true }}
+              placeholder={t("user.placeholder")}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="path">
+          {(field) => (
+            <field.Text
+              label={{ title: t("path.label"), required: true }}
+              placeholder={t("path.placeholder")}
+            />
+          )}
+        </form.AppField>
+      </div>
       <form.AppField name="password">
         {(field) => (
           <field.Password
@@ -91,48 +95,60 @@ export function SftpForm({ action, config, onSubmit }: SftpFormProps) {
           />
         )}
       </form.AppField>
-      <form.AppField name="privateKey">
-        {(field) => (
-          <field.Text
-            label={{ title: t("privateKey.label") }}
-            placeholder={t("privateKey.placeholder")}
-            as="textarea"
-            className="min-h-24"
-          />
-        )}
-      </form.AppField>
-      <form.AppField name="knownHosts">
-        {(field) => (
-          <div className="flex flex-col gap-3">
+      <div className="grid gap-4 compact:gap-2.5 compact:@xl:grid-cols-2">
+        <form.AppField name="privateKey">
+          {(field) => (
             <field.Text
-              label={{ title: t("knownHosts.label"), required: true }}
-              placeholder={t("knownHosts.placeholder")}
+              label={{
+                title: t("privateKey.label"),
+                labelClassName: "compact:@xl:min-h-6",
+              }}
+              placeholder={t("privateKey.placeholder")}
               as="textarea"
-              className="min-h-24"
+              spellCheck={false}
+              className="min-h-24 font-mono compact:min-h-16"
             />
-            {error ? (
-              <Alert variant="destructive">
-                <TriangleAlertIcon />
-                <AlertTitle>
-                  {t(`knownHosts.scan.error.${error}.title`)}
-                </AlertTitle>
-                <AlertDescription>
-                  {t(`knownHosts.scan.error.${error}.description`)}
-                </AlertDescription>
-              </Alert>
-            ) : null}
-            <Button
-              variant="secondary"
-              disabled={disabledContext}
-              onClick={() => scan()}
-              loading={isPending}
-              type="button"
-            >
-              {t("knownHosts.scan.button")}
-            </Button>
-          </div>
-        )}
-      </form.AppField>
+          )}
+        </form.AppField>
+        <form.AppField name="knownHosts">
+          {(field) => (
+            <div className="flex flex-col gap-3">
+              <field.Text
+                label={{
+                  title: t("knownHosts.label"),
+                  required: true,
+                  end: !disabledContext && (
+                    <Button
+                      className="text-accent-foreground ml-auto h-6 px-1 text-[13px]"
+                      variant="ghost"
+                      onClick={() => scan()}
+                      loading={isPending}
+                      type="button"
+                    >
+                      {t("knownHosts.scan.button")}
+                    </Button>
+                  ),
+                }}
+                placeholder={t("knownHosts.placeholder")}
+                as="textarea"
+                spellCheck={false}
+                className="min-h-24 font-mono compact:min-h-16"
+              />
+              {error ? (
+                <Alert variant="destructive">
+                  <TriangleAlertIcon />
+                  <AlertTitle>
+                    {t(`knownHosts.scan.error.${error}.title`)}
+                  </AlertTitle>
+                  <AlertDescription>
+                    {t(`knownHosts.scan.error.${error}.description`)}
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+            </div>
+          )}
+        </form.AppField>
+      </div>
       <CreateVaultAlerts form={form} action={action} />
       <ProviderSubmitButton action={action} form={form} />
     </form>

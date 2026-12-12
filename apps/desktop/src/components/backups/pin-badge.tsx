@@ -1,11 +1,7 @@
+import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { cn } from "@blinkdisk/utils/class";
-import { useTheme } from "@desktop/hooks/use-theme";
 import { getStringHue } from "@desktop/lib/color";
 import { PinIcon, XIcon } from "lucide-react";
-
-function getPinHue(pin: string) {
-  return getStringHue(pin);
-}
 
 type PinBadgeProps = {
   pin: string;
@@ -14,33 +10,36 @@ type PinBadgeProps = {
 };
 
 export function PinBadge({ pin, size = "default", onRemove }: PinBadgeProps) {
-  const { dark } = useTheme();
-  const hue = getPinHue(pin);
-  const l = dark ? "60%" : "40%";
+  const { t } = useAppTranslation("backup.pinDialog");
+  const hue = getStringHue(pin);
 
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md border font-medium",
+        "ph-no-capture ph-mask inline-flex min-w-0 items-center rounded-md font-medium",
         size === "sm"
-          ? "gap-1 px-1.5 py-0.5 text-xs"
-          : "gap-1.5 px-2.5 py-1 text-sm",
+          ? "max-w-32 gap-1 px-1.5 py-0.5 text-[11px] leading-4"
+          : "max-w-full gap-1.5 px-2.5 py-1 text-[13px]",
       )}
-      style={{
-        backgroundColor: `hsl(${hue} 70% ${l} / 0.1)`,
-        borderColor: `hsl(${hue} 70% ${l} / 0.3)`,
-        color: `hsl(${hue} 70% ${l})`,
-      }}
+      style={{ backgroundColor: `hsl(${hue} 66% 55% / 0.13)` }}
     >
-      <PinIcon className={size === "sm" ? "size-3" : "size-3.5"} />
-      {pin}
+      <PinIcon
+        className={cn("shrink-0", size === "sm" ? "size-3" : "size-3.5")}
+        style={{
+          color: `color-mix(in srgb, hsl(${hue} 70% 48%) 65%, var(--foreground))`,
+        }}
+      />
+      <span className="truncate" title={pin}>
+        {pin}
+      </span>
       {onRemove && (
         <button
           type="button"
+          aria-label={t("remove", { pin })}
           onClick={onRemove}
-          className="-mr-0.5 rounded p-0.5 transition-colors hover:bg-black/10 dark:hover:bg-white/10"
+          className="ph-no-capture ph-mask -mr-1 rounded p-1 transition-colors hover:bg-foreground/10"
         >
-          <XIcon className={size === "sm" ? "size-3" : "size-3.5"} />
+          <XIcon className="size-3.5" />
         </button>
       )}
     </span>

@@ -3,13 +3,17 @@ import type { ReactNode } from "react";
 
 type SettingsGroupProps = {
   title: string;
+  action?: ReactNode;
   children: ReactNode;
 };
 
-export function SettingsGroup({ title, children }: SettingsGroupProps) {
+export function SettingsGroup({ title, action, children }: SettingsGroupProps) {
   return (
-    <section className="grid gap-4">
-      <h2 className="text-xl font-semibold">{title}</h2>
+    <section className="grid gap-3">
+      <header className="flex items-center justify-between gap-4">
+        <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
+        {action}
+      </header>
       {children}
     </section>
   );
@@ -20,11 +24,7 @@ type SettingsPanelProps = {
 };
 
 export function SettingsPanel({ children }: SettingsPanelProps) {
-  return (
-    <section className="border-border bg-card overflow-hidden rounded-xl border">
-      {children}
-    </section>
-  );
+  return <div className="surface overflow-hidden">{children}</div>;
 }
 
 type SettingsRowProps = {
@@ -62,22 +62,22 @@ export function SettingsRow({
   return (
     <div
       className={cn(
-        "border-border flex flex-col gap-4 border-b px-5 py-4 last:border-b-0 md:min-h-20 md:flex-row md:items-center md:justify-between",
+        "flex flex-col gap-5 border-b px-5 py-4 last:border-b-0 md:flex-row md:items-center md:justify-between",
         separated && "border-t",
         className,
       )}
     >
       <div className="min-w-0">
         {title ? (
-          <p className={titleClassName || "text-base font-medium"}>{title}</p>
+          <p className={titleClassName || "text-sm font-medium"}>{title}</p>
         ) : null}
         {description ? (
-          <p className="text-muted-foreground mt-1 max-w-sm text-sm">
+          <p className="text-muted-foreground mt-1 max-w-sm text-[13px] leading-5">
             {description}
           </p>
         ) : null}
       </div>
-      <div className="flex w-full justify-start md:w-auto md:justify-end">
+      <div className="flex min-w-0 justify-start md:justify-end">
         {children}
       </div>
     </div>

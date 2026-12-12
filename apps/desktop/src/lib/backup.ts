@@ -1,3 +1,14 @@
+import { sourceTypeFromKopiaEntryType } from "@blinkdisk/schemas/source";
+import type { CoreBackupItem } from "@desktop/hooks/queries/core/use-backup-list";
+import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
+
+export function getBackupSourceType(
+  backup: CoreBackupItem,
+  source: CoreSourceItem,
+) {
+  return sourceTypeFromKopiaEntryType(backup.rootEntryType) ?? source.type;
+}
+
 export function getBackupDisplayName(backup: {
   description: string;
   startTime: string;

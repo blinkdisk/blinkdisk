@@ -14,12 +14,15 @@ export function useAccountList() {
 
     return Object.entries(accountStorage)
       .filter(([id, account]) => id !== LOCAL_ACCOUNT_ID && !!account.active)
-      .map(([accountId, account]) => ({
-        id: accountId,
-        name: account.data?.name,
-        email: account.data?.email,
-        createdAt: account.data?.createdAt,
-      }))
+      .map(([accountId, account]) => {
+        const data = account.data?.id === accountId ? account.data : undefined;
+        return {
+          id: accountId,
+          name: data?.name,
+          email: data?.email,
+          createdAt: data?.createdAt,
+        };
+      })
       .sort((a, b) => {
         if (!a.createdAt || !b.createdAt) return 0;
         return (

@@ -56,7 +56,7 @@ function usePolicyContext({
     return null;
   }, [source, level, mock, profile, targetOverride]);
 
-  const { data: policy, isPending } = usePolicy(target);
+  const { data: policy, isPending, refetch } = usePolicy(target);
 
   const { mutateAsync: mutate } = useUpdatePolicy({ target });
 
@@ -69,6 +69,7 @@ function usePolicyContext({
 
   return {
     loading: isPending,
+    refetch,
     vaultPolicy: target?.kind === "GLOBAL" ? policy : undefined,
     sourcePolicy:
       target?.kind === "SOURCE" || target?.kind === "DRAFT_SOURCE"
@@ -90,6 +91,7 @@ export type PolicyContextType = ReturnType<typeof usePolicyContext>;
 
 const defaultContext = {
   loading: true,
+  refetch: undefined,
   vaultPolicy: undefined,
   sourcePolicy: undefined,
   definedFields: undefined,

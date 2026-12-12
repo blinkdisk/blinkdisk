@@ -25,9 +25,9 @@ export function AccountPreview({ account, local }: AccountPreviewProps) {
   }, [account]);
 
   return (
-    <div className="flex items-center gap-2.5">
-      <Avatar className="size-9 rounded-lg after:rounded-lg">
-        <AvatarFallback className="rounded-lg">
+    <div className="ph-no-capture flex min-w-0 items-center gap-2.5">
+      <Avatar className="size-8.5">
+        <AvatarFallback className="bg-linear-to-br from-indigo-100 to-violet-200 text-[13px] font-semibold text-indigo-800 dark:from-indigo-900 dark:to-violet-900 dark:text-indigo-100">
           {local ? (
             <HatGlassesIcon className="size-4" />
           ) : initials ? (
@@ -37,8 +37,8 @@ export function AccountPreview({ account, local }: AccountPreviewProps) {
           )}
         </AvatarFallback>
       </Avatar>
-      <div className="grid flex-1 text-left leading-tight">
-        <span className="truncate text-[0.875rem] font-semibold">
+      <div className="grid min-w-0 flex-1 gap-0.5 text-left leading-tight">
+        <span className="truncate text-[13px] font-semibold">
           {local ? (
             t("local.name")
           ) : account?.name ? (
@@ -48,11 +48,16 @@ export function AccountPreview({ account, local }: AccountPreviewProps) {
           )}
         </span>
         {local ? (
-          <span className="truncate text-xs">{t("local.description")}</span>
+          <span className="text-muted-foreground truncate text-xs">
+            {t("local.description")}
+          </span>
         ) : account?.email ? (
-          <Email email={account.email} className="truncate text-xs" />
+          <Email
+            email={account.email}
+            className="text-muted-foreground truncate text-xs"
+          />
         ) : (
-          <span className="truncate text-xs">
+          <span className="text-muted-foreground truncate text-xs">
             <Skeleton width={100} />
           </span>
         )}

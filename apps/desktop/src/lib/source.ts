@@ -1,3 +1,26 @@
+import {
+  type SourceType,
+  sourceTypeFromKopiaEntryType,
+  sourceTypeWithFallback,
+} from "@blinkdisk/schemas/source";
+import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
+
+export type RawSource = Omit<CoreSourceItem, "id" | "type"> & {
+  type?: SourceType;
+};
+
+export function normalizeSource(item: RawSource): CoreSourceItem {
+  const { host, userName, path } = item.source;
+  return {
+    ...item,
+    id: buildSourceId({ device: host, user: userName, path }),
+    type:
+      item.type ??
+      sourceTypeFromKopiaEntryType(item.lastSnapshot?.rootEntry?.type) ??
+      sourceTypeWithFallback(item.initialSourceType),
+  };
+}
+
 export type SourceIdParts = {
   device: string;
   user: string;

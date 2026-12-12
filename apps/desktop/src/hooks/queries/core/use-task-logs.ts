@@ -11,19 +11,25 @@ export type CoreTaskLogEntry = {
   [key: string]: unknown;
 };
 
-export function useTaskLogs(taskId?: string, enabled = true) {
+export function useTaskLogs(
+  taskId: string | undefined,
+  enabled: boolean,
+  active: boolean,
+) {
   const { queryKeys } = useQueryKey();
   const { vaultId } = useVaultId();
 
   return useQuery({
-    queryKey: queryKeys.task.logs(taskId),
+    networkMode: "always",
+    refetchOnReconnect: true,
+    queryKey: queryKeys.task.logs(vaultId, taskId),
     queryFn: async () => {
       const res = await vaultApi(vaultId).get<{ logs: CoreTaskLogEntry[] }>(
         `/api/v1/tasks/${taskId}/logs`,
       );
       return res.data.logs;
     },
-    refetchInterval: 2000,
+    refetchInterval: active ? 2000 : false,
     enabled: enabled && !!vaultId && !!taskId,
   });
 }

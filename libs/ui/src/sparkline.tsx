@@ -3,15 +3,16 @@ import { useId } from "react";
 type SparklineProps = {
   className?: string;
   values: number[];
+  cursor?: number;
 };
 
-export function Sparkline({ className, values }: SparklineProps) {
+export function Sparkline({ className, values, cursor }: SparklineProps) {
   const gradientId = useId().replace(/:/g, "");
   const width = 130;
   const height = 52;
   const padding = 3;
   const max = Math.max(...values, 0);
-  const min = Math.min(...values, 0);
+  const min = Math.min(...values, max * 0.8);
   const range = max - min || 1;
 
   const points = values.map((value, index) => {
@@ -41,6 +42,8 @@ export function Sparkline({ className, values }: SparklineProps) {
   const lastPoint = points[points.length - 1];
   if (!firstPoint || !lastPoint) return null;
 
+  const selected = cursor === undefined ? undefined : points[cursor];
+  const marker = selected ?? lastPoint;
   const areaPath = `${linePath} L ${lastPoint.x} ${height} L ${firstPoint.x} ${height} Z`;
 
   return (
@@ -67,16 +70,27 @@ export function Sparkline({ className, values }: SparklineProps) {
         strokeWidth="2.25"
         vectorEffect="non-scaling-stroke"
       />
+      {selected && (
+        <line
+          x1={selected.x}
+          y1="0"
+          x2={selected.x}
+          y2={height}
+          stroke="currentColor"
+          strokeOpacity=".6"
+          strokeDasharray="3 2"
+          vectorEffect="non-scaling-stroke"
+        />
+      )}
       <line
-        opacity="0.75"
         stroke="currentColor"
         strokeLinecap="round"
-        strokeWidth="6"
+        strokeWidth={selected ? 8 : 5}
         vectorEffect="non-scaling-stroke"
-        x1={lastPoint.x}
-        x2={lastPoint.x}
-        y1={lastPoint.y}
-        y2={lastPoint.y}
+        x1={marker.x}
+        x2={marker.x}
+        y1={marker.y}
+        y2={marker.y}
       />
     </svg>
   );

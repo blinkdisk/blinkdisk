@@ -19,6 +19,7 @@ export function useStartRestore(options?: { onSuccess?: () => void }) {
 
   return useMutation({
     mutationKey: ["file", "restore"],
+    networkMode: "always",
     mutationFn: async (
       options:
         | { variant: "single"; item: DirectoryItem }
@@ -60,9 +61,10 @@ export function useStartRestore(options?: { onSuccess?: () => void }) {
     onSuccess: async (res) => {
       if (res !== true) return;
 
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.source.restores(sourceId),
-      });
+      const queryKey = queryKeys.source.restores(vaultId, sourceId);
+      // Discard any initial empty response that predates the new restore.
+      await queryClient.cancelQueries({ queryKey });
+      await queryClient.invalidateQueries({ queryKey });
 
       options?.onSuccess?.();
     },

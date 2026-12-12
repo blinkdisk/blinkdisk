@@ -2,6 +2,7 @@ import "./styles.css";
 
 import { DefaultErrorPage } from "@blinkdisk/components/errors/default";
 import { NotFoundPage } from "@blinkdisk/components/errors/not-found";
+import { sentryPrivacy } from "@blinkdisk/electron/sentry-privacy";
 import { routeTree } from "@desktop/routeTree.gen";
 import { init } from "@sentry/electron/renderer";
 import {
@@ -28,6 +29,7 @@ const router = createRouter({
 
 init(
   {
+    ...sentryPrivacy,
     dsn: process.env.SENTRY_DESKTOP_DSN,
     integrations: [tanstackRouterBrowserTracingIntegration(router)],
   },

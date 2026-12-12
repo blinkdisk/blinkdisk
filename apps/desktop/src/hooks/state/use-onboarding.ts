@@ -17,7 +17,6 @@ type OnboardingState = {
   storage: OnboardingStorage;
   provider?: StorageProviderType;
   config?: ProviderConfig;
-  awaitingAuth: boolean;
   firstBackup: {
     status: FirstBackupStatus;
     stage: FirstBackupStage;
@@ -29,7 +28,6 @@ const initialState: OnboardingState = {
   selection: {},
   customPaths: [],
   storage: "CLOUDBLINK",
-  awaitingAuth: false,
   firstBackup: { status: "IDLE", stage: "VAULT" },
 };
 
@@ -43,12 +41,16 @@ export function resetOnboarding() {
   store.setState(() => initialState);
 }
 
-export function resumeOnboardingAfterAuth() {
-  update({
-    awaitingAuth: false,
-    storage: "CLOUDBLINK",
-    view: store.state.awaitingAuth ? "password" : "folders",
-  });
+export function getOnboardingAuthDestination(requestedCloudBlink: boolean) {
+  const { view, storage } = store.state;
+  if (requestedCloudBlink)
+    return view === "storage" && storage === "CLOUDBLINK" ? "password" : null;
+
+  return view === "welcome" ? "folders" : null;
+}
+
+export function setOnboardingView(view: OnboardingView) {
+  update({ view });
 }
 
 export function setFirstBackup(firstBackup: OnboardingState["firstBackup"]) {
@@ -56,7 +58,7 @@ export function setFirstBackup(firstBackup: OnboardingState["firstBackup"]) {
 }
 
 const actions = {
-  setView: (view: OnboardingView) => update({ view }),
+  setView: setOnboardingView,
   selectFolder: (path: string, selected: boolean) =>
     update({ selection: { ...store.state.selection, [path]: selected } }),
   addFolder: (path: string) =>
@@ -65,7 +67,6 @@ const actions = {
       selection: { ...store.state.selection, [path]: true },
     }),
   setStorage: (storage: OnboardingStorage) => update({ storage }),
-  setAwaitingAuth: (awaitingAuth: boolean) => update({ awaitingAuth }),
   selectProvider: (provider: StorageProviderType) =>
     update({
       provider,

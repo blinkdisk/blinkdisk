@@ -4,6 +4,7 @@ import type { ProviderConfig } from "@blinkdisk/schemas/providers";
 import { useAccountId } from "@desktop/hooks/use-account-id";
 import { getVaultCollection } from "@desktop/lib/db";
 import { getMissingRcloneRemote } from "@desktop/lib/rclone-validation";
+import { telemetryErrorCode } from "@desktop/lib/telemetry-error";
 import { usePostHog } from "posthog-js/react";
 import { useCallback } from "react";
 
@@ -45,7 +46,7 @@ export function useConfigValidation(
           provider: providerType,
           reason: missingRemote
             ? "RCLONE_REMOTE_NOT_CONFIGURED"
-            : result.code || "UNKNOWN",
+            : telemetryErrorCode(result.code),
         });
 
         return {

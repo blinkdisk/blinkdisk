@@ -1,0 +1,47 @@
+import { resolve } from "node:path";
+import { sourceType } from "@electron/fs";
+
+const fs = vi.hoisted(() => ({ access: vi.fn(), lstat: vi.fn() }));
+vi.mock("node:fs/promises", () => ({ ...fs, constants: { R_OK: 4 } }));
+vi.mock("electron", () => ({ app: {} }));
+vi.mock("get-folder-size", () => ({ default: {} }));
+
+describe("local backup sources", () => {
+  const path = resolve("sample");
+
+  beforeEach(() => vi.clearAllMocks());
+  function mockType(kind: string) {
+    fs.lstat.mockResolvedValue({
+      isFile: () => kind === "file",
+      isDirectory: () => kind === "directory",
+      isSymbolicLink: () => kind === "symlink",
+    });
+  }
+
+  it.each([
+    "directory",
+    "file",
+    "symlink",
+  ])("accepts a readable %s", async (kind) => {
+    mockType(kind);
+    expect(await sourceType(path)).toBe(kind);
+    expect(fs.access).toHaveBeenCalledWith(path, 4);
+  });
+
+  it("rejects a relative path before touching the filesystem", async () => {
+    await expect(sourceType("relative")).rejects.toThrow("absolute");
+    expect(fs.lstat).not.toHaveBeenCalled();
+  });
+
+  it("rejects sockets, devices and other special files", async () => {
+    mockType("socket");
+    await expect(sourceType(path)).rejects.toThrow("Unsupported");
+    expect(fs.access).not.toHaveBeenCalled();
+  });
+
+  it("surfaces unreadable items even if metadata is available", async () => {
+    mockType("file");
+    fs.access.mockRejectedValueOnce(new Error("Permission denied"));
+    await expect(sourceType(path)).rejects.toThrow("Permission denied");
+  });
+});

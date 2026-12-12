@@ -9,10 +9,11 @@ export function useAccount(options?: { enabled: boolean }) {
 
   return useQuery({
     queryKey: queryKeys.account.detail(accountId),
+    networkMode: "always",
     queryFn: async () => {
       if (!accountId) throw new CustomError("MISSING_REQUIRED_VALUE");
       return await window.electron.auth.account.get(accountId);
     },
-    enabled: !!isOnlineAccount && !!accountId && options?.enabled,
+    enabled: !!isOnlineAccount && !!accountId && (options?.enabled ?? true),
   });
 }

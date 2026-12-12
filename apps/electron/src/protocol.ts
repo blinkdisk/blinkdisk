@@ -7,7 +7,9 @@ import {
   PROTOCOL_VAULT_NS,
 } from "@blinkdisk/constants/app";
 import { ACCOUNT_ID_HEADER } from "@blinkdisk/constants/header";
+import { mapCoreErrorCode } from "@blinkdisk/utils/error";
 import { getAccountCookie } from "@electron/auth";
+import { asVaultError } from "@electron/vault/error";
 import { fetchVaultRaw } from "@electron/vault/fetch";
 import { getVault } from "@electron/vault/manage";
 import { app, net, protocol } from "electron";
@@ -86,13 +88,9 @@ export function listenProtocol() {
       );
     } else if (host === PROTOCOL_VAULT_NS) {
       const vaultId = req.headers.get("vault-id") || "";
-      const vault = getVault(vaultId);
-
-      if (!vault) return new Response("Vault not found", { status: 404 });
-
       try {
         const data = req.body ? await new Response(req.body).text() : undefined;
-
+        const vault = getVault(vaultId);
         const res = await fetchVaultRaw(vault, {
           method: req.method as "GET" | "POST" | "PUT" | "DELETE",
           path: `${pathname}${search}`,
@@ -106,9 +104,11 @@ export function listenProtocol() {
           },
         });
       } catch (e: unknown) {
-        const message = e instanceof Error ? e.message : "Unknown error";
-        return new Response(JSON.stringify({ error: message }), {
-          status: 400,
+        const error = asVaultError(e);
+        const message = error.message;
+        const code = mapCoreErrorCode(error) ?? error.code;
+        return new Response(JSON.stringify({ error: message, code }), {
+          status: code === "VAULT_SERVER_UNAVAILABLE" ? 404 : 400,
           headers: {
             "content-type": "application/json",
           },

@@ -1,21 +1,41 @@
 {
-  "title": "There's a new update!",
-  "description": "A new version of BlinkDisk is available. Upgrade now to get the latest features and bug fixes.",
-  "restart": "Restart",
-  "downloading": "Downloading update...",
+  "version": "BlinkDisk {{version}}",
+  "checking": {
+    "title": "Checking for updates",
+    "description": "BlinkDisk is checking which version is available."
+  },
+  "downloading": {
+    "title": "Downloading an update",
+    "description": "Once the download finishes, restart BlinkDisk to install the new version."
+  },
+  "ready": {
+    "title": "Ready to install",
+    "description": "Restart BlinkDisk to install the new version. Finish any work in progress first."
+  },
+  "installing": {
+    "title": "Restarting BlinkDisk",
+    "description": "BlinkDisk will close and reopen to finish installing the update."
+  },
+  "preparing": "Preparing the download",
+  "progress": "Downloading update",
+  "transferred": "{{received}} of {{total}}",
   "error": {
-    "title": "Failed to update automatically",
-    "description": "An error occurred while trying to update. Please download the update manually using the button below."
+    "title": "Automatic update failed",
+    "description": "Try again or download the latest version from the BlinkDisk website."
   },
   "dismiss": {
-    "title": "Dismiss update?",
-    "warning": {
-      "title": "Things might break",
-      "description": "Install the update as soon as you can to keep BlinkDisk working correctly."
-    },
-    "cancel": "Cancel",
-    "confirm": "Dismiss update"
+    "title": "Dismiss this reminder?",
+    "description": "We won’t open this window again for BlinkDisk {{version}}. You can still view the update from the sidebar.",
+    "cancel": "Go back",
+    "confirm": "Dismiss reminder"
+  },
+  "failed": {
+    "manual": "Couldn't open your browser. You can download the update at {{url}}.",
+    "install": "Couldn't start the installation. Try again or download the update manually.",
+    "retry": "Couldn't check for updates. Please try again later.",
+    "dismiss": "Couldn't save your choice. Please try again."
   },
   "manual": "Download manually",
-  "install": "Install & Restart"
+  "retry": "Try again",
+  "install": "Install and restart"
 }

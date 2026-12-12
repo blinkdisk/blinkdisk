@@ -99,7 +99,6 @@ export function Period(props: PeriodProps) {
 
       <Select
         key={JSON.stringify(locale)}
-        defaultValue={value}
         value={value}
         onValueChange={handleChange}
         disabled={disabled || readOnly}
@@ -107,12 +106,20 @@ export function Period(props: PeriodProps) {
         data-testid="select-period"
         items={options}
       >
-        <SelectTrigger className="h-10 gap-1 text-xs">
-          <SelectValue placeholder={t("period")} />
+        <SelectTrigger
+          data-policy-item
+          aria-label={t("labels.period")}
+          className="ph-no-capture ph-mask w-auto gap-1 px-2.5 text-[13px] data-[size=default]:h-9"
+        >
+          <SelectValue placeholder={t("placeholders.period")} />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="ph-no-capture ph-mask">
           {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
+            <SelectItem
+              key={option.value}
+              value={option.value}
+              className="ph-no-capture"
+            >
               {option.label}
             </SelectItem>
           ))}

@@ -20,7 +20,7 @@ export function CreateVaultConfig({
   );
 
   return (
-    <div className="mt-8 w-full">
+    <div className="w-full shrink-0">
       {Form && (
         <Form
           action="CREATE"

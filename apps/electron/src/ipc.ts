@@ -29,7 +29,7 @@ import {
 import { openBrowser } from "@electron/shell";
 import { sshKeyscan } from "@electron/ssh";
 import { store } from "@electron/store";
-import { getUpdateStatus, installUpdate } from "@electron/updater";
+import { getUpdateStatus, installUpdate, retryUpdate } from "@electron/updater";
 import {
   connectVault,
   createVault,
@@ -62,7 +62,10 @@ ipcMain.handle("store.set", (_, key, value) => store.set(key, value));
 ipcMain.handle("store.clear", () => store.clear());
 ipcMain.handle("path.basename", (_, path) => basename(path));
 ipcMain.handle("path.dirname", (_, path) => dirname(path));
-ipcMain.handle("dialog.open", (_, options) => dialog.showOpenDialog(options));
+ipcMain.handle("dialog.open", (_, options) => {
+  if (!window || window.isDestroyed()) return { canceled: true, filePaths: [] };
+  return dialog.showOpenDialog(window, options);
+});
 ipcMain.handle("dialog.save", (_, { defaultFileName, ...options }) =>
   dialog.showSaveDialog({
     ...options,
@@ -103,7 +106,10 @@ ipcMain.handle("fs.sourceSize", (_, path) => sourceSize(path));
 ipcMain.handle("fs.suggestedFolders", () => suggestedFolders());
 ipcMain.handle("ssh.keyscan", (_, form) => sshKeyscan(form));
 ipcMain.handle("update.status", () => getUpdateStatus());
-ipcMain.handle("update.install", () => installUpdate());
+ipcMain.handle("update.retry", (_, version: string) => retryUpdate(version));
+ipcMain.handle("update.install", (_, version: string) =>
+  installUpdate(version),
+);
 
 ipcMain.handle("clipboard.read", () => readClipboard());
 

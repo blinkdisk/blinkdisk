@@ -11,117 +11,140 @@
     "skip": "Skip setup"
   },
   "welcome": {
-    "eyebrow": "Welcome to BlinkDisk",
-    "title": "Let's protect your files.",
-    "description": "Pick what matters, choose where it's stored, and lock it with a password. Your first backup starts in about two minutes.",
+    "title": "Let’s back up your files",
+    "description": "Choose your folders and where to keep a copy. BlinkDisk takes care of the daily backups.",
     "start": "Get started",
-    "signIn": "I already have an account",
+    "signIn": "Sign in",
     "facts": {
       "encrypted": "End-to-end encrypted",
       "openSource": "Open source"
     }
   },
   "folders": {
-    "title": "What should we protect?",
-    "description": "We've ticked the folders people can least afford to lose. Change the selection to fit you.",
-    "empty": "We couldn't find your usual folders. Add the ones you want to protect.",
-    "add": "Add folder",
+    "title": "Which folders matter to you?",
+    "description": "Start with the suggested folders or add your own. You can change your selection at any time.",
+    "empty": "Choose a folder on this computer to start your first backup.",
+    "add": "Add a folder",
     "dialogTitle": "Choose a folder to back up",
-    "calculating": "Measuring…",
-    "summary_one": "{{count}} folder",
-    "summary_other": "{{count}} folders",
-    "summarySize": "{{summary}} · {{size}}",
-    "summaryCalculating": "{{summary}} · measuring…",
+    "calculating": "Checking size…",
+    "unavailable": "Size unavailable",
+    "noFiles": "No files counted",
+    "sizeFailed": "Check folder access to get a complete size estimate.",
+    "suggestionsFailed": "We couldn’t load suggestions. You can still add a folder.",
+    "dialogFailed": "We couldn’t open the folder picker.",
+    "duplicate": "That folder is already selected.",
+    "retry": "Try again",
     "none": "Select at least one folder",
     "continue": "Continue"
   },
   "storage": {
-    "title": "Where should your backups live?",
-    "description": "A backup only helps if it survives whatever happens to this computer.",
+    "title": "Where should we keep a copy?",
+    "description": "Keep a copy elsewhere in case you lose this computer.",
     "recommended": "Recommended",
     "cloudblink": {
-      "points": {
-        "trial": "{{storage}} free for {{days}} days",
-        "offsite": "Safe even if this computer is lost or broken",
-        "noSetup": "Nothing to set up"
-      },
-      "fits": "Your {{size}} fits with room to spare.",
-      "exceeds": "Your selection ({{size}}) is larger than the {{storage}} available. You can pick fewer folders or upgrade later."
+      "noSetup": "No drive to plug in or server to manage",
+      "trial": "{{storage}} free for {{days}} days, no credit card needed",
+      "price": "{{storage}} GB for {{price}}/month, billed yearly before tax",
+      "available": "{{storage}} available on your account",
+      "calculating": "Calculating how much space you’ll need…",
+      "unavailable": "We couldn’t measure every folder. Check access before you start.",
+      "retrySizes": "Check folder sizes again",
+      "fits": "{{size}} selected · {{storage}} available",
+      "exceeds": "You’ve selected {{size}} with {{storage}} available. You may need more space or a smaller selection."
     },
     "custom": {
       "title": "My own storage",
-      "description": "An external drive, a NAS, S3, Backblaze, SFTP and more. Free forever, with a few extra steps to connect it.",
-      "note": "No account needed. You can add one later for email alerts and syncing your setup."
+      "free": "Free",
+      "description": "Connect an external drive, a NAS or your own cloud account, like S3 or Backblaze.",
+      "note": "You can use your own storage without a BlinkDisk account."
     },
     "continue": {
-      "signIn": "Continue with CloudBlink",
-      "cloudblink": "Continue",
+      "trial": "Try CloudBlink free",
+      "cloudblink": "Continue with CloudBlink",
       "custom": "Choose storage"
     },
-    "signInHint": "You'll sign in or create a free account in your browser."
+    "signInHint": "You’ll sign in or create a free account in your browser."
   },
   "provider": {
     "title": "Choose your storage",
-    "description": "Pick where BlinkDisk should send your encrypted backups."
+    "description": "Select a drive or service to connect to BlinkDisk."
   },
   "config": {
     "title": "Connect {{provider}}",
     "description": "These details are encrypted with your password before they're saved."
   },
   "password": {
-    "title": "Create your encryption password",
-    "description": "Your files are locked on this computer before they go anywhere. Only this password opens them, so nobody else can read your backups. Not even us.",
+    "title": "Set a backup password",
+    "description": "BlinkDisk encrypts your files on this computer. You’ll need this password to restore them.",
+    "custom": {
+      "title": "Your backup password",
+      "description": "If there’s already a vault at this location, enter its original password. Otherwise, choose a new one."
+    },
     "password": {
       "label": "Encryption password",
-      "placeholder": "Choose a strong password"
+      "placeholder": "Enter a password"
     },
     "confirmPassword": {
       "label": "Confirm password",
       "placeholder": "Type it again"
     },
     "warning": {
-      "title": "There is no password reset",
-      "description": "We never see this password, so we can't recover it. Save it in a password manager or write it down now.",
-      "confirm": "I've saved my password somewhere safe"
+      "title": "We can’t reset this password",
+      "description": "Save it in a password manager or write it down somewhere safe. Without it, you can’t open your backups.",
+      "confirm": "I’ve saved my password somewhere safe"
     },
-    "submit": "Start my first backup"
+    "submit": "Start my first backup",
+    "trial": "Choose a plan before your {{days}}-day trial ends to keep your cloud backups.",
+    "plans": "View plans"
   },
   "backup": {
     "starting": {
       "title": "Setting up your backup",
-      "description": "This only takes a moment.",
+      "checking": "Checking your first backup",
+      "description": "Keep BlinkDisk open while we get everything ready.",
+      "delay": "This is taking longer than usual. Make sure your storage is connected and accessible.",
       "steps": {
-        "VAULT": "Creating your encrypted vault",
+        "VAULT": "Opening your encrypted vault",
         "FOLDERS": "Adding your folders",
         "UPLOAD": "Starting the first backup"
       }
     },
     "running": {
-      "title": "Your first backup is running",
-      "description": "The first backup is the big one. After this, BlinkDisk only uploads what changed, so backups take moments.",
-      "background": "No need to wait. BlinkDisk keeps working in the background, even if you close this window."
+      "title": "Your first backup is underway",
+      "description": "The first backup takes the longest. Next time, BlinkDisk only needs to copy what changed.",
+      "background": "You can keep using BlinkDisk while your backup runs."
     },
     "done": {
-      "title": "Your files are protected",
-      "description": "Everything is encrypted and stored safely. You don't have to remember to back up again.",
+      "title": "Your first backup is ready",
+      "description": "BlinkDisk will back up your changes every day. To restore a file, open its folder and choose a backup.",
+      "emptyTitle": "No files in this backup",
+      "empty": "Check the contents of your folders and review your exclusions in BlinkDisk.",
+      "excluded": "BlinkDisk left out items that match your exclusion rules. You can review these in your backup settings.",
       "files_one": "file encrypted",
       "files_other": "files encrypted",
-      "size": "protected",
-      "next": "Backs up your changes every day, automatically",
-      "restore": "Open any folder to browse its backups and restore files"
+      "size": "backed up"
     },
     "issue": {
       "title": "Your backup needs attention",
-      "description": "Part of your selection couldn't be backed up. Open BlinkDisk to see what happened and try again."
+      "description": "Some items couldn’t be backed up. Try again or open BlinkDisk to review each folder.",
+      "skipped": "Some items were skipped. Check folder access and your backup settings in BlinkDisk.",
+      "access": "Check that these folders are still on this computer and that BlinkDisk has permission to read them."
     },
     "paused": {
       "title": "Your backup was interrupted",
-      "description": "BlinkDisk closed before your first backup finished. Nothing was lost. It picks up where it left off.",
+      "description": "Some folders are still waiting for a backup. Resume to finish protecting them.",
       "resume": "Resume backup"
     },
     "error": {
-      "title": "We couldn't start your backup",
-      "description": "Nothing was lost. Try again, or open BlinkDisk and add your folders from there.",
+      "title": "We couldn’t start your backup",
+      "description": "Open BlinkDisk to check your storage and add your folders.",
+      "check": "We couldn’t check your backup",
+      "status": "Your backup may still be running. Reconnect your storage and check again.",
+      "steps": {
+        "VAULT": "We couldn’t open your vault. Check the connection to your storage and try again.",
+        "FOLDERS": "We couldn’t add your folders. Check that BlinkDisk has permission to read them and try again.",
+        "UPLOAD": "Your folders are set up. Check that your storage is connected and try starting the backup again."
+      },
       "retry": "Try again"
     },
     "stats": {
@@ -131,50 +154,53 @@
     },
     "folder": {
       "WAITING": "Waiting",
-      "DONE": "Protected",
-      "ISSUE": "Needs attention",
-      "FAILED": "Couldn't be added"
+      "DONE": "Backed up",
+      "NOT_ADDED": "Couldn’t add folder",
+      "MISSING": "Folder not found",
+      "PERMISSION": "Access denied",
+      "FAILED": "Backup failed",
+      "PARTIAL": "Partially backed up",
+      "INTERRUPTED": "Interrupted",
+      "SKIPPED": "Items skipped"
     },
     "open": "Open BlinkDisk",
     "continue": "Continue to BlinkDisk",
     "account": {
-      "description": "Want an email if a backup ever fails?",
+      "description": "Want to sync your vault settings across computers?",
       "button": "Create free account"
     }
   },
   "plan": {
     "title": "Your backup plan",
-    "ready": "{{done}} of {{total}} ready",
     "status": {
       "starting": "Starting",
       "running": "Backing up",
-      "protected": "Protected",
+      "protected": "Complete",
       "attention": "Needs attention",
       "paused": "Paused"
     },
     "files": {
-      "label": "This computer",
-      "pending": "The folders you choose",
+      "label": "Folders",
+      "pending": "Looking for folders on this computer…",
+      "empty": "No folders selected yet",
       "value_one": "{{count}} folder",
       "value_other": "{{count}} folders",
       "valueSize": "{{value}} · {{size}}"
     },
-    "encryption": {
-      "label": "Encryption",
-      "pending": "A password only you know",
-      "value": "End-to-end encrypted",
-      "detail": "Only your password can open it"
-    },
     "storage": {
       "label": "Storage",
       "pending": "CloudBlink or your own storage",
-      "cloudblink": "{{storage}} free for {{days}} days",
-      "available": "{{storage}} available",
-      "custom": "Your own storage"
+      "custom": "Your own storage",
+      "choose": "Choose a drive or service"
+    },
+    "encryption": {
+      "label": "End-to-end encryption",
+      "pending": "You’ll set a private password",
+      "detail": "Only your password can unlock your files"
     },
     "presets": {
-      "schedule": "Backs up every day, automatically",
-      "history": "Keeps older versions of your files"
+      "schedule": "Daily backups",
+      "history": "Version history"
     }
   }
 }

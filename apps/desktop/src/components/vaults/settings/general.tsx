@@ -1,109 +1,153 @@
-import { FormDisabledContext, useStore } from "@blinkdisk/forms/use-app-form";
+import { FormDisabledContext } from "@blinkdisk/forms/use-app-form";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@blinkdisk/ui/button";
-import {
-  SettingsGroup,
-  SettingsPanel,
-  SettingsRow,
-} from "@desktop/components/settings";
+import { Loader } from "@blinkdisk/ui/loader";
+import { SettingsPanel, SettingsRow } from "@desktop/components/settings";
+import { VaultConfigSettings } from "@desktop/components/vaults/settings/config";
+import { VaultThrottleSettings } from "@desktop/components/vaults/settings/throttle";
 import { useUpdateVaultForm } from "@desktop/hooks/forms/use-update-vault-form";
+import { useVault } from "@desktop/hooks/queries/use-vault";
 import { useDeleteVaultDialog } from "@desktop/hooks/state/use-delete-vault-dialog";
 import { useMoveVaultsDialog } from "@desktop/hooks/state/use-move-vaults-dialog";
 import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
-import { ArrowUpDownIcon, TrashIcon } from "lucide-react";
+import { ArrowUpDownIcon, RotateCwIcon, TrashIcon } from "lucide-react";
 import { useContext } from "react";
-import { VaultConfigSettings } from "./config";
-import { VaultThrottleSettings } from "./throttle";
 
 export function VaultGeneralSettings() {
   const { t } = useAppTranslation("settings.vault.general");
   const { openDeleteVaultDialog } = useDeleteVaultDialog();
   const { openMoveVaultsDialog } = useMoveVaultsDialog();
   const { vaultId } = useVaultId();
+  const { data } = useVault();
+  const vault = data?.id === vaultId ? data : undefined;
   const { isLocalAccount } = useAccountId();
 
-  const form = useUpdateVaultForm();
-  const [isDirty, isSubmitting] = useStore(form.store, (state) => [
-    state.isDirty,
-    state.isSubmitting,
-  ]);
   const disabled = useContext(FormDisabledContext);
-
-  const submitIfNeeded = () => {
-    if (!isDirty || isSubmitting) return;
-
-    form.handleSubmit();
-  };
 
   return (
     <>
-      <SettingsGroup title={t("title")}>
-        <SettingsPanel>
-          <form
-            className="contents"
-            onSubmit={(e) => {
-              e.preventDefault();
-              submitIfNeeded();
-            }}
-            onBlur={(e) => {
-              if (!(e.target instanceof HTMLInputElement)) return;
-              if (e.target.name !== "name") return;
-
-              submitIfNeeded();
-            }}
-          >
-            <SettingsRow title={t("name.label")} description={t("description")}>
-              <form.AppField name="name">
-                {(field) => (
-                  <field.Text
-                    label={{
-                      title: t("name.label"),
-                      labelClassName: "sr-only",
-                      required: true,
-                    }}
-                    placeholder={t("name.placeholder")}
-                    className="md:w-64"
-                  />
-                )}
-              </form.AppField>
-            </SettingsRow>
-          </form>
-          {isLocalAccount ? (
-            <SettingsRow
-              title={t("move.title")}
-              description={t("move.description")}
-              separated
-            >
-              <Button
-                disabled={disabled}
-                onClick={() =>
-                  vaultId && openMoveVaultsDialog({ vaultIds: [vaultId] })
-                }
-                variant="secondary"
-                size="sm"
-              >
-                <ArrowUpDownIcon /> {t("move.button")}
-              </Button>
-            </SettingsRow>
-          ) : null}
+      <SettingsPanel>
+        {vault ? (
+          <VaultNameEditor name={vault.name} />
+        ) : (
+          <SettingsRow title={t("name.label")} className="compact:py-3">
+            <Loader small className="my-3" />
+          </SettingsRow>
+        )}
+        {isLocalAccount ? (
           <SettingsRow
-            title={t("delete.title")}
-            description={t("delete.description")}
+            title={t("move.title")}
+            description={t("move.description")}
+            className="compact:py-3"
+            separated
           >
             <Button
-              disabled={disabled}
-              onClick={() => vaultId && openDeleteVaultDialog({ vaultId })}
-              variant="destructive-secondary"
+              disabled={disabled || !vault}
+              onClick={() =>
+                vaultId && openMoveVaultsDialog({ vaultIds: [vaultId] })
+              }
+              variant="secondary"
               size="sm"
             >
-              <TrashIcon /> {t("delete.button")}
+              <ArrowUpDownIcon /> {t("move.button")}
             </Button>
           </SettingsRow>
-        </SettingsPanel>
-      </SettingsGroup>
+        ) : null}
+      </SettingsPanel>
       <VaultThrottleSettings />
       <VaultConfigSettings />
+      <SettingsPanel>
+        <SettingsRow
+          title={t("delete.title")}
+          className="compact:py-3"
+          description={
+            vault
+              ? t(
+                  vault.provider === "CLOUDBLINK"
+                    ? "delete.cloud"
+                    : "delete.description",
+                )
+              : undefined
+          }
+        >
+          <Button
+            disabled={disabled || !vault}
+            onClick={() => vaultId && openDeleteVaultDialog({ vaultId })}
+            variant="destructive-secondary"
+            size="sm"
+          >
+            <TrashIcon /> {t("delete.button")}
+          </Button>
+        </SettingsRow>
+      </SettingsPanel>
     </>
+  );
+}
+
+function VaultNameEditor({ name }: { name: string }) {
+  const { t } = useAppTranslation("settings.vault.general");
+  const { form, save, saving, saved, saveFailed } = useUpdateVaultForm(name);
+  const disabled = useContext(FormDisabledContext);
+  const message = t(
+    saving
+      ? "saving"
+      : saveFailed
+        ? "saveFailed"
+        : saved
+          ? "saved"
+          : "description",
+  );
+
+  return (
+    <form
+      className="contents"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!disabled) void save();
+      }}
+      onBlur={(event) => {
+        if (disabled || !(event.target instanceof HTMLInputElement)) return;
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        void save();
+      }}
+    >
+      <SettingsRow
+        title={t("name.label")}
+        description={message}
+        className="compact:py-3"
+      >
+        <span className="sr-only" role="status">
+          {message}
+        </span>
+        <div className="flex items-center gap-2">
+          <form.AppField name="name">
+            {(field) => (
+              <field.Text
+                label={{
+                  title: t("name.label"),
+                  labelClassName: "sr-only",
+                  required: true,
+                }}
+                maxLength={30}
+                placeholder={t("name.placeholder")}
+                className="ph-no-capture w-72"
+              />
+            )}
+          </form.AppField>
+          {saveFailed && (
+            <Button
+              type="submit"
+              variant="secondary"
+              size="sm"
+              disabled={disabled || saving}
+            >
+              <RotateCwIcon />
+              {t("retry")}
+            </Button>
+          )}
+        </div>
+      </SettingsRow>
+    </form>
   );
 }

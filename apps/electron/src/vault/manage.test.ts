@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   getHostName: vi.fn((id: string) => `host-${id}`),
   getUserName: vi.fn((id: string) => `user-${id}`),
   killValidationVault: vi.fn(() => undefined),
+  cancelPendingVaultStarts: vi.fn(),
   logError: vi.fn((_message: unknown, _error?: unknown) => undefined),
   logWarn: vi.fn((_message: unknown) => undefined),
   mapConfigFields: vi.fn(
@@ -25,14 +26,8 @@ const mocks = vi.hoisted(() => ({
     }),
   ),
   mapProviderType: vi.fn((provider: string) => `mapped-${provider}`),
-  startVaultServer: vi.fn(async (id: string) => ({
-    address: `https://127.0.0.1/${id}`,
-    password: `password-${id}`,
-    controlPassword: `control-${id}`,
-    process: {
-      kill: vi.fn(),
-    },
-  })),
+  monitorVaultStatus: vi.fn((_vault: unknown) => vi.fn()),
+  startVaultServer: vi.fn(async (id: string) => fakeServer(id)),
 }));
 
 vi.mock("@electron/cache", () => ({
@@ -72,28 +67,63 @@ vi.mock("@electron/vault/mapping", () => ({
 }));
 
 vi.mock("@electron/vault/server", () => ({
+  cancelPendingVaultStarts: () => mocks.cancelPendingVaultStarts(),
   startVaultServer: (id: string) => mocks.startVaultServer(id),
+  monitorVaultStatus: (vault: unknown) => mocks.monitorVaultStatus(vault),
 }));
 
 vi.mock("@electron/vault/validate", () => ({
-  validationVault: {
-    server: {
-      process: {
-        kill: () => mocks.killValidationVault(),
-      },
-    },
-  },
+  stopValidationVault: () => mocks.killValidationVault(),
 }));
 
+import { EventEmitter } from "node:events";
+import { DEFAULT_VAULT_OPTIONS } from "@blinkdisk/constants/vault";
 import {
   connectVault,
   createVault,
+  getVault,
   getVaultStatus,
   initVaults,
   retryVault,
   stopAllVaults,
   vaults,
 } from "@electron/vault/manage";
+
+function fakeProcess(kill = vi.fn()) {
+  const worker = Object.assign(new EventEmitter(), {
+    kill,
+    exitCode: null as number | null,
+  });
+  kill.mockImplementation(() => {
+    worker.exitCode = 0;
+    worker.emit("exit", 0);
+    return true;
+  });
+  return worker;
+}
+
+function fakeServer(id: string) {
+  return {
+    address: `https://127.0.0.1/${id}`,
+    password: `password-${id}`,
+    controlPassword: `control-${id}`,
+    process: fakeProcess(),
+  };
+}
+
+const connection = {
+  id: "vlt_1",
+  name: "Backups",
+  provider: "CLOUDBLINK",
+  config: {},
+  password: "secret",
+} as const;
+
+const creation = {
+  vault: { ...connection, options: DEFAULT_VAULT_OPTIONS },
+  userPolicy: {},
+  globalPolicy: {},
+};
 
 function vaultCollection(ids: string[]) {
   return {
@@ -211,7 +241,7 @@ describe("vault management", () => {
       id: "vlt_1",
       status: "RUNNING",
       server: {
-        process: { kill },
+        process: fakeProcess(kill),
       },
     } as never;
 
@@ -248,12 +278,273 @@ describe("vault management", () => {
     );
   });
 
+  it("registers a connected vault once even when sync asks for the same vault", async () => {
+    mocks.collections.local = vaultCollection([connection.id]);
+    const connect = connectVault(connection);
+    const sync = initVaults();
+    await Promise.all([connect, sync]);
+    expect(mocks.startVaultServer).toHaveBeenCalledOnce();
+    expect(mocks.fetchVault).toHaveBeenCalledOnce();
+    expect(getVault(connection.id)).toBe(mocks.fetchVault.mock.calls[0]?.[0]);
+    expect(mocks.monitorVaultStatus).toHaveBeenCalledExactlyOnceWith(
+      getVault(connection.id),
+    );
+  });
+
+  it("does not prune a new connection using a snapshot from before a slow launch", async () => {
+    const active = ["slow"];
+    mocks.collections.local = vaultCollection(active);
+    let finish!: (server: ReturnType<typeof fakeServer>) => void;
+    mocks.startVaultServer.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const initial = initVaults();
+    await Promise.resolve();
+    await connectVault(connection);
+    const connected = getVault(connection.id);
+    active.push(connection.id);
+    const sync = initVaults();
+    finish(fakeServer("slow"));
+    await Promise.all([initial, sync]);
+    expect(connected.server.process.kill).not.toHaveBeenCalled();
+    expect(getVault(connection.id)).toBe(connected);
+    expect(mocks.startVaultServer).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([
+    "create",
+    "connect",
+  ])("disposes only the new server for a %s error response", async (action) => {
+    const response = { error: "bad password", code: "INVALID_PASSWORD" };
+    mocks.fetchVault.mockResolvedValueOnce(response);
+    const request =
+      action === "create" ? createVault(creation) : connectVault(connection);
+    await expect(request).resolves.toEqual(response);
+    const first = await mocks.startVaultServer.mock.results[0]?.value;
+    expect(first.process.kill).toHaveBeenCalledOnce();
+    expect(mocks.monitorVaultStatus).not.toHaveBeenCalled();
+    expect(vaults[connection.id]).toBeUndefined();
+    await connectVault(connection);
+    expect(mocks.startVaultServer).toHaveBeenCalledTimes(2);
+    expect(mocks.monitorVaultStatus).toHaveBeenCalledOnce();
+  });
+
+  it("waits for the failed worker to exit before a queued connect retries", async () => {
+    const failed = fakeServer(connection.id);
+    failed.process.kill.mockReturnValueOnce(true);
+    mocks.startVaultServer.mockResolvedValueOnce(failed);
+    mocks.fetchVault.mockRejectedValueOnce({ code: "STORAGE_UNREACHABLE" });
+    const first = connectVault(connection);
+    const retry = connectVault(connection);
+    await expect(first).resolves.toMatchObject({ code: "STORAGE_UNREACHABLE" });
+    expect(failed.process.kill).toHaveBeenCalledOnce();
+    expect(mocks.startVaultServer).toHaveBeenCalledOnce();
+    failed.process.emit("exit", 0);
+    await expect(retry).resolves.toEqual({ success: true });
+    expect(mocks.startVaultServer).toHaveBeenCalledTimes(2);
+    expect(getVault(connection.id).server.process.kill).not.toHaveBeenCalled();
+  });
+
+  it("keeps an existing worker after an unsuccessful setup request", async () => {
+    mocks.collections.local = vaultCollection([connection.id]);
+    await initVaults();
+    const vault = getVault(connection.id);
+    vault.status = "SETUP";
+    mocks.fetchVault.mockRejectedValueOnce(new Error("network error"));
+    await expect(createVault(creation)).rejects.toThrow("network error");
+    expect(getVault(connection.id)).toBe(vault);
+    expect(vault.server.process.kill).not.toHaveBeenCalled();
+    await connectVault(connection);
+    expect(mocks.startVaultServer).toHaveBeenCalledOnce();
+  });
+
+  it("stops polling an exited worker and exposes a retryable failure", async () => {
+    mocks.collections.local = vaultCollection([connection.id]);
+    await initVaults();
+    const vault = getVault(connection.id);
+    vault.status = "RUNNING";
+    vault.server.process.emit("exit", 1);
+    expect(vault.stopMonitoring).toHaveBeenCalledOnce();
+    expect(getVaultStatus(connection.id)?.status).toBe("FAILED");
+    expect(() => getVault(connection.id)).toThrow("VAULT_SERVER_UNAVAILABLE");
+    await retryVault(connection.id);
+    expect(getVault(connection.id)).not.toBe(vault);
+    expect(mocks.startVaultServer).toHaveBeenCalledTimes(2);
+  });
+
+  it("restarts an unresponsive worker only after an explicit retry and its exit", async () => {
+    mocks.collections.local = vaultCollection([connection.id]);
+    await initVaults();
+    const vault = getVault(connection.id);
+    vault.status = "FAILED";
+    await initVaults();
+    expect(vault.server.process.kill).not.toHaveBeenCalled();
+    vi.mocked(vault.server.process.kill).mockReturnValueOnce(true);
+    const retry = retryVault(connection.id);
+    await Promise.resolve();
+    expect(vault.server.process.kill).toHaveBeenCalledOnce();
+    expect(vault.stopMonitoring).toHaveBeenCalledOnce();
+    expect(mocks.startVaultServer).toHaveBeenCalledOnce();
+    expect(getVaultStatus(connection.id)?.status).toBe("STARTING");
+    vault.server.process.emit("exit", 0);
+    await retry;
+    expect(vault.server.process.listenerCount("close")).toBe(0);
+    expect(vault.server.process.listenerCount("exit")).toBe(0);
+    expect(getVaultStatus(connection.id)?.status).toBe("STARTING");
+    expect(getVault(connection.id)).not.toBe(vault);
+  });
+
+  it("times out without replacing a live worker, then recovers after its late exit", async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.collections.local = vaultCollection([connection.id]);
+      await initVaults();
+      const vault = getVault(connection.id);
+      vault.status = "FAILED";
+      vi.mocked(vault.server.process.kill).mockReturnValueOnce(true);
+      const retry = retryVault(connection.id);
+      await vi.advanceTimersByTimeAsync(5000);
+      await retry;
+      expect(getVaultStatus(connection.id)?.status).toBe("FAILED");
+      await expect(connectVault(connection)).resolves.toMatchObject({
+        code: "VAULT_SERVER_UNAVAILABLE",
+      });
+      mocks.collections.local = vaultCollection([connection.id, "healthy"]);
+      await initVaults();
+      expect(getVaultStatus("healthy")?.status).toBe("STARTING");
+      expect(getVaultStatus(connection.id)?.status).toBe("FAILED");
+      expect(mocks.startVaultServer.mock.calls).toEqual([
+        [connection.id],
+        ["healthy"],
+      ]);
+      expect(vault.server.process.kill).toHaveBeenCalledOnce();
+      expect(vi.getTimerCount()).toBe(0);
+      vault.server.process.emit("exit", 0);
+      await initVaults();
+      expect(getVault(connection.id)).not.toBe(vault);
+      expect(mocks.startVaultServer).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("never relaunches a waiting replacement during app shutdown", async () => {
+    mocks.collections.local = vaultCollection([connection.id]);
+    await initVaults();
+    const vault = getVault(connection.id);
+    vault.status = "FAILED";
+    vi.mocked(vault.server.process.kill).mockReturnValueOnce(true);
+    const retry = retryVault(connection.id);
+    await Promise.resolve();
+    stopAllVaults();
+    vault.server.process.emit("exit", 0);
+    await retry;
+    expect(mocks.startVaultServer).toHaveBeenCalledOnce();
+    expect(getVaultStatus(connection.id)).toBeNull();
+    expect(vault.server.process.kill).toHaveBeenCalledOnce();
+  });
+
+  it("does not register an engine that already exited during setup", async () => {
+    const server = fakeServer(connection.id);
+    mocks.startVaultServer.mockResolvedValueOnce(server);
+    mocks.fetchVault.mockImplementationOnce(async () => {
+      server.process.exitCode = 1;
+      return { success: true };
+    });
+    await expect(connectVault(connection)).resolves.toMatchObject({
+      code: "VAULT_SERVER_UNAVAILABLE",
+    });
+    expect(vaults[connection.id]).toBeUndefined();
+    expect(mocks.monitorVaultStatus).not.toHaveBeenCalled();
+  });
+
+  it("discards in-flight and queued launches during shutdown", async () => {
+    mocks.collections.local = vaultCollection(["first", "second"]);
+    const first = initVaults();
+    const queued = initVaults();
+    await Promise.resolve();
+    expect(mocks.startVaultServer).toHaveBeenCalledOnce();
+    stopAllVaults();
+    await Promise.all([first, queued]);
+    const server = await mocks.startVaultServer.mock.results[0]?.value;
+    expect(server.process.kill).toHaveBeenCalledOnce();
+    expect(mocks.startVaultServer).toHaveBeenCalledOnce();
+    expect(mocks.monitorVaultStatus).not.toHaveBeenCalled();
+    expect(getVaultStatus("first")).toBeNull();
+    expect(getVaultStatus("second")).toBeNull();
+    expect(mocks.logError).not.toHaveBeenCalled();
+  });
+
+  it("stops a provisional engine while its configuration request is still in flight", async () => {
+    let finish!: (value: unknown) => void;
+    mocks.fetchVault.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const request = connectVault(connection);
+    await Promise.resolve();
+    expect(mocks.fetchVault).toHaveBeenCalledOnce();
+    const server = await mocks.startVaultServer.mock.results[0]?.value;
+    stopAllVaults();
+    expect(server.process.kill).toHaveBeenCalledOnce();
+    finish({ success: true });
+    await expect(request).resolves.toMatchObject({
+      code: "VAULT_SERVER_UNAVAILABLE",
+    });
+    expect(server.process.kill).toHaveBeenCalledOnce();
+    expect(getVaultStatus(connection.id)).toBeNull();
+  });
+
+  it("allows unrelated sync to recover a vault when storage returns", async () => {
+    mocks.collections.local = vaultCollection([connection.id]);
+    mocks.startVaultServer.mockRejectedValueOnce(new Error("disk unavailable"));
+    await initVaults();
+    expect(getVaultStatus(connection.id)?.status).toBe("FAILED");
+    await initVaults();
+    expect(mocks.startVaultServer).toHaveBeenCalledTimes(2);
+    expect(getVaultStatus(connection.id)?.status).toBe("STARTING");
+  });
+
+  it("does not revive a removed vault as failed when it exits", async () => {
+    mocks.collections.local = vaultCollection([connection.id]);
+    await initVaults();
+    const vault = getVault(connection.id);
+    mocks.collections.local = vaultCollection([]);
+    await initVaults();
+    vault.server.process.emit("exit", 0);
+    expect(vault.stopMonitoring).toHaveBeenCalledOnce();
+    expect(getVaultStatus(connection.id)).toBeNull();
+  });
+
+  it("continues shutdown when a child refuses to stop", async () => {
+    mocks.collections.local = vaultCollection(["a", "b"]);
+    await initVaults();
+    const first = getVault("a");
+    const second = getVault("b");
+    const error = new Error("Cannot signal worker");
+    vi.mocked(first.server.process.kill).mockImplementationOnce(() => {
+      throw error;
+    });
+    stopAllVaults();
+    expect(mocks.logError).toHaveBeenCalledWith(
+      "Failed to stop vault a",
+      error,
+    );
+    expect(first.stopMonitoring).toHaveBeenCalledOnce();
+    expect(second.server.process.kill).toHaveBeenCalledOnce();
+    expect(mocks.killValidationVault).toHaveBeenCalledOnce();
+    first.server.process.emit("exit", 0);
+  });
+
   it("starts active local/account vaults and shuts down stale vaults", async () => {
     const staleKill = vi.fn();
     vaults.stale = {
       id: "stale",
       status: "RUNNING",
-      server: { process: { kill: staleKill } },
+      server: { process: fakeProcess(staleKill) },
     } as never;
     mocks.getAccountCache.mockReturnValue([{ id: "acct_1" }]);
     mocks.collections.local = vaultCollection(["local_active"]);
@@ -276,7 +567,7 @@ describe("vault management", () => {
       id: "vlt_1",
       status: "RUNNING",
       initTask: { id: "task_1" },
-      server: { process: { kill: vi.fn() } },
+      server: { process: fakeProcess() },
     } as never;
 
     expect(getVaultStatus("vlt_1")).toEqual({
@@ -296,7 +587,7 @@ describe("vault management", () => {
     vaults.stale = {
       id: "stale",
       status: "RUNNING",
-      server: { process: { kill: staleKill } },
+      server: { process: fakeProcess(staleKill) },
     } as never;
     mocks.collections.local = vaultCollection(["failed", "healthy"]);
     mocks.startVaultServer.mockRejectedValueOnce(error);
@@ -420,12 +711,7 @@ describe("vault management", () => {
   it("starts each vault once when sync requests initialization during startup", async () => {
     const ids = ["first"];
     mocks.collections.local = vaultCollection(ids);
-    const server = {
-      address: "https://127.0.0.1/first",
-      password: "password-first",
-      controlPassword: "control-first",
-      process: { kill: vi.fn() },
-    };
+    const server = fakeServer("first");
     let resolveStartup!: (value: typeof server) => void;
     const startup = new Promise<typeof server>((resolve) => {
       resolveStartup = resolve;
@@ -451,18 +737,19 @@ describe("vault management", () => {
     vaults.a = {
       id: "a",
       status: "RUNNING",
-      server: { process: { kill: killA } },
+      server: { process: fakeProcess(killA) },
     } as never;
     vaults.b = {
       id: "b",
       status: "RUNNING",
-      server: { process: { kill: killB } },
+      server: { process: fakeProcess(killB) },
     } as never;
 
     stopAllVaults();
 
     expect(killA).toHaveBeenCalled();
     expect(killB).toHaveBeenCalled();
+    expect(mocks.cancelPendingVaultStarts).toHaveBeenCalledOnce();
     expect(mocks.killValidationVault).toHaveBeenCalled();
     expect(vaults).toEqual({});
   });

@@ -69,9 +69,6 @@ catalogs:
     '@hono/trpc-server':
       specifier: ^0.4.2
       version: 0.4.2
-    '@lottiefiles/dotlottie-react':
-      specifier: ^0.19.5
-      version: 0.19.5
     '@lucide/astro':
       specifier: ^1.21.0
       version: 1.21.0
@@ -638,9 +635,6 @@ importers:
       '@blinkdisk/utils':
         specifier: workspace:*
         version: link:../../libs/utils
-      '@lottiefiles/dotlottie-react':
-        specifier: 'catalog:'
-        version: 0.19.5(react@19.2.7)
       '@maverick-js/signals':
         specifier: 'catalog:'
         version: 6.0.0
@@ -1426,9 +1420,6 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.6.0(@types/react@19.2.17)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      '@types/twemoji-parser':
-        specifier: 'catalog:'
-        version: 13.1.4
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -1456,9 +1447,6 @@ importers:
       sonner:
         specifier: 'catalog:'
         version: 2.0.7(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      twemoji-parser:
-        specifier: 'catalog:'
-        version: 14.0.0
     devDependencies:
       '@blinkdisk/constants':
         specifier: workspace:*
@@ -2815,16 +2803,6 @@ packages:
 
   '@kurkle/color@0.3.4':
     resolution: {integrity: sha512-M5UknZPHRu3DEDWoipU6sE8PdkZ6Z/S+v4dD+Ke8IaNlpdSQah50lz1KtcFBa2vsdOnwbbnxJwVM4wty6udA5w==}
-
-  '@lottiefiles/dotlottie-react@0.19.5':
-    resolution: {integrity: sha512-lkGPsdabX/GBWsOHabKdfa44DORg35W/r5bW4mnV2igomdP7a6OAJJe1A+/rWKYSuN/Cd7eJ8dpXLM+7h7182A==}
-    engines: {node: '>=18.17.0', npm: '>=9.5.0'}
-    peerDependencies:
-      react: ^17 || ^18 || ^19
-
-  '@lottiefiles/dotlottie-web@0.75.0':
-    resolution: {integrity: sha512-2IZAIK7TblPPxSsjmPsDrSDew2XYj422rWKmwjIUPH+zroUPK6/gImjkKoJhKOXzByLEo5bTPx9qW4DCZfM5/g==}
-    engines: {node: '>=18.17.0', npm: '>=9.5.0'}
 
   '@lucide/astro@1.21.0':
     resolution: {integrity: sha512-RSz8xUah+eApcVKuQJXuLzcaYwK++tTLHa34peSln3h8n/RblaohSmsHdOj1JUQT/KutfbXw19u2x5g0zMTT0w==}
@@ -10287,13 +10265,6 @@ snapshots:
 
   '@kurkle/color@0.3.4':
     optional: true
-
-  '@lottiefiles/dotlottie-react@0.19.5(react@19.2.7)':
-    dependencies:
-      '@lottiefiles/dotlottie-web': 0.75.0
-      react: 19.2.7
-
-  '@lottiefiles/dotlottie-web@0.75.0': {}
 
   '@lucide/astro@1.21.0(astro@7.3.3(@astrojs/markdown-remark@7.3.0)(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.3)(@types/node@24.13.2)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.0))':
     dependencies:

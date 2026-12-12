@@ -16,6 +16,7 @@ export type DynamicFieldProps = {
   errors?: {
     format?: string;
     origin?: string;
+    minimum?: number | bigint;
     type?: string;
     validation?: string;
     code?: string;
@@ -48,9 +49,13 @@ export function DynamicField({
     return errors?.flat().map(({ translated, ...error }) =>
       !translated && error.code
         ? t(
-            error.code === "custom"
-              ? `custom_${error.message}`
-              : `validation:${error.format || error.origin ? `${error.format || error.origin}_` : ""}${error.code}`,
+            error.code === "too_small" &&
+              error.origin === "string" &&
+              error.minimum === 1
+              ? "required"
+              : error.code === "custom"
+                ? `custom_${error.message}`
+                : `validation:${error.format || error.origin ? `${error.format || error.origin}_` : ""}${error.code}`,
             {
               ...error,
               field:
@@ -105,9 +110,13 @@ function Label({
   labelClassName,
 }: Pick<DynamicFieldProps, "name" | "title" | "required" | "labelClassName">) {
   return (
-    <FieldLabel htmlFor={name} className={labelClassName}>
+    <FieldLabel htmlFor={name} className={cn("gap-1", labelClassName)}>
       {title}
-      {required ? <span className="text-primary ml-1">*</span> : null}
+      {required ? (
+        <span className="text-accent-foreground" aria-hidden="true">
+          *
+        </span>
+      ) : null}
     </FieldLabel>
   );
 }

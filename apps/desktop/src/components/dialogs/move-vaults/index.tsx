@@ -10,7 +10,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
+import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { AccountPreview } from "@desktop/components/accounts/preview";
+import { Artwork } from "@desktop/components/artwork";
 import { VaultPreview } from "@desktop/components/vaults/preview";
 import { useMoveVaults } from "@desktop/hooks/mutations/use-move-vaults";
 import { useAccountList } from "@desktop/hooks/queries/use-account-list";
@@ -19,172 +21,197 @@ import { useSelectAccountDialog } from "@desktop/hooks/state/use-select-account-
 import { useReactivity } from "@desktop/hooks/use-reactivity";
 import { getVaultCollection } from "@desktop/lib/db";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowUpDownIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowRightIcon, UserRoundIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export function MoveVaultsDialog() {
   const navigate = useNavigate({ from: "/$accountId" });
-
   const { t } = useAppTranslation("vault.moveDialog");
   const { isOpen, setIsOpen, options } = useMoveVaultsDialog();
   const { openSelectAccountDialog } = useSelectAccountDialog();
   const { accounts } = useAccountList();
+  const titleRef = useRef<HTMLHeadingElement>(null);
 
-  const [selectedVaultIds, setSelectedVaultIds] = useState<Set<string>>(
-    new Set(),
-  );
-  const [toAccountId, setToAccountId] = useState<string | null>(null);
+  const [selection, setSelection] = useState<Set<string> | null>(null);
+  const [accountId, setAccountId] = useState<string | null>(null);
 
   const { mutate, isPending } = useMoveVaults({
-    onSuccess: async (values) => {
-      const vaultId = values.vaultIds.at(-1);
-      if (!vaultId) return;
-
-      await navigate({
-        to: "/$accountId/$vaultId",
-        params: {
-          accountId: values.toAccountId,
-          vaultId,
-        },
-      });
-
+    onSuccess: ({ vaultIds, toAccountId }) => {
       setIsOpen(false);
+      const vaultId = vaultIds.at(-1);
+      if (vaultId) {
+        void navigate({
+          to: "/$accountId/$vaultId",
+          params: { accountId: toAccountId, vaultId },
+        }).catch(showErrorToast);
+      }
     },
   });
 
-  const localVaults = useReactivity(
-    () =>
-      getVaultCollection(LOCAL_ACCOUNT_ID).find({ status: "ACTIVE" }).fetch(),
-    [],
+  const localVaults =
+    useReactivity(
+      () =>
+        getVaultCollection(LOCAL_ACCOUNT_ID).find({ status: "ACTIVE" }).fetch(),
+      [],
+    ) ?? [];
+
+  const activeIds = useMemo(
+    () => new Set(localVaults.map((vault) => vault.id)),
+    [localVaults],
   );
+  const checkedIds =
+    selection ?? (options?.allVaults ? activeIds : new Set(options?.vaultIds));
 
-  const toAccount = useMemo(
-    () => accounts.find((a) => a.id === toAccountId),
-    [accounts, toAccountId],
-  );
-
-  const reset = useCallback(() => {
-    setSelectedVaultIds(new Set());
-    setToAccountId(null);
-  }, []);
-
+  // Snapshot "all" on open so a refresh cannot select newly added vaults.
   useEffect(() => {
-    if (isOpen && options) {
-      if (options.allVaults)
-        setSelectedVaultIds(new Set(localVaults.map((vault) => vault.id)));
-      else setSelectedVaultIds(new Set(options.vaultIds || []));
+    if (isOpen && options?.allVaults && !selection && activeIds.size)
+      setSelection(activeIds);
+  }, [isOpen, options, selection, activeIds]);
 
-      setToAccountId(options.toAccountId || null);
-    }
-  }, [options, isOpen, localVaults]);
+  const toAccount = accounts.find(
+    (account) => account.id === (accountId ?? options?.toAccountId),
+  );
+  const selectedIds = Array.from(checkedIds).filter((id) => activeIds.has(id));
 
-  const toggleVault = useCallback((vaultId: string, checked: boolean) => {
-    setSelectedVaultIds((prev) => {
-      const next = new Set(prev);
-      if (checked) {
-        next.add(vaultId);
-      } else {
-        next.delete(vaultId);
-      }
+  function toggleVault(vaultId: string, checked: boolean) {
+    setSelection((selected) => {
+      const next = new Set(selected ?? checkedIds);
+      if (checked) next.add(vaultId);
+      else next.delete(vaultId);
       return next;
     });
-  }, []);
-
-  const handleSelectAccount = useCallback(() => {
-    openSelectAccountDialog({
-      onSelect: (accountId) => setToAccountId(accountId),
-    });
-  }, [openSelectAccountDialog]);
-
-  const canSubmit = selectedVaultIds.size > 0 && !!toAccountId;
+  }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen} onClosed={reset}>
-      <DialogContent className="w-100">
-        <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription className="sr-only">
-            {t("description")}
-          </DialogDescription>
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!isPending) setIsOpen(open);
+      }}
+      onClosed={() => {
+        setSelection(null);
+        setAccountId(null);
+      }}
+    >
+      <DialogContent
+        initialFocus={titleRef}
+        showCloseButton={!isPending}
+        className="ph-no-capture flex w-136 flex-col gap-5 p-7 compact:gap-3.5 compact:py-5"
+      >
+        <DialogHeader className="shrink-0 flex-row items-center gap-3 pr-7">
+          <Artwork name="suitcase" className="-ml-1 size-16 compact:size-14" />
+          <div className="grid gap-1">
+            <DialogTitle
+              ref={titleRef}
+              tabIndex={-1}
+              className="text-[22px] outline-none"
+            >
+              {t("title")}
+            </DialogTitle>
+            <DialogDescription className="text-pretty leading-5">
+              {t("description")}
+            </DialogDescription>
+          </div>
         </DialogHeader>
-        <div className="mt-6 flex flex-col gap-6">
-          <div>
-            <p className="text-muted-foreground mb-2 text-xs font-medium">
-              {t("from")}
-            </p>
-            <div className="flex items-center gap-2">
-              <div className="flex-1">
-                <AccountPreview local />
+
+        <div className="bg-muted grid shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-5 gap-y-3 rounded-xl p-4 compact:gap-y-2 compact:py-3">
+          <span className="text-muted-foreground text-[13px] font-medium">
+            {t("from")}
+          </span>
+          <AccountPreview local />
+          <span className="text-muted-foreground text-[13px] font-medium">
+            {t("to")}
+          </span>
+          <div className="flex min-w-0 items-center gap-2">
+            {toAccount && (
+              <div className="min-w-0 flex-1">
+                <AccountPreview account={toAccount} />
               </div>
-              <Button variant="secondary" size="sm" disabled>
-                {t("changeAccount")}
-              </Button>
-            </div>
-          </div>
-          <div>
-            <p className="text-muted-foreground mb-2 text-xs font-medium">
-              {t("vaults")}
-            </p>
-            <div className="flex flex-col gap-3">
-              {localVaults?.map((vault) => (
-                <label
-                  key={vault.id}
-                  htmlFor={`vault-${vault.id}`}
-                  className="flex items-center gap-3"
-                >
-                  <Checkbox
-                    id={`vault-${vault.id}`}
-                    checked={selectedVaultIds.has(vault.id)}
-                    onCheckedChange={(checked) =>
-                      toggleVault(vault.id, !!checked)
-                    }
-                    className="size-4.5"
-                  />
-                  <VaultPreview vault={vault} />
-                </label>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="text-muted-foreground mb-2 text-xs font-medium">
-              {t("to")}
-            </p>
-            {toAccount ? (
-              <div className="flex items-center gap-2">
-                <div className="flex-1">
-                  <AccountPreview account={toAccount} />
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleSelectAccount}
-                >
-                  {t("changeAccount")}
-                </Button>
-              </div>
-            ) : (
-              <Button
-                variant="secondary"
-                className="w-full"
-                onClick={handleSelectAccount}
-              >
-                {t("selectAccount")}
-              </Button>
             )}
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={isPending}
+              onClick={() =>
+                openSelectAccountDialog({ onSelect: setAccountId })
+              }
+            >
+              {!toAccount && <UserRoundIcon />}
+              {t(toAccount ? "changeAccount" : "selectAccount")}
+            </Button>
           </div>
         </div>
-        <DialogFooter className="mt-6">
+
+        <fieldset
+          className="flex min-h-0 min-w-0 flex-col"
+          disabled={isPending}
+        >
+          <legend className="mb-2 w-full text-sm font-medium">
+            <span className="flex items-center justify-between gap-3">
+              {t("vaults")}
+              {!!localVaults.length && (
+                <span
+                  aria-live="polite"
+                  className="text-muted-foreground text-[13px] tabular-nums"
+                >
+                  {t("selected", {
+                    count: selectedIds.length,
+                    total: localVaults.length,
+                  })}
+                </span>
+              )}
+            </span>
+          </legend>
+          <div className="min-h-14 max-h-64 divide-y overflow-y-auto rounded-xl border compact:max-h-[clamp(7.5rem,calc(100dvh-23rem),14rem)]">
+            {localVaults.map((vault) => (
+              <label
+                key={vault.id}
+                htmlFor={`vault-${vault.id}`}
+                className="hover:bg-muted has-data-checked:bg-accent/50 flex items-center gap-3 px-3 py-2.5 transition-colors"
+              >
+                <div
+                  className="min-w-0 flex-1 [&_.grid]:min-w-0"
+                  title={vault.name}
+                >
+                  <VaultPreview vault={vault} />
+                </div>
+                <Checkbox
+                  id={`vault-${vault.id}`}
+                  checked={checkedIds.has(vault.id)}
+                  onCheckedChange={(checked) =>
+                    toggleVault(vault.id, !!checked)
+                  }
+                  disabled={isPending}
+                  className="size-4.5"
+                />
+              </label>
+            ))}
+            {!localVaults.length && (
+              <p className="text-muted-foreground p-4 text-center text-[13px]">
+                {t("empty")}
+              </p>
+            )}
+          </div>
+        </fieldset>
+
+        <DialogFooter className="shrink-0">
           <Button
-            className="w-full"
-            disabled={!canSubmit}
-            onClick={() =>
-              toAccountId &&
-              mutate({ vaultIds: Array.from(selectedVaultIds), toAccountId })
-            }
+            variant="secondary"
+            disabled={isPending}
+            onClick={() => setIsOpen(false)}
+          >
+            {t("cancel")}
+          </Button>
+          <Button
+            disabled={!selectedIds.length || !toAccount}
+            onClick={() => {
+              if (toAccount && selectedIds.length)
+                mutate({ vaultIds: selectedIds, toAccountId: toAccount.id });
+            }}
             loading={isPending}
           >
-            <ArrowUpDownIcon />
-            {t("submit")}
+            {t("submit", { count: selectedIds.length })}
+            <ArrowRightIcon />
           </Button>
         </DialogFooter>
       </DialogContent>

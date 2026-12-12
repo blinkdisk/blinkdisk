@@ -1,9 +1,12 @@
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
 import {
   buildSuggestedFolders,
+  folderPathKey,
   getBackupView,
   getPathName,
+  getPendingPaths,
   getPreviousView,
+  getRetryFolders,
   isOnboardingActive,
   resolveFolders,
   shouldShowOnboarding,
@@ -136,6 +139,48 @@ describe("getPreviousView", () => {
 });
 
 describe("folders", () => {
+  it("recognizes alternate Windows drive spellings and respects case on Unix", () => {
+    expect(folderPathKey("C:\\Users\\Sam\\Photos\\")).toBe(
+      folderPathKey("c:/users/sam/photos"),
+    );
+    expect(folderPathKey("/home/Sam")).not.toBe(folderPathKey("/home/sam"));
+  });
+
+  it("reconciles an interrupted selection only with its own active vault", () => {
+    const record = {
+      startedAt: "2026-01-01",
+      vaultId: "mine",
+      failedPaths: ["/registered", "/pending", "/pending/"],
+    };
+    expect(getPendingPaths(record, "mine", ["/registered"])).toEqual([
+      "/pending",
+    ]);
+    expect(getPendingPaths(record, "other", [])).toEqual([]);
+    expect(getPendingPaths(record, undefined, [])).toEqual([]);
+    expect(
+      getPendingPaths({ ...record, completedAt: "2026-01-02" }, "mine", []),
+    ).toEqual([]);
+  });
+
+  it("retries only unfinished or explicitly saved paths after reopening", () => {
+    const backup = summarizeBackup([
+      source("/done", snapshot(10, 1)),
+      source("/not-started"),
+      source("/running", uploading(0.5, 1, 1)),
+      source("/queued", { status: "PENDING" }),
+    ]);
+    const folders = getRetryFolders({
+      items: backup.items,
+      selected: [{ name: "Photos", path: "/default", selected: true }],
+      failedPaths: ["/chosen"],
+      startFailed: false,
+      restored: true,
+    });
+    expect(folders.map(({ path }) => path)).toEqual([
+      "/chosen",
+      "/not-started",
+    ]);
+  });
   it("names folders after their last path segment on any platform", () => {
     expect(getPathName("/home/sam/Documents")).toBe("Documents");
     expect(getPathName("C:\\Users\\Sam\\Pictures\\")).toBe("Pictures");
@@ -182,11 +227,40 @@ describe("folders", () => {
       count: 2,
       bytes: 100,
       isCalculating: true,
+      hasUnavailable: false,
     });
     expect(
       summarizeSelection(folders, { "/a": 100, "/b": 50 }).isCalculating,
     ).toBe(false);
     expect(summarizeSelection(null, {}).count).toBe(0);
+  });
+
+  it("distinguishes an inaccessible folder from an empty or pending folder", () => {
+    const folders = [
+      { path: "/empty", name: "empty", selected: true },
+      { path: "/unknown", name: "unknown", selected: true },
+      { path: "/unselected", name: "unselected", selected: false },
+    ];
+    expect(
+      summarizeSelection(folders, { "/empty": 0, "/unknown": null }),
+    ).toEqual({
+      count: 2,
+      bytes: 0,
+      isCalculating: false,
+      hasUnavailable: true,
+    });
+    expect(
+      summarizeSelection(folders, {
+        "/empty": 0,
+        "/unknown": 120,
+        "/unselected": null,
+      }),
+    ).toEqual({
+      count: 2,
+      bytes: 120,
+      isCalculating: false,
+      hasUnavailable: false,
+    });
   });
 });
 
@@ -282,6 +356,146 @@ describe("summarizeBackup", () => {
       ]).phase,
     ).toBe("RUNNING");
   });
+
+  it("shows a known failure when the remaining folders are idle", () => {
+    const summary = summarizeBackup([
+      source("/failed", { status: "FAILED" }),
+      source("/waiting"),
+    ]);
+    expect(summary.phase).toBe("ISSUE");
+  });
+
+  it("does not mistake an older snapshot for a new backup after the latest task was skipped", () => {
+    const summary = summarizeBackup([
+      source("/a", {
+        ...snapshot(100, 1),
+        lastSnapshotTask: {
+          id: "task",
+          status: "SUCCESS",
+          kind: "snapshot",
+          progressInfo: "",
+          counters: null,
+          description: "",
+          startTime: "2026-01-02T00:00:00Z",
+          endTime: "2026-01-02T00:01:00Z",
+        },
+      }),
+    ]);
+    expect(summary).toMatchObject({
+      phase: "ISSUE",
+      protectedFiles: 0,
+      items: [{ state: "SKIPPED" }],
+    });
+  });
+
+  it("does not round an active upload up to completion", () => {
+    const summary = summarizeBackup(
+      [
+        source("/done", snapshot(990, 1)),
+        source("/busy", uploading(1.05, 12, 1)),
+      ],
+      { "/done": 990, "/busy": 10 },
+    );
+    expect(summary.phase).toBe("RUNNING");
+    expect(summary.progress).toBe(0.99);
+    expect(summary.items[1]?.progress).toBe(0.99);
+  });
+
+  it("falls back to equal weights if an estimate failed", () => {
+    const summary = summarizeBackup(
+      [
+        source("/done", snapshot(10, 1)),
+        source("/busy", uploading(0.5, 120, 1)),
+      ],
+      { "/done": 10, "/busy": null },
+    );
+    expect(summary.progress).toBe(0.75);
+  });
+
+  it.each([
+    ["FAILED", "FAILED"],
+    ["CANCELED", "INTERRUPTED"],
+    ["SUCCESS", "SKIPPED"],
+  ] as const)("handles a settled %s task without a snapshot or outcome", (status, state) => {
+    const item = source("/a", {
+      lastSnapshotTask: {
+        id: "task",
+        status,
+        kind: "snapshot",
+        progressInfo: "",
+        counters: null,
+        description: "",
+        startTime: "2026-01-02T00:00:00Z",
+        endTime: "2026-01-02T00:01:00Z",
+      },
+    });
+    const summary = summarizeBackup([item]);
+    expect(summary.phase).toBe("ISSUE");
+    expect(summary.items[0]).toMatchObject({ state, needsAttention: true });
+    expect(summary.progress).toBe(0);
+  });
+
+  it.each([
+    "checkpoint",
+    "canceled",
+    "limit reached",
+  ] as const)("doesn't count an interrupted snapshot marked %s", (incomplete) => {
+    const item = snapshot(200, 1);
+    const summary = summarizeBackup([
+      source("/a", { lastSnapshot: { ...item.lastSnapshot, incomplete } }),
+    ]);
+    expect(summary).toMatchObject({
+      phase: "ISSUE",
+      protectedFiles: 0,
+      protectedBytes: 0,
+      items: [{ state: "INTERRUPTED" }],
+    });
+  });
+
+  it("reports ignored read errors separately from intentional exclusions", () => {
+    const ignored = snapshot(500, 7);
+    ignored.lastSnapshot.stats.ignoredErrorCount = 1;
+    expect(summarizeBackup([source("/a", ignored)])).toMatchObject({
+      phase: "ISSUE",
+      items: [{ state: "SKIPPED" }],
+    });
+    const excluded = snapshot(500, 7);
+    excluded.lastSnapshot.stats.excludedDirCount = 4;
+    expect(summarizeBackup([source("/a", excluded)])).toMatchObject({
+      phase: "DONE",
+      hasExclusions: true,
+      protectedFiles: 7,
+    });
+  });
+
+  it("does not count the previous backup when a folder fails, is queued or has lost access", () => {
+    const summary = summarizeBackup([
+      source("/unreadable", {
+        ...snapshot(100, 4),
+        lastBackupOutcome: {
+          id: "latest",
+          status: "FAILED",
+          startTime: "2026-01-02T00:00:00Z",
+          endTime: "2026-01-02T00:01:00Z",
+          errorMessage: "unable to create local filesystem: permission denied",
+        },
+      }),
+      source("/old", { ...snapshot(90, 2), status: "PENDING" }),
+      source("/failed", { ...snapshot(40, 1), status: "FAILED" }),
+      source("/partial", snapshot(80, 1, 1)),
+    ]);
+    expect(summary.items.map(({ state }) => state)).toEqual([
+      "PERMISSION",
+      "WAITING",
+      "FAILED",
+      "PARTIAL",
+    ]);
+    expect(summary).toMatchObject({
+      phase: "RUNNING",
+      protectedBytes: 0,
+      protectedFiles: 0,
+    });
+  });
 });
 
 describe("getBackupView", () => {
@@ -323,6 +537,31 @@ describe("getBackupView", () => {
     expect(getBackupView({ ...reopened, sources: [source("/a")] })).toBe(
       "PAUSED",
     );
+  });
+
+  it("distinguishes a queued job from a partly completed run after reopening", () => {
+    expect(
+      getBackupView({
+        ...reopened,
+        sources: [source("/a", { status: "PENDING" })],
+      }),
+    ).toBe("STARTING");
+    expect(
+      getBackupView({
+        ...reopened,
+        sources: [source("/done", snapshot(10, 1)), source("/pending")],
+      }),
+    ).toBe("PAUSED");
+  });
+
+  it("does not display cached success if the latest source query failed", () => {
+    expect(
+      getBackupView({
+        ...started,
+        statusUnavailable: true,
+        sources: [source("/a", snapshot(10, 1))],
+      }),
+    ).toBe("ERROR");
   });
 
   it("lets a pending start wait out a vault that still needs setup", () => {

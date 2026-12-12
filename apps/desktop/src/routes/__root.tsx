@@ -15,10 +15,11 @@ import { useShortcutListener } from "@desktop/hooks/use-shortcut-listener";
 import { useTheme } from "@desktop/hooks/use-theme";
 import { useUpdateListener } from "@desktop/hooks/use-update-listener";
 import { i18n } from "@desktop/i18n";
+import { desktopAnalytics } from "@desktop/lib/analytics";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, Outlet } from "@tanstack/react-router";
-import type { CaptureResult } from "posthog-js";
+import { createRootRoute, Outlet, useRouter } from "@tanstack/react-router";
 import { PostHogProvider } from "posthog-js/react";
+import { useMemo } from "react";
 
 import "react-loading-skeleton/dist/skeleton.css";
 
@@ -30,6 +31,11 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   const theme = useTheme();
+  const router = useRouter();
+  const analytics = useMemo(
+    () => desktopAnalytics(() => router.state.matches.at(-1)?.fullPath ?? "/"),
+    [router],
+  );
 
   useThemeListener(theme);
   useShortcutListener();
@@ -40,31 +46,26 @@ function RootComponent() {
   return (
     <I18nextProvider i18n={i18n}>
       <TooltipProvider>
-        <SidebarProvider>
+        <SidebarProvider
+          style={
+            {
+              "--sidebar-width": "clamp(13.75rem, 20vw, 16rem)",
+            } as React.CSSProperties
+          }
+        >
           <PostHogProvider
             apiKey={process.env.POSTHOG_KEY || ""}
-            options={{
-              api_host: "https://eu.i.posthog.com",
-              defaults: "2025-05-24",
-              capture_exceptions: true,
-              before_send: (
-                event: CaptureResult | null,
-              ): CaptureResult | null => {
-                if (event?.properties?.$current_url) {
-                  const parsed = new URL(event.properties.$current_url);
-                  if (parsed.hash)
-                    event.properties.$pathname = parsed.pathname + parsed.hash;
-                }
-
-                return event;
-              },
-            }}
+            options={analytics}
           >
             <QueryClientProvider client={queryClient}>
               <Devtools />
               <SkeletonTheme dark={theme.dark}>
                 <Outlet />
-                <Toaster dark={theme.dark} />
+                <Toaster
+                  className="toaster group ph-no-capture ph-mask"
+                  theme={theme.dark ? "dark" : "light"}
+                  dark={theme.dark}
+                />
                 <AuthDialog />
                 <SelectAccountDialog />
                 <AuthListener />

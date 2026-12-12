@@ -6,25 +6,29 @@ import { useEffect, useRef } from "react";
 export function useSubscriptionWatch() {
   const previous = useRef<{ [accountId: string]: string | null }>({});
 
-  const { accountId } = useAccountId();
-  const { data: subscription, isLoading } = useSubscription();
+  const { accountId, isOnlineAccount } = useAccountId();
+  const { data: subscription } = useSubscription();
   const { onPlanChange } = usePlanChange();
 
   useEffect(() => {
-    if (!accountId || isLoading) return;
+    if (!accountId || !isOnlineAccount || subscription === undefined) return;
+    if (
+      subscription &&
+      subscription.status !== "ACTIVE" &&
+      subscription.status !== "TRIALING"
+    )
+      return;
 
-    const currentPrice = subscription ? subscription.priceId : null;
+    const currentPrice = subscription?.priceId ?? null;
     const previousPrice = previous.current[accountId];
-    if (previousPrice === currentPrice) return;
+    previous.current[accountId] = currentPrice;
 
     if (
-      previousPrice !== undefined &&
-      currentPrice &&
-      currentPrice !== previousPrice
-    ) {
-      onPlanChange(previousPrice ? "CHANGE" : "START");
-    }
-
-    previous.current[accountId] = currentPrice;
-  }, [isLoading, accountId, subscription, onPlanChange]);
+      !currentPrice ||
+      previousPrice === undefined ||
+      currentPrice === previousPrice
+    )
+      return;
+    onPlanChange(previousPrice ? "CHANGE" : "START");
+  }, [accountId, isOnlineAccount, subscription, onPlanChange]);
 }

@@ -9,6 +9,8 @@ export function useVaultStatus(vaultIdOverride?: string) {
   const vaultId = vaultIdOverride ?? routeVaultId;
 
   const query = useQuery({
+    networkMode: "always",
+    refetchOnReconnect: true,
     queryKey: queryKeys.vault.status(vaultId),
     queryFn: async () => {
       if (!vaultId) throw new CustomError("MISSING_REQUIRED_VALUE");

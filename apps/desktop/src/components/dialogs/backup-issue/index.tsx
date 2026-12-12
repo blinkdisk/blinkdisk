@@ -30,7 +30,7 @@ import {
   ScrollTextIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useId, useRef, useState } from "react";
 
 function splitPath(path: string) {
   const index = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
@@ -54,6 +54,7 @@ export function BackupIssueDialog({
   const { t } = useAppTranslation("folder.backupError.dialog");
   const getText = useBackupIssueText();
   const { copy } = useClipboard();
+  const copyHintId = useId();
   const doneRef = useRef<HTMLButtonElement>(null);
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">(
     "idle",
@@ -106,7 +107,7 @@ export function BackupIssueDialog({
       <DialogContent
         initialFocus={doneRef}
         finalFocus={finalFocus}
-        className="flex max-h-[85vh] w-152 flex-col gap-0 overflow-hidden p-0"
+        className="ph-no-capture ph-mask flex max-h-[85vh] w-152 flex-col gap-0 overflow-hidden p-0"
       >
         <DialogHeader className="shrink-0 flex-row gap-4 p-6 pr-14">
           <div
@@ -128,7 +129,7 @@ export function BackupIssueDialog({
               <span className="flex min-w-0 items-center gap-1.5">
                 <SourceIcon className="size-3.5 shrink-0" />
                 <span
-                  className="ph-no-capture truncate select-text"
+                  className="ph-no-capture ph-mask truncate select-text"
                   title={source.source.path}
                 >
                   {source.source.path}
@@ -150,7 +151,7 @@ export function BackupIssueDialog({
               <h3 className="text-muted-foreground text-xs font-medium">
                 {t("error")}
               </h3>
-              <pre className="ph-no-capture bg-muted/60 rounded-lg border p-3.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-text">
+              <pre className="ph-no-capture ph-mask bg-muted/60 rounded-lg border p-3.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-text">
                 {issue.message}
               </pre>
             </section>
@@ -167,7 +168,7 @@ export function BackupIssueDialog({
                 </span>
               </div>
               <div className="bg-card overflow-hidden rounded-xl border">
-                <ul className="ph-no-capture divide-border divide-y select-text">
+                <ul className="ph-no-capture ph-mask divide-border divide-y select-text">
                   {details.entries.map((entry, index) => {
                     const { name, folder } = splitPath(entry.path);
                     return (
@@ -246,7 +247,13 @@ export function BackupIssueDialog({
               </Button>
             )}
             <div className="ml-auto flex gap-2">
-              <Button variant="secondary" size="sm" onClick={copyDetails}>
+              <Button
+                className="ph-no-capture ph-mask"
+                aria-describedby={copyHintId}
+                variant="secondary"
+                size="sm"
+                onClick={copyDetails}
+              >
                 {copyStatus === "copied" ? <CheckIcon /> : <CopyIcon />}
                 {copyStatus === "copied" ? t("copied") : t("copy")}
               </Button>
@@ -259,6 +266,12 @@ export function BackupIssueDialog({
               </Button>
             </div>
           </div>
+          <p
+            id={copyHintId}
+            className="text-muted-foreground mt-2 text-right text-xs"
+          >
+            {t("privacy")}
+          </p>
           <p role="status" className="sr-only">
             {copyStatus === "copied" ? t("copied") : ""}
           </p>

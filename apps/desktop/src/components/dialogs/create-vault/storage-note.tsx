@@ -1,0 +1,99 @@
+import { TRIAL_DAYS, TRIAL_STORAGE } from "@blinkdisk/constants/space";
+import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
+import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
+import { Button } from "@blinkdisk/ui/button";
+import { useCloudBlinkPlan } from "@desktop/hooks/use-cloudblink-plan";
+import { formatSize } from "@desktop/lib/number";
+import { RefreshCwIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
+export function CloudBlinkStorageNote() {
+  const { t } = useAppTranslation("vault.createDialog.variant.cloudblink");
+  const { space, subscription, availability, isOnlineAccount } =
+    useCloudBlinkPlan();
+
+  if (availability === "start") {
+    return t(isOnlineAccount ? "trialStorage" : "newAccountTrial", {
+      trialDays: TRIAL_DAYS,
+      trialStorage: formatSize(TRIAL_STORAGE),
+    });
+  }
+
+  if (!space)
+    return t(subscription && space === null ? "missingStorage" : "managed");
+  if (space.capacity <= space.used) return t("noSpace");
+  return t("available", { size: formatSize(space.capacity - space.used) });
+}
+
+export function CloudBlinkSetup({
+  children,
+  creating,
+  onChangeStorage,
+  onViewPlan,
+}: {
+  children: (trial: boolean) => ReactNode;
+  creating: boolean;
+  onChangeStorage?: () => void;
+  onViewPlan?: () => void;
+}) {
+  const { t } = useAppTranslation("cloudblink.page");
+  const {
+    isOnlineAccount,
+    availability,
+    subscription,
+    space,
+    loading,
+    retry,
+    retrying,
+  } = useCloudBlinkPlan();
+  const trial = availability === "start";
+
+  // With no space the server starts a trial, even for an existing subscriber.
+  if (creating || (isOnlineAccount && (space || trial))) return children(trial);
+
+  const issue = availability === "pastDue" ? "pastDue" : "storagePending";
+  return (
+    <div className="grid gap-4">
+      {loading ? (
+        <p role="status" className="text-muted-foreground text-sm">
+          {t("subscription:upgradeDialog.plan.loading")}
+        </p>
+      ) : (
+        <Alert variant="warn">
+          <AlertTitle>
+            {t(subscription ? `${issue}.title` : "loadError")}
+          </AlertTitle>
+          {subscription && (
+            <AlertDescription>{t(`${issue}.description`)}</AlertDescription>
+          )}
+        </Alert>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {!loading && (
+          <Button type="button" onClick={retry} loading={retrying}>
+            <RefreshCwIcon />
+            {t("retry")}
+          </Button>
+        )}
+        {loading ? null : onViewPlan ? (
+          <Button type="button" variant="secondary" onClick={onViewPlan}>
+            {t("vault:createDialog.variant.cloudblink.viewPlan")}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => window.open("mailto:cloud@blinkdisk.com")}
+          >
+            {t("contactUs")}
+          </Button>
+        )}
+        {onChangeStorage && (
+          <Button type="button" variant="ghost" onClick={onChangeStorage}>
+            {t("vault:createDialog.details.storage.change")}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
