@@ -30,7 +30,7 @@ renderer.heading = ({ text, depth }) => {
     title = text;
     return "";
   }
-  if (depth === 2) headings.push({ depth, slug: id, text });
+  headings.push({ depth, slug: id, text });
   return `<h${depth} id="${id}" class="scroll-mt-32">${text}</h${depth}>`;
 };
 

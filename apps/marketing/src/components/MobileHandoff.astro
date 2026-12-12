@@ -27,6 +27,10 @@ import { trialStorage } from "@marketing/data/cloudblink";
         BlinkDisk is free with your own storage. For cloud backups, try
         {trialStorage} of CloudBlink storage free for {TRIAL_DAYS} days.
       </span>
+      <span class="plan">
+        <strong class="block" data-plan-label></strong>
+        Open CloudBlink in the desktop app to choose this plan.
+      </span>
     </p>
     <MobileDownloadActions />
     <a class="text-link" href="/download">
@@ -140,7 +144,8 @@ import { trialStorage } from "@marketing/data/cloudblink";
     background: url("../assets/landing/plans.webp") right / 200% 100% no-repeat;
   }
   [data-cloud] .standard,
-  dialog:not([data-cloud]) .trial {
+  dialog:not([data-cloud="trial"]) .trial,
+  dialog:not([data-cloud="plan"]) .plan {
     display: none;
   }
   .sheet h2 {

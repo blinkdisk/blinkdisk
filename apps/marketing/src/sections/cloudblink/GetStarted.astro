@@ -99,16 +99,17 @@ import { trialStorage } from "@marketing/data/cloudblink";
   import { isMobileDevice } from "@marketing/utils/platform";
 
   const dialog = document.querySelector<HTMLDialogElement>("#cloud-start")!;
-  const handoff = isMobileDevice()
+  const mobile = isMobileDevice();
+  const target = mobile
     ? document.querySelector<HTMLDialogElement>("#mobile-handoff")
-    : null;
+    : dialog;
   const offer = dialog.querySelector<HTMLElement>("#start-offer")!;
+  const newcomer = dialog.querySelector<HTMLInputElement>('[value="new"]')!;
   const installed =
     dialog.querySelector<HTMLInputElement>('[value="existing"]')!;
   const fromDesktop =
-    new URLSearchParams(location.search).get("ref") === "desktop";
+    !mobile && new URLSearchParams(location.search).get("ref") === "desktop";
   if (fromDesktop) {
-    installed.checked = true;
     const headerLink = document.querySelector<HTMLAnchorElement>(
       "#landing-header .download",
     );
@@ -125,24 +126,27 @@ import { trialStorage } from "@marketing/data/cloudblink";
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
     "[data-cloud-start]",
   )) {
+    if (typeof target?.showModal !== "function") continue;
     link.setAttribute("aria-haspopup", "dialog");
     link.addEventListener("click", (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
         return;
       event.preventDefault();
       const plan = link.dataset.plan;
-      dialog.dataset.source = link.dataset.cloudStart;
-      if (link.dataset.cloudStart === "footer") installed.checked = true;
-      dialog.classList.toggle("show-plan", !!plan);
-      offer.textContent = plan ?? offer.dataset.trial!;
-      if (handoff && !plan) {
-        handoff.setAttribute("data-cloud", "");
-        handoff.showModal();
+      const source = link.dataset.cloudStart;
+      if (mobile) {
+        target.dataset.cloud = plan ? "plan" : "trial";
+        target.querySelector("[data-plan-label]")!.textContent = plan ?? "";
       } else {
-        dialog.showModal();
+        dialog.dataset.source = source;
+        const initial = fromDesktop || source === "footer" ? installed : newcomer;
+        initial.checked = true;
+        dialog.classList.toggle("show-plan", !!plan);
+        offer.textContent = plan ?? offer.dataset.trial!;
       }
+      target.showModal();
       window.posthog?.capture("cloudblink_setup_viewed", {
-        source: link.dataset.cloudStart,
+        source,
         plan: plan ?? "trial",
         fromDesktop,
       });

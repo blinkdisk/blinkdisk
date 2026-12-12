@@ -24,12 +24,7 @@ const video = "https://www.youtube.com/watch?v=wAKE0aHJptM";
         <DownloadIcon size={19} stroke-width={2.25} />
         <span data-download-button>Download for free</span>
       </a>
-      <a
-        class="action secondary-action"
-        href={video}
-        data-demo
-        aria-haspopup="dialog"
-      >
+      <a class="action secondary-action" href={video} data-demo>
         <PlayIcon size={16} fill="currentColor" />
         Watch demo
       </a>
@@ -73,10 +68,12 @@ const video = "https://www.youtube.com/watch?v=wAKE0aHJptM";
 <script>
   const dialog = document.querySelector<HTMLDialogElement>("#demo")!;
   const player = dialog.querySelector("iframe")!;
-  for (const link of document.querySelectorAll<HTMLAnchorElement>(
-    "[data-demo]",
-  )) {
+  const link = document.querySelector<HTMLAnchorElement>("[data-demo]")!;
+  if (typeof dialog.showModal === "function") {
+    link.setAttribute("aria-haspopup", "dialog");
     link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
+        return;
       event.preventDefault();
       player.src =
         "https://www.youtube-nocookie.com/embed/wAKE0aHJptM?autoplay=1";

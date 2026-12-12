@@ -1,6 +1,5 @@
 import type { BillingPeriod } from "@blinkdisk/constants/plans";
-import { SUBSCRIPTION_PLANS } from "@blinkdisk/constants/plans";
-import { TRIAL_DAYS, TRIAL_STORAGE } from "@blinkdisk/constants/space";
+import { TRIAL_DAYS } from "@blinkdisk/constants/space";
 import {
   Select,
   SelectContent,
@@ -10,46 +9,23 @@ import {
 } from "@blinkdisk/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@blinkdisk/ui/tabs";
 import FreePricingCalculator from "@marketing/components/compare/react/FreePricingCalculator";
-import { useMemo, useState } from "react";
+import { cloudPlans, trialStorage } from "@marketing/data/cloudblink";
+import { useState } from "react";
 
-const currency = "USD";
-
-const TRIAL_STORAGE_GB = TRIAL_STORAGE / (1000 * 1000 * 1000);
-
-const formatStorage = (gb: number) => {
-  return `${gb.toLocaleString()} GB`;
-};
+const planItems = [
+  { value: "-1", label: `${trialStorage} (${TRIAL_DAYS}-day trial)` },
+  ...cloudPlans.map((plan, index) => ({
+    value: String(index),
+    label: plan.storage,
+  })),
+];
 
 export default function BlinkDiskPricingCalculator() {
   const [period, setPeriod] = useState<BillingPeriod>("YEARLY");
   const [planIndex, setPlanIndex] = useState(-1);
 
-  const availablePlans = useMemo(() => SUBSCRIPTION_PLANS, []);
-  const isFreeTier = planIndex === -1;
-  const selectedPlan = isFreeTier ? null : availablePlans[planIndex];
-
-  const price = useMemo(() => {
-    return selectedPlan?.prices.find((p) => p.period === period);
-  }, [selectedPlan, period]);
-
-  const displayAmount = useMemo(() => {
-    if (isFreeTier || !price) return 0;
-    return price.amount;
-  }, [isFreeTier, price]);
-
-  const planItems = useMemo(
-    () => [
-      {
-        value: "-1",
-        label: `${formatStorage(TRIAL_STORAGE_GB)} (${TRIAL_DAYS}-day trial)`,
-      },
-      ...availablePlans.map((plan, index) => ({
-        value: String(index),
-        label: formatStorage(plan.storageGB),
-      })),
-    ],
-    [availablePlans],
-  );
+  const plan = cloudPlans[planIndex];
+  const displayAmount = plan?.[period === "YEARLY" ? "yearly" : "monthly"] ?? 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -84,7 +60,7 @@ export default function BlinkDiskPricingCalculator() {
           </SelectContent>
         </Select>
 
-        {!isFreeTier && (
+        {plan && (
           <Tabs
             value={period}
             onValueChange={(value) => setPeriod(value as BillingPeriod)}
@@ -92,7 +68,15 @@ export default function BlinkDiskPricingCalculator() {
           >
             <TabsList className="w-full">
               <TabsTrigger value="MONTHLY">Monthly</TabsTrigger>
-              <TabsTrigger value="YEARLY">Yearly</TabsTrigger>
+              <TabsTrigger value="YEARLY">
+                Yearly
+                {plan.savings > 0 && (
+                  <span className="bg-primary/10 rounded px-1.5 py-0.5 text-xs text-[var(--link)]">
+                    Save ${plan.savings}
+                    <span className="sr-only"> per year</span>
+                  </span>
+                )}
+              </TabsTrigger>
             </TabsList>
           </Tabs>
         )}
@@ -101,19 +85,17 @@ export default function BlinkDiskPricingCalculator() {
           <span className="text-3xl font-bold">
             {displayAmount.toLocaleString(undefined, {
               style: "currency",
-              currency,
+              currency: plan?.currency ?? "USD",
               minimumFractionDigits: 0,
               maximumFractionDigits: 0,
             })}
           </span>
           <span
             className={
-              isFreeTier
-                ? "text-foreground/80 font-medium"
-                : "text-muted-foreground"
+              !plan ? "text-foreground/80 font-medium" : "text-muted-foreground"
             }
           >
-            {isFreeTier
+            {!plan
               ? `for ${TRIAL_DAYS} days`
               : period === "YEARLY"
                 ? "/year"

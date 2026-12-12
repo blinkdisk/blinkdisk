@@ -16,7 +16,7 @@ const links = [
   { href: section("how-it-works"), label: "How it works" },
   { href: section("pricing"), label: "Pricing" },
   {
-    href: isCloudBlink ? "#" : "/cloudblink",
+    href: isCloudBlink ? undefined : "/cloudblink",
     label: "CloudBlink",
     current: isCloudBlink,
   },
@@ -102,7 +102,7 @@ const links = [
     setOpen(!header.classList.contains("expanded")),
   );
   links.addEventListener("click", (event) => {
-    if (event.target instanceof Element && event.target.closest("a"))
+    if (event.target instanceof Element && event.target.closest("a[href]"))
       setOpen(false);
   });
   window

@@ -97,7 +97,7 @@ const structuredData = getGlossaryIndexStructuredData(
   ].map((group) => ({
     group,
     letter: document.querySelector<HTMLAnchorElement>(
-      `a[href="#${group.id}"]`,
+      `a[href="#${CSS.escape(group.id)}"]`,
     )!,
     entries: [...group.querySelectorAll<HTMLAnchorElement>(".entry")],
   }));

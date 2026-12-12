@@ -3,6 +3,7 @@ import { MARKETING_URL } from "astro:env/server";
 import { TRIAL_DAYS } from "@blinkdisk/constants/space";
 import ArrowRightIcon from "@lucide/astro/icons/arrow-right";
 import Footer from "@marketing/components/Footer.astro";
+import MobileHandoff from "@marketing/components/MobileHandoff.astro";
 import {
   cloudFaqs,
   cloudPlans,
@@ -72,4 +73,5 @@ const productSchema = {
   </main>
   <Footer />
   <GetStarted />
+  <MobileHandoff />
 </BaseLayout>

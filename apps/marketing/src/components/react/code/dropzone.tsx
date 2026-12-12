@@ -28,9 +28,14 @@ export function CodeStatsDropzone({
 
   return (
     <div
-      {...getRootProps({ role: "button", "aria-label": "Select a ZIP file" })}
+      {...getRootProps({
+        role: "button",
+        "aria-label": loading ? "Reading archive…" : "Select a ZIP file",
+        "aria-disabled": loading,
+        "aria-busy": loading,
+      })}
       className={cn(
-        "flex cursor-pointer flex-col items-center gap-3 rounded-2xl border border-dashed px-3 py-10 text-center transition-colors",
+        "flex cursor-pointer flex-col items-center gap-3 rounded-2xl border border-dashed px-3 py-10 text-center transition-colors aria-busy:cursor-progress",
         isDragActive
           ? "border-primary bg-primary/10"
           : "border-primary/40 bg-primary/5 hover:border-primary",

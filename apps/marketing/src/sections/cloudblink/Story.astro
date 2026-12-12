@@ -62,7 +62,7 @@ const moments = [
   </div>
   <fieldset>
     <legend class="sr-only">Follow the photos</legend>
-    {moments.map(({ icon: Icon, heading, text }, index) => (
+    {moments.map(({ icon: Icon, heading, text, status }, index) => (
       <label>
         <input
           type="radio"
@@ -74,6 +74,7 @@ const moments = [
         <span>
           <strong>{heading}</strong>
           {text}
+          <span class="sr-only">{status}.</span>
         </span>
       </label>
     ))}

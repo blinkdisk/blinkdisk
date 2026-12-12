@@ -27,7 +27,7 @@ export function ResultsSection({
           Showing{" "}
           <span className="text-foreground font-medium">{results.length}</span>{" "}
           {results.length === 1 ? "tool" : "tools"}
-          {activeCount > 0 && <> matching your search</>}
+          {activeCount > 0 && " matching your criteria"}
         </p>
         {activeCount > 0 && (
           <button

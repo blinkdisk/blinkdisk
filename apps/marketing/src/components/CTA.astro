@@ -12,11 +12,11 @@ const { headline } = Astro.props;
     free or try CloudBlink.
   </p>
   <div class="flex flex-wrap gap-3 justify-center">
-    <a class="action primary-action" href="/download">
+    <a class="action primary-action" href="/download" data-astro-prefetch>
       <DownloadIcon size={18} />
       <span data-download-button>Download for free</span>
     </a>
-    <a class="action secondary-action" href="/cloudblink">
+    <a class="action secondary-action" href="/cloudblink" data-astro-prefetch>
       Explore CloudBlink
     </a>
   </div>
