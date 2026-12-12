@@ -1,6 +1,14 @@
 ---
 import { LOGSNAG_PUBLIC_KEY } from "astro:env/client";
-import DownloadClient from "@marketing/components/react/DownloadClient";
+import { TRIAL_DAYS } from "@blinkdisk/constants/space";
+import ArrowRightIcon from "@lucide/astro/icons/arrow-right";
+import DownloadIcon from "@lucide/astro/icons/download";
+import LinuxIcon from "@marketing/components/icons/Linux.astro";
+import MacosIcon from "@marketing/components/icons/Macos.astro";
+import WindowsIcon from "@marketing/components/icons/Windows.astro";
+import MobileDownloadActions from "@marketing/components/MobileDownloadActions.astro";
+import MarketingSelect from "@marketing/components/react/MarketingSelect";
+import { trialStorage } from "@marketing/data/cloudblink";
 import DefaultLayout from "@marketing/layouts/DefaultLayout.astro";
 import {
   getDownloadUrl,
@@ -9,38 +17,33 @@ import {
   windows,
 } from "@marketing/utils/downloads";
 
-const installers = [
+const desktop = [
   {
-    platform: "Windows",
-    files: [{ label: "Windows installer", filename: windows.exe }],
+    value: "windows",
+    label: "Windows",
+    Icon: WindowsIcon,
+    filename: windows.exe,
   },
-  {
-    platform: "macOS",
-    files: [{ label: "macOS installer", filename: mac.dmg }],
-  },
-  {
-    platform: "Linux",
-    files: [
-      { label: "AppImage (x86_64)", filename: linux.AppImage.x86_64 },
-      { label: "AppImage (arm64)", filename: linux.AppImage.arm64 },
-      { label: "AppImage (armv7l)", filename: linux.AppImage.armv7l },
-      { label: "deb (x86_64)", filename: linux.deb.x86_64 },
-      { label: "deb (arm64)", filename: linux.deb.arm64 },
-      { label: "deb (armv7l)", filename: linux.deb.armv7l },
-      { label: "rpm (x86_64)", filename: linux.rpm.x86_64 },
-      { label: "rpm (arm64)", filename: linux.rpm.arm64 },
-      { label: "rpm (armv7l)", filename: linux.rpm.armv7l },
-    ],
-  },
+  { value: "macos", label: "macOS", Icon: MacosIcon, filename: mac.dmg },
 ];
+const systems = [
+  ...desktop,
+  { value: "linux", label: "Linux", Icon: LinuxIcon },
+];
+const packages = Object.entries(linux).reverse();
+const architectures = Object.keys(linux.AppImage);
 ---
 
 <DefaultLayout
   title="Download"
   description="Download BlinkDisk for Windows, macOS, and Linux."
 >
-  <div id="download-page">
-    <script is:inline define:vars={{ logsnagKey: LOGSNAG_PUBLIC_KEY, dev: import.meta.env.DEV }}>
+  <div class="scene valley" aria-hidden="true"></div>
+  <div class="wrap pb-page" id="download-page">
+    <script
+      is:inline
+      define:vars={{ logsnagKey: LOGSNAG_PUBLIC_KEY, dev: import.meta.env.DEV }}
+    >
       (() => {
         const page = document.currentScript.parentElement;
         let logged = false;
@@ -73,7 +76,9 @@ const installers = [
                 icon: "⬇️",
                 notify: true,
               }),
-            }).catch((error) => console.warn("Failed to notify logsnag", error));
+            }).catch((error) =>
+              console.warn("Failed to notify logsnag", error),
+            );
           }
 
           window.posthog?.capture("download_started", { file, ...properties });
@@ -84,42 +89,236 @@ const installers = [
           if (!link) return;
           trackDownload(link.dataset.downloadFile, {
             platform: link.dataset.platform,
+            architecture: link.dataset.architecture,
+            extension: link.dataset.extension,
           });
         });
 
-        page.addEventListener("download-started", (event) => {
-          trackDownload(event.detail.file, event.detail.properties);
-        });
+        page.addEventListener(
+          "change",
+          () => {
+            page.dataset.manualSelection = "true";
+          },
+          { once: true },
+        );
       })();
     </script>
-    <DownloadClient client:only="react">
-      <div slot="fallback" class="py-page w-content mx-auto min-h-screen">
-        <h1 class="text-center text-4xl font-bold">Download BlinkDisk</h1>
-        <p class="text-muted-foreground mt-4 text-center">
-          Choose the installer for your computer. BlinkDisk is available for Windows, macOS, and Linux.
-        </p>
-        <div class="mt-10 grid gap-6 md:grid-cols-3">
-          {installers.map(({ platform, files }) => (
-            <section class="bg-card rounded-2xl border p-6">
-              <h2 class="text-xl font-semibold">{platform}</h2>
-              <ul class="mt-4 space-y-3">
-                {files.map(({ label, filename }) => (
-                  <li>
-                    <a
-                      class="text-primary underline"
-                      href={getDownloadUrl(filename)}
-                      data-download-file={filename}
-                      data-platform={platform === "macOS" ? "macos" : platform.toLowerCase()}
-                    >
-                      {label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+    <header class="text-center">
+      <h1 class="page-title">Download BlinkDisk</h1>
+      <p class="page-lead mx-auto">
+        Free and open source for Windows, macOS and Linux.
+      </p>
+    </header>
+    <div class="panel installer mx-auto mt-8 text-left" id="installers">
+      <div id="mobile-actions" hidden>
+        <div class="mb-5 text-center font-semibold text-xl">Save for later</div>
+        <MobileDownloadActions />
+        <div class="mt-8 mb-4 border-t pt-6 font-semibold">
+          Choose a desktop installer
         </div>
       </div>
-    </DownloadClient>
+      <fieldset>
+        <legend class="mb-2 text-sm font-medium">Operating system</legend>
+        <div class="os-switch">
+          {systems.map(({ value, label, Icon }) => (
+            <label>
+              <input
+                type="radio"
+                name="platform"
+                class="sr-only"
+                value={value}
+                checked={value === "windows"}
+              />
+              <span aria-hidden="true">
+                <Icon />
+              </span>
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {desktop.map(({ value, label, filename }) => (
+        <div class={value}>
+          <a
+            class="action primary-action w-full mt-6"
+            href={getDownloadUrl(filename)}
+            download
+            data-download-file={filename}
+            data-platform={value}
+          >
+            <DownloadIcon size={18} />
+            <span>Download for {label}</span>
+          </a>
+          {value === "windows" && (
+            <details class="mt-3 text-sm text-muted-foreground">
+              <summary class="cursor-pointer">
+                Need help installing on Windows?
+              </summary>
+              <p class="my-3">
+                Check that your installer came from the
+                <a
+                  class="underline"
+                  href="https://github.com/blinkdisk/blinkdisk/releases/latest"
+                >official GitHub release</a>. If you’re unsure about a warning,
+                contact <a class="underline" href="mailto:support@blinkdisk.com">support</a>
+                before continuing.
+              </p>
+            </details>
+          )}
+          <p class="mt-3 text-center text-xs text-muted-foreground">
+            {filename}
+          </p>
+        </div>
+      ))}
+      <div class="linux">
+        <div id="linux-files">
+          {packages.map(([extension, files]) => (
+            <div class="mt-4 text-sm">
+              <h2 class="font-medium">{extension}</h2>
+              <div class="mt-1 flex justify-between">
+                {Object.entries(files).map(([architecture, filename]) => (
+                  <a
+                    class="text-link py-2"
+                    href={getDownloadUrl(filename)}
+                    download
+                    data-download-file={filename}
+                    data-platform="linux"
+                    data-extension={extension}
+                    data-architecture={architecture}
+                  >
+                    {architecture}
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+        <div id="linux-options" hidden>
+          <div class="grid grid-cols-2 gap-3 mt-4 text-sm font-medium">
+            <div class="min-w-0">
+              <label class="mb-2 block" for="architecture">Architecture</label>
+              <MarketingSelect
+                client:load
+                name="architecture"
+                defaultValue="x86_64"
+                items={architectures.map((arch) => ({ value: arch, label: arch }))}
+              />
+            </div>
+            <div class="min-w-0">
+              <label class="mb-2 block" for="extension">Package</label>
+              <MarketingSelect
+                client:load
+                name="extension"
+                defaultValue="AppImage"
+                items={packages.map(([ext]) => ({ value: ext, label: ext }))}
+              />
+            </div>
+          </div>
+          <a
+            class="action primary-action w-full mt-6"
+            download
+            data-platform="linux"
+          >
+            <DownloadIcon size={18} />
+            Download for Linux
+          </a>
+          <output class="block mt-3 text-center text-xs text-muted-foreground"></output>
+        </div>
+      </div>
+    </div>
+    <script>
+      import "@marketing/scripts/download";
+    </script>
+    <aside class="first-copy">
+      <div class="cloud-art" aria-hidden="true"></div>
+      <div>
+        <h2 class="section-title">Where will your first backup live?</h2>
+        <p class="mt-3 text-muted-foreground">
+          Choose CloudBlink when you open BlinkDisk to try {trialStorage} of
+          encrypted cloud storage free for {TRIAL_DAYS} days. You can also use
+          your own drive for free.
+        </p>
+        <a class="text-link mt-4" href="/cloudblink">
+          Explore CloudBlink <ArrowRightIcon size={17} />
+        </a>
+      </div>
+    </aside>
   </div>
 </DefaultLayout>
+<style>
+  #download-page {
+    padding-top: var(--page-padding-top);
+  }
+  #installers:has(input:checked:not([value="windows"])) .windows,
+  #installers:has(input:checked:not([value="macos"])) .macos,
+  #installers:has(input:checked:not([value="linux"])) .linux {
+    display: none;
+  }
+  .installer {
+    width: min(100%, 28rem);
+    padding: clamp(1.1rem, 3vw, 2rem);
+  }
+  .os-switch {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 0.25rem;
+    background: var(--secondary);
+    border-radius: 1rem;
+  }
+  :global(.dark) .os-switch {
+    background: var(--background);
+  }
+  .os-switch label {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    min-height: 3rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  .os-switch label:has(:checked) {
+    background: var(--panel);
+    box-shadow: 0 1px 5px #0002;
+    color: var(--foreground);
+  }
+  .os-switch label:has(:focus-visible) {
+    outline: 2px solid var(--link);
+  }
+  .os-switch :global(svg) {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  .first-copy {
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    width: min(100%, 46rem);
+    margin: clamp(5rem, 9vw, 8rem) auto 0;
+  }
+  .cloud-art {
+    width: 24%;
+    flex: none;
+    aspect-ratio: 1;
+    background: url("../assets/landing/plans.webp") right/200% 100%;
+  }
+  @media (width < 38rem) {
+    .first-copy {
+      flex-direction: column;
+      text-align: center;
+      gap: 1rem;
+    }
+    .cloud-art {
+      width: 9rem;
+    }
+    .os-switch label {
+      flex-direction: column;
+      font-size: 0.8rem;
+      gap: 0.3rem;
+      min-height: 4rem;
+    }
+  }
+</style>

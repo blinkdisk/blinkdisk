@@ -83,10 +83,11 @@ export function FiltersPanel({
 
   return (
     <aside
+      data-filter-overlay={mobileFiltersOpen || undefined}
       className={cn(
-        "md:sticky md:top-32 md:flex md:max-h-[calc(100vh-10rem)] md:flex-col md:self-start",
+        "md:rounded-3xl md:border md:bg-[var(--panel)] md:p-5 md:sticky md:top-32 md:flex md:max-h-[calc(100vh-10rem)] md:flex-col md:self-start",
         mobileFiltersOpen
-          ? "max-md:bg-background max-md:fixed max-md:inset-0 max-md:z-[1020] max-md:flex max-md:flex-col max-md:p-4"
+          ? "max-md:bg-background max-md:fixed max-md:inset-0 max-md:z-[1020] max-md:flex max-md:flex-col max-md:p-5 max-md:pb-8"
           : "hidden",
       )}
     >
@@ -108,7 +109,7 @@ export function FiltersPanel({
           <button
             type="button"
             onClick={onCloseMobileFilters}
-            className="text-muted-foreground hover:text-foreground md:hidden"
+            className="text-muted-foreground hover:text-foreground size-10 grid place-items-center md:hidden"
             aria-label="Close filters"
           >
             <XIcon className="size-5" />
@@ -204,7 +205,10 @@ export function FiltersPanel({
 
       {mobileFiltersOpen && (
         <div className="mt-6 shrink-0 md:hidden">
-          <Button className="w-full" onClick={onCloseMobileFilters}>
+          <Button
+            className="action primary-action w-full"
+            onClick={onCloseMobileFilters}
+          >
             Show {resultCount} {resultCount === 1 ? "result" : "results"}
           </Button>
         </div>

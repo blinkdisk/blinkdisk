@@ -111,97 +111,80 @@ const pageStructuredData = [
   og={{ title }}
   structuredData={pageStructuredData}
 >
-  <article class="pt-page pb-page mx-auto w-[90vw] max-w-3xl lg:max-w-4xl">
-    <header class="mb-12">
-      <h1 class="text-foreground mb-8 text-3xl font-bold md:text-4xl">
-        {title}
-      </h1>
-      <div
-        class="text-foreground/60 mb-6 grid grid-cols-2 gap-x-8 gap-y-2 sm:flex sm:flex-wrap"
-      >
-        <div>
-          <span class="block text-sm">Published on</span>
-          <span class="text-foreground">{formattedPublicationDate}</span>
-        </div>
-        <div>
-          <span class="block text-sm">Updated on</span>
-          <span class="text-foreground">{formattedUpdatedDate}</span>
-        </div>
-        <div>
-          <span class="block text-sm">Written by</span>
-          <span class="text-foreground">{author}</span>
-        </div>
-        <div>
-          <span class="block text-sm">Reading time</span>
-          <span class="text-foreground">{readingTime} min read</span>
-        </div>
+  <article class="reader wrap py-page">
+    <header>
+      <a href="/blog" class="text-link">
+        ← BlinkDisk blog
+      </a>
+      <h1 class="page-title">{title}</h1>
+      <p class="page-lead">{description}</p>
+      <div class="byline">
+        <strong>{author}</strong>
+        <time datetime={publicationDate.toISOString()}>
+          {formattedPublicationDate}
+        </time>
+        {formattedPublicationDate !== formattedUpdatedDate && (
+          <span>Updated {formattedUpdatedDate}</span>
+        )}
+        <span>{readingTime} min read</span>
       </div>
-      <div class="overflow-hidden rounded-xl">
-        {
-          typeof image.src === "string" ? (
-            <Image src={image.src} alt={image.alt} width={1200} height={630} class="w-full" />
-          ) : (
-            <Image src={image.src} alt={image.alt} width={1200} height={630} class="w-full" />
-          )
-        }
-      </div>
+      <Image
+        src={imageSource}
+        alt={image.alt}
+        width={1200}
+        height={630}
+        loading="eager"
+        class="w-full rounded-3xl mt-8"
+      />
     </header>
-
-    <div class="flex flex-col gap-8 lg:flex-row">
-      <div
-        class="prose dark:prose-invert prose-img:rounded-xl prose-img:shadow min-w-0 max-w-none flex-1"
-      >
+    <div class="reading-grid">
+      <TableOfContents headings={headings} />
+      <div class="prose dark:prose-invert prose-img:rounded-xl">
         <slot />
-        {
-          showPaulAuthorBio && (
-            <section class="border-border/70 bg-secondary/40 not-prose relative mt-14 overflow-hidden rounded-2xl border p-6 sm:p-8">
-              <span
-                class="text-foreground/10 pointer-events-none absolute right-6 top-4 text-8xl font-semibold leading-none"
-                aria-hidden="true"
-              >
-                &ldquo;
-              </span>
-              <div class="grid gap-6 sm:grid-cols-[4rem_1fr] sm:gap-x-6">
-                <div>
-                  <img
-                    src="/images/paul.jpg"
-                    alt="Paul Koeck"
-                    width="112"
-                    height="112"
-                    loading="lazy"
-                    class="border-border h-13 w-13 rounded-xl border object-cover sm:h-16 sm:w-16"
-                  />
-                </div>
-                <div class="min-w-0">
-                  <div>
-                    <h2 class="text-foreground text-3xl font-semibold">
-                      Paul Koeck
-                    </h2>
-                    <p class="text-muted-foreground mt-1 flex items-center gap-2 text-sm font-medium">
-                      <span
-                        class="bg-primary h-1.5 w-1.5 rounded-full"
-                        aria-hidden="true"
-                      />
-                      Backup specialist
-                    </p>
-                  </div>
-                </div>
-                <p class="text-foreground/75 max-w-2xl leading-relaxed sm:col-span-2">
-                  Paul works on backup systems, restore workflows, and the
-                  everyday problems that make people lose files. He founded
-                  BlinkDisk after seeing how much backup software still makes
-                  recovery feel harder than it should.
-                </p>
+        {showPaulAuthorBio && (
+          <section class="border-border/70 bg-secondary/40 not-prose relative mt-14 overflow-hidden rounded-2xl border p-6 sm:p-8">
+            <span
+              class="text-foreground/10 pointer-events-none absolute right-6 top-4 text-8xl font-semibold leading-none"
+              aria-hidden="true"
+            >
+              &ldquo;
+            </span>
+            <div class="grid gap-6 sm:grid-cols-[4rem_1fr] sm:gap-x-6">
+              <div>
+                <img
+                  src="/images/paul.jpg"
+                  alt="Paul Koeck"
+                  width="112"
+                  height="112"
+                  loading="lazy"
+                  class="border-border h-13 w-13 rounded-xl border object-cover sm:h-16 sm:w-16"
+                />
               </div>
-            </section>
-          )
-        }
+              <div class="min-w-0">
+                <div>
+                  <h2 class="text-foreground text-3xl font-semibold">
+                    Paul Koeck
+                  </h2>
+                  <p class="text-muted-foreground mt-1 flex items-center gap-2 text-sm font-medium">
+                    <span
+                      class="bg-primary h-1.5 w-1.5 rounded-full"
+                      aria-hidden="true"
+                    />
+                    Backup specialist
+                  </p>
+                </div>
+              </div>
+              <p class="text-foreground/75 max-w-2xl leading-relaxed sm:col-span-2">
+                Paul works on backup systems, restore workflows, and the
+                everyday problems that make people lose files. He founded
+                BlinkDisk after seeing how much backup software still makes
+                recovery feel harder than it should.
+              </p>
+            </div>
+          </section>
+        )}
       </div>
-      <aside class="hidden w-56 shrink-0 lg:block">
-        <TableOfContents headings={headings} />
-      </aside>
     </div>
-
-    <CTA size="sm" headline={ctaHeadline} />
+    <CTA headline={ctaHeadline} />
   </article>
 </DefaultLayout>

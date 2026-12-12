@@ -1,0 +1,279 @@
+---
+import { APP_SCHEME } from "@blinkdisk/constants/app";
+import { TRIAL_DAYS } from "@blinkdisk/constants/space";
+import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
+import DownloadIcon from "@lucide/astro/icons/download";
+import XIcon from "@lucide/astro/icons/x";
+import { trialStorage } from "@marketing/data/cloudblink";
+---
+
+<dialog
+  id="cloud-start"
+  aria-labelledby="start-title"
+  aria-describedby="start-offer"
+>
+  <div class="guide">
+    <form method="dialog">
+      <button aria-label="Close setup guide" autofocus>
+        <XIcon size={20} />
+      </button>
+    </form>
+    <div class="cloud" aria-hidden="true"></div>
+    <h2 id="start-title">Get started with BlinkDisk</h2>
+    <p
+      id="start-offer"
+      data-trial={`${trialStorage} of cloud storage free for ${TRIAL_DAYS} days · No credit card`}
+    ></p>
+
+    <fieldset class="cloud-switcher">
+      <legend class="sr-only">Do you already use BlinkDisk?</legend>
+      <label>
+        <input type="radio" class="sr-only" name="setup" value="new" checked />
+        I’m new
+      </label>
+      <label>
+        <input type="radio" class="sr-only" name="setup" value="existing" />I
+        use BlinkDisk
+      </label>
+    </fieldset>
+    <div class="new">
+      <ol>
+        <li>Install BlinkDisk and pick your folders.</li>
+        <li class="storage-choice">
+          Use your own storage for free, or choose <strong>CloudBlink</strong>{" "}
+          and sign in to try our cloud storage.
+        </li>
+        <li class="cloud-only">
+          Choose <strong>CloudBlink</strong> and sign in or create an account.
+        </li>
+        <li class="trial">
+          Set an encryption password, save it somewhere safe, and start your
+          first backup.
+        </li>
+        <li class="paid">
+          Create your vault, then open <strong>CloudBlink</strong> in the
+          sidebar to select this plan and complete checkout.
+        </li>
+      </ol>
+      <a href="/download" class="action primary-action" data-astro-prefetch>
+        <DownloadIcon size={18} /> Download BlinkDisk
+      </a>
+      <small>For Windows, macOS, and Linux</small>
+    </div>
+    <div class="existing">
+      <ol class="trial">
+        <li>
+          Open BlinkDisk on your computer and select{" "}
+          <strong>Create vault</strong>.
+        </li>
+        <li>
+          Choose <strong>CloudBlink</strong> and sign in. Set an encryption
+          password and keep it somewhere safe.
+        </li>
+        <li>
+          Create the vault and add your folders. You can keep your existing
+          backups, too.
+        </li>
+      </ol>
+      <ol class="paid">
+        <li>
+          Open <strong>CloudBlink</strong> in the BlinkDisk sidebar. If you
+          haven’t signed in yet, choose <strong>Create vault</strong> and set up
+          CloudBlink first.
+        </li>
+        <li>
+          Under <strong>Change plan</strong>, select the storage size and
+          billing frequency shown above.
+        </li>
+        <li>Review the total and confirm your choice in BlinkDisk.</li>
+      </ol>
+      <a href={`${APP_SCHEME}://open`} class="action primary-action">
+        Open BlinkDisk <ArrowUpRightIcon size={18} />
+      </a>
+      <small>If your browser asks, allow it to open the app.</small>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { isMobileDevice } from "@marketing/utils/platform";
+
+  const dialog = document.querySelector<HTMLDialogElement>("#cloud-start")!;
+  const handoff = isMobileDevice()
+    ? document.querySelector<HTMLDialogElement>("#mobile-handoff")
+    : null;
+  const offer = dialog.querySelector<HTMLElement>("#start-offer")!;
+  const installed =
+    dialog.querySelector<HTMLInputElement>('[value="existing"]')!;
+  const fromDesktop =
+    new URLSearchParams(location.search).get("ref") === "desktop";
+  if (fromDesktop) {
+    installed.checked = true;
+    const headerLink = document.querySelector<HTMLAnchorElement>(
+      "#landing-header .download",
+    );
+    const openApp = dialog.querySelector<HTMLAnchorElement>(".existing a")!;
+    if (headerLink) {
+      headerLink.removeAttribute("data-astro-prefetch");
+      headerLink.href = openApp.href;
+      headerLink.replaceChildren(
+        ...Array.from(openApp.childNodes, (node) => node.cloneNode(true)),
+      );
+    }
+  }
+
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    "[data-cloud-start]",
+  )) {
+    link.setAttribute("aria-haspopup", "dialog");
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
+        return;
+      event.preventDefault();
+      const plan = link.dataset.plan;
+      dialog.dataset.source = link.dataset.cloudStart;
+      if (link.dataset.cloudStart === "footer") installed.checked = true;
+      dialog.classList.toggle("show-plan", !!plan);
+      offer.textContent = plan ?? offer.dataset.trial!;
+      if (handoff && !plan) {
+        handoff.setAttribute("data-cloud", "");
+        handoff.showModal();
+      } else {
+        dialog.showModal();
+      }
+      window.posthog?.capture("cloudblink_setup_viewed", {
+        source: link.dataset.cloudStart,
+        plan: plan ?? "trial",
+        fromDesktop,
+      });
+    });
+  }
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+    if (event.target instanceof Element && event.target.closest("a")) {
+      window.posthog?.capture("cloudblink_setup_action", {
+        source: dialog.dataset.source,
+        action: installed.checked ? "open_app" : "download",
+        plan: dialog.classList.contains("show-plan")
+          ? offer.textContent
+          : "trial",
+        fromDesktop,
+      });
+    }
+  });
+</script>
+
+<style>
+  :global(html:has(#cloud-start[open])) {
+    overflow: hidden;
+  }
+  dialog {
+    margin: auto;
+    border-radius: 1.75rem;
+    color: var(--foreground);
+    background: var(--background);
+    width: min(91%, 29.5rem);
+    max-height: 92dvh;
+    box-shadow: 0 15px 70px #0004;
+    text-align: center;
+  }
+  dialog::backdrop {
+    background: #10101b88;
+    backdrop-filter: blur(7px);
+  }
+  dialog[open] {
+    animation: enter 200ms ease-out;
+  }
+  @keyframes enter {
+    from {
+      transform: translateY(5px) scale(0.98);
+      opacity: 0;
+    }
+  }
+  .guide {
+    padding: 1.5rem clamp(1.25rem, 5vw, 2.25rem) 2rem;
+  }
+  .guide > form button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    position: absolute;
+    top: 0.875rem;
+    right: 0.875rem;
+    cursor: pointer;
+    border-radius: 0.875rem;
+  }
+  .guide > form button:hover {
+    background: var(--secondary);
+  }
+  .cloud {
+    width: 5.5rem;
+    aspect-ratio: 1;
+    margin-inline: auto;
+    background: url("../../assets/landing/plans.webp") right / 200% 100%
+      no-repeat;
+  }
+  .guide h2 {
+    font-size: clamp(1.55rem, 5vw, 2rem);
+    margin-block: 0.625rem;
+  }
+  p {
+    color: var(--link);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    margin-bottom: 1.5rem;
+    text-wrap: balance;
+  }
+  ol {
+    margin-block: 1.65rem;
+    counter-reset: step;
+    text-align: left;
+  }
+  li {
+    display: block;
+    position: relative;
+    padding-left: 2.55rem;
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+  strong {
+    font-weight: 600;
+  }
+  li + li {
+    margin-top: 1.05rem;
+  }
+  li::before {
+    counter-increment: step;
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: -0.1rem;
+    display: grid;
+    place-items: center;
+    width: 1.8rem;
+    aspect-ratio: 1;
+    font-weight: 600;
+    font-size: 0.875rem;
+    background: var(--secondary);
+    color: var(--link);
+    border-radius: 50%;
+  }
+  .guide .action {
+    width: 100%;
+    min-height: 3.125rem;
+  }
+  small {
+    display: block;
+    margin-top: 0.875rem;
+    color: var(--muted-foreground);
+  }
+  dialog[data-source="backup-demo"] .cloud-only,
+  dialog:not([data-source="backup-demo"]) .storage-choice,
+  dialog:not(.show-plan) .paid,
+  .show-plan .trial,
+  .guide:has([value="new"]:checked) .existing,
+  .guide:has([value="existing"]:checked) .new {
+    display: none;
+  }
+</style>

@@ -1,4 +1,5 @@
 ---
+import ArrowRightIcon from "@lucide/astro/icons/arrow-right";
 import { AmazonS3Icon } from "@marketing/components/icons/providers/amazon-s3";
 import { AzureBlobStorageIcon } from "@marketing/components/icons/providers/azure-blob-storage";
 import { CloudBlinkIcon } from "@marketing/components/icons/providers/cloudblink";
@@ -9,219 +10,300 @@ import { NetworkDriveIcon } from "@marketing/components/icons/providers/network-
 import { RcloneIcon } from "@marketing/components/icons/providers/rclone";
 import { S3CompatibleIcon } from "@marketing/components/icons/providers/s3-compatible";
 import { SftpIcon } from "@marketing/components/icons/providers/sftp";
+import { UsbIcon } from "@marketing/components/icons/providers/usb";
 import { WebdavIcon } from "@marketing/components/icons/providers/webdav";
-import StorageMarquee from "@marketing/components/StorageMarquee.astro";
-import type { ComponentType } from "react";
 
-type ProviderIcon = ComponentType<{ className?: string }>;
-
-type Storage = {
-  name: string;
-  description: string;
-  image: string;
-  icon?: ProviderIcon;
-};
-
-const localStorages: Storage[] = [
-  {
-    name: "Your Computer",
-    description: "Store backups on any local drive",
-    image: "computer.svg",
-    icon: InternalDriveIcon,
-  },
-  {
-    name: "External Drives",
-    description: "Backup to external hard drives",
-    image: "drive.svg",
-    icon: ExternalDriveIcon,
-  },
-  {
-    name: "USB Sticks",
-    description: "Portable backup to USB flash drives",
-    image: "usb.svg",
-  },
-  {
-    name: "Network Attached Storage",
-    description: "Use your home or office NAS",
-    image: "nas.svg",
-    icon: NetworkDriveIcon,
-  },
-];
-
-const cloudStorages: Storage[] = [
-  {
-    name: "CloudBlink",
-    description: "Our managed cloud storage",
-    image: "cloudblink.svg",
-    icon: CloudBlinkIcon,
-  },
-  {
-    name: "AWS S3",
-    description: "Reliable storage by AWS",
-    image: "aws.svg",
-    icon: AmazonS3Icon,
-  },
-  {
-    name: "Google Cloud",
-    description: "Google Cloud's storage solution",
-    image: "google-cloud-storage.svg",
-    icon: GoogleCloudStorageIcon,
-  },
-  {
-    name: "Azure Blob",
-    description: "Azure's cloud storage option",
-    image: "azure-blob-storage.svg",
-    icon: AzureBlobStorageIcon,
-  },
-];
-
-const otherStorages: Storage[] = [
-  {
-    name: "S3 Compatible",
-    description: "Any S3-compatible service",
-    image: "s3.svg",
-    icon: S3CompatibleIcon,
-  },
-  {
-    name: "SFTP",
-    description: "Backup to secure SFTP server",
-    image: "sftp.svg",
-    icon: SftpIcon,
-  },
-  {
-    name: "WebDAV",
-    description: "Use any WebDAV server",
-    image: "webdav.svg",
-    icon: WebdavIcon,
-  },
-  {
-    name: "Rclone Remote",
-    description: "70+ cloud providers via RClone",
-    image: "rclone.svg",
-    icon: RcloneIcon,
-  },
-];
-
-const categories = [
-  {
-    label: "Local",
-    count: "04",
-    storages: localStorages,
-  },
+const storageOptions = [
   {
     label: "Cloud",
-    count: "04",
-    storages: cloudStorages,
+    providers: [
+      {
+        name: "CloudBlink",
+        description: "Managed storage by BlinkDisk",
+        icon: CloudBlinkIcon,
+      },
+      { name: "Amazon S3", description: "Your AWS bucket", icon: AmazonS3Icon },
+      {
+        name: "Google Cloud",
+        description: "Google Cloud Storage buckets",
+        icon: GoogleCloudStorageIcon,
+      },
+      {
+        name: "Azure Blob",
+        description: "Microsoft Azure containers",
+        icon: AzureBlobStorageIcon,
+      },
+    ],
   },
   {
-    label: "Protocols",
-    count: "04+",
-    storages: otherStorages,
+    label: "Local",
+    providers: [
+      {
+        name: "External drive",
+        description: "Portable hard drive or SSD",
+        icon: ExternalDriveIcon,
+      },
+      {
+        name: "Network drive",
+        description: "Home or office NAS",
+        icon: NetworkDriveIcon,
+      },
+      {
+        name: "This computer",
+        description: "Another drive on your computer",
+        icon: InternalDriveIcon,
+      },
+      {
+        name: "USB stick",
+        description: "Removable flash storage",
+        icon: UsbIcon,
+      },
+    ],
+  },
+  {
+    label: "Other",
+    providers: [
+      {
+        name: "S3 compatible",
+        description: "Any S3-compatible service",
+        icon: S3CompatibleIcon,
+      },
+      { name: "SFTP", description: "A remote SSH server", icon: SftpIcon },
+      {
+        name: "WebDAV",
+        description: "Your own WebDAV server",
+        icon: WebdavIcon,
+      },
+      {
+        name: "Rclone",
+        description: "Over 70 more storage providers",
+        icon: RcloneIcon,
+      },
+    ],
   },
 ];
 ---
 
-<section
-  class="w-content relative mx-auto flex flex-col items-center py-16 sm:py-24"
->
-  <!-- Mono kicker -->
-  <div
-    class="bg-card/70 inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 backdrop-blur-sm"
-  >
-    <span class="relative flex size-1.5">
-      <span class="bg-primary/60 absolute inset-0 animate-ping rounded-full"
-      ></span>
-      <span class="bg-primary relative inline-flex size-1.5 rounded-full"
-      ></span>
-    </span>
-    <span
-      class="text-muted-foreground storages-mono text-[0.68rem] font-bold uppercase tracking-[0.18em]"
-    >
-      Storage Backends
-    </span>
+<section id="storage" class="wrap">
+  <div class="intro">
+    <h2>
+      Your backups,
+      <br />
+      your storage.
+    </h2>
+    <p>
+      Use BlinkDisk for free with your own drive, NAS, or cloud account.
+      Or choose CloudBlink, our built-in cloud storage, and we’ll handle the
+      setup.
+    </p>
+    <a class="text-link" href="/cloudblink" data-astro-prefetch>
+      Explore CloudBlink <ArrowRightIcon size={17} />
+    </a>
   </div>
-
-  <h2 class="mt-6 text-center text-4xl font-bold sm:text-5xl">
-    Ready for any storage
-  </h2>
-  <p class="text-muted-foreground mt-4 text-center text-sm md:text-base">
-    BlinkDisk allows you to store your backups on nearly any storage you want.
-  </p>
-
-  <!-- Mobile Marquees -->
-  <div class="mt-12 flex w-full flex-col gap-4 sm:hidden">
-    <StorageMarquee storages={localStorages} />
-    <StorageMarquee storages={cloudStorages} reverse />
-    <StorageMarquee storages={otherStorages} />
-  </div>
-
-  <!-- Desktop Grid with Category Headers -->
-  <div class="relative hidden w-full sm:block">
-    <div class="mt-16 grid w-full grid-cols-3 gap-x-4">
-      {
-        categories.map((cat) => (
-          <div class="flex flex-col gap-3">
-            <div class="flex items-baseline justify-between gap-2 px-1 pb-1">
-              <span class="text-foreground storages-mono text-[0.68rem] font-bold uppercase tracking-[0.2em]">
-                {cat.label}
-              </span>
-              <span class="bg-border/80 h-px flex-1" />
-              <span class="text-muted-foreground/60 storages-mono text-[0.62rem] font-bold tracking-wider">
-                {cat.count}
-              </span>
-            </div>
-            {cat.storages.map((storage) => {
-              const Icon = storage.icon;
-
-              return (
-                <div
-                  class:list={[
-                    "storages-card bg-card relative flex items-center gap-4 overflow-hidden rounded-xl border p-4 transition-all",
-                  ]}
-                >
-                  <div
-                    class="from-primary/[0.05] pointer-events-none absolute inset-0 bg-gradient-to-br to-transparent opacity-0 transition-opacity"
-                    aria-hidden="true"
-                  />
-                  {Icon ? (
-                    <Icon className="text-muted-foreground relative size-8 grayscale transition-all" />
-                  ) : (
-                    <img
-                      src={`/images/providers/${storage.image}`}
-                      class="relative size-8 grayscale transition-all"
-                      alt={storage.name}
-                    />
-                  )}
-                  <div class="relative min-w-0 flex-1">
-                    <p class="truncate text-sm font-semibold">{storage.name}</p>
-                    <p class="text-muted-foreground truncate text-xs">
-                      {storage.description}
-                    </p>
-                  </div>
+  <div class="browser">
+    <fieldset>
+      <legend class="sr-only">Browse storage options</legend>
+      {storageOptions.map(({ label, providers }, index) => (
+        <Fragment>
+          <label>
+            <input
+              class="sr-only"
+              type="radio"
+              name="storage-type"
+              checked={index === 0}
+            />
+            {label}
+          </label>
+          <ul aria-label={label + " storage"}>
+            {providers.map(({ name, description, icon: Icon }) => (
+              <li>
+                <span class="icon" aria-hidden="true">
+                  <Icon className="size-8" />
+                </span>
+                <div>
+                  <h3>{name}</h3>
+                  <p>{description}</p>
                 </div>
-              );
-            })}
-          </div>
-        ))
-      }
-    </div>
-    <div
-      class="from-background pointer-events-none absolute bottom-0 left-0 h-24 w-full bg-gradient-to-t to-transparent"
-    >
-    </div>
+              </li>
+            ))}
+          </ul>
+        </Fragment>
+      ))}
+    </fieldset>
   </div>
-
-  <p
-    class="text-muted-foreground/70 storages-mono mt-6 inline-flex items-center gap-2 text-[0.62rem] font-bold uppercase tracking-[0.18em] sm:text-[0.68rem]"
-  >
-    <span class="bg-border h-px w-8"></span>
-    + 70 more via RClone
-    <span class="bg-border h-px w-8"></span>
-  </p>
 </section>
 
 <style>
-  .storages-mono {
-    font-family: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  section {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    align-items: center;
+    gap: 8%;
+    padding: clamp(3rem, 5.2vw, 5.5rem);
+    background: var(--secondary);
+    border-radius: 2.25rem;
+  }
+
+  .intro p {
+    color: var(--muted-foreground);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    margin: 1.5rem auto;
+    max-width: 27rem;
+  }
+
+  .browser {
+    min-width: 0;
+    background: var(--background);
+    padding: 1rem;
+    border-radius: 1.5rem;
+    box-shadow:
+      0 16px 36px -12px #0000001c,
+      0 2px 6px #0000000d;
+    border: 1px solid var(--border);
+  }
+  fieldset {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    min-width: 0;
+  }
+  fieldset::before {
+    content: "";
+    grid-area: 1 / 1;
+    background: var(--foreground);
+    border-radius: var(--radius);
+    transition: transform 280ms cubic-bezier(0.25, 0.85, 0.25, 1.05);
+  }
+  fieldset:has(label:nth-of-type(2) :checked)::before {
+    transform: translateX(100%);
+  }
+  fieldset:has(label:nth-of-type(3) :checked)::before {
+    transform: translateX(200%);
+  }
+  label {
+    grid-row: 1;
+    position: relative;
+    text-align: center;
+    font-weight: 500;
+    padding: 0.65rem 0;
+    cursor: pointer;
+    color: var(--muted-foreground);
+    font-size: 0.9375rem;
+    border-radius: var(--radius);
+    transition: color 200ms;
+  }
+  label:first-of-type {
+    grid-column: 1;
+  }
+  label:hover {
+    color: var(--link);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--link);
+  }
+  label:has(:checked) {
+    color: var(--background);
+  }
+
+  ul {
+    display: none;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 0.5rem 0.75rem 0;
+  }
+  label:has(:checked) + ul {
+    display: block;
+  }
+  ul li {
+    display: flex;
+    align-items: center;
+    min-height: 4.875rem;
+    gap: 1rem;
+  }
+  ul li + li {
+    border-top: 1px solid var(--border);
+  }
+  .icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex-shrink: 0;
+    border-radius: 0.875rem;
+    background-color: var(--secondary);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .icon {
+      animation: arrive 340ms cubic-bezier(0.2, 0.8, 0.25, 1.15) backwards;
+    }
+    li:nth-child(2) .icon {
+      animation-delay: 35ms;
+    }
+    li:nth-child(3) .icon {
+      animation-delay: 70ms;
+    }
+    li:nth-child(4) .icon {
+      animation-delay: 105ms;
+    }
+    .icon :global(svg) {
+      transition: transform 320ms cubic-bezier(0.2, 0.8, 0.25, 1.6);
+    }
+    @media (hover: hover) {
+      li:hover .icon :global(svg) {
+        transform: translateY(-2px) rotate(-7deg) scale(1.12);
+      }
+    }
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem) scale(0.82);
+    }
+  }
+  h3 {
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+  li p {
+    color: var(--muted-foreground);
+    font-size: 0.86rem;
+  }
+
+  @media (max-width: 57rem) {
+    section {
+      grid-template-columns: 1fr;
+      gap: 2.25rem;
+      padding: 3rem 1rem 1rem;
+    }
+    .intro {
+      text-align: center;
+      padding-inline: 0.75rem;
+    }
+    .browser {
+      width: min(100%, 30rem);
+      margin-inline: auto;
+    }
+    .intro p {
+      font-size: 1rem;
+      margin: 1.2rem auto;
+    }
+  }
+  @media (max-width: 30rem) {
+    .browser {
+      padding: 0.75rem;
+    }
+    ul {
+      padding-inline: 0.25rem;
+    }
+    li {
+      gap: 0.75rem;
+    }
+    li p {
+      font-size: 0.8rem;
+    }
+    .icon {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
   }
 </style>

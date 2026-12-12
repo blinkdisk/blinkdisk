@@ -1,32 +1,90 @@
 ---
-import BaseLayout from "@marketing/layouts/BaseLayout.astro";
+import ArrowLeftIcon from "@lucide/astro/icons/arrow-left";
+import PawPrintIcon from "@lucide/astro/icons/paw-print";
+import DefaultLayout from "@marketing/layouts/DefaultLayout.astro";
 ---
 
-<BaseLayout
-  title="Page Not Found"
+<DefaultLayout
+  title="Page not found"
   description="The page you're looking for doesn't exist."
 >
-  <div class="flex min-h-screen flex-col items-center">
-    <div class="mt-auto"></div>
-    <div class="flex max-w-[80vw] flex-col items-center sm:max-w-sm">
-      <h1 class="text-primary text-lg font-medium uppercase tracking-widest">
-        404 - Not Found
-      </h1>
-      <p class="mt-4 text-center text-4xl font-bold sm:text-5xl">
-        This page was
-        <br class="hidden sm:block" /> not backed up.
-      </p>
-      <p class="text-muted-foreground mt-4 text-center text-sm sm:text-base">
-        We tried restoring it, but it's gone forever.
-        <br class="hidden sm:block" /> (You do have your files backed up… right?)
-      </p>
-      <a
-        href="/"
-        class="bg-primary text-primary-foreground hover:bg-primary/90 mt-10 inline-flex h-11 items-center justify-center rounded-md px-8 text-base font-medium transition-colors"
-      >
-        Back to Home
-      </a>
+  <section class="wrap">
+    <div class="valley scene" aria-hidden="true"></div>
+    <div class="souvenir lost" aria-hidden="true">
+      <div class="trail">
+        <PawPrintIcon size={16} fill="currentColor" />
+        <PawPrintIcon size={16} fill="currentColor" />
+        <PawPrintIcon size={16} fill="currentColor" />
+      </div>
     </div>
-    <div class="mb-auto"></div>
-  </div>
-</BaseLayout>
+    <p class="kicker">404 · Page not found</p>
+    <h1 class="page-title">This page wasn’t backed up</h1>
+    <p class="page-lead">
+      Milo checked the map twice. Let’s get you back on the trail.
+    </p>
+    <a class="action primary-action" href="/">
+      <ArrowLeftIcon size={18} />
+      Back to BlinkDisk
+    </a>
+  </section>
+</DefaultLayout>
+<style>
+  section {
+    text-align: center;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    padding: calc(var(--nav-height) + 2rem) 0 12rem;
+    min-height: 90svh;
+  }
+  section .souvenir {
+    position: relative;
+    width: clamp(9rem, 15vw, 12rem);
+    margin-bottom: 1.2rem;
+  }
+  .trail {
+    position: absolute;
+    right: 97%;
+    bottom: 10%;
+    width: 52%;
+    display: flex;
+    justify-content: space-between;
+    color: var(--link);
+    transform: rotate(12deg);
+  }
+  .trail :global(svg) {
+    transform: rotate(40deg);
+    opacity: 0.3;
+    transition: opacity 240ms 120ms;
+  }
+  .trail :global(svg:first-child) {
+    transform: translateY(28%) rotate(9deg);
+    opacity: 0.12;
+    transition-delay: 0ms;
+  }
+  .trail :global(svg:last-child) {
+    transform: translateY(44%) rotate(62deg);
+    opacity: 0.5;
+    transition-delay: 240ms;
+  }
+  section:has(.action:is(:hover, :focus-visible)) .trail :global(svg) {
+    opacity: 0.85;
+  }
+  h1 {
+    margin-top: 1rem;
+    max-width: 16ch;
+  }
+  section .page-lead {
+    max-width: 23rem;
+    text-wrap: balance;
+    color: var(--foreground);
+  }
+  section .scene {
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+  }
+  .action {
+    margin-top: 2rem;
+  }
+</style>

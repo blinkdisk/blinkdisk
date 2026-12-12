@@ -1,0 +1,191 @@
+---
+import CalendarIcon from "@lucide/astro/icons/calendar";
+import CheckIcon from "@lucide/astro/icons/check";
+import ChevronDownIcon from "@lucide/astro/icons/chevron-down";
+import CopyIcon from "@lucide/astro/icons/copy";
+import ShareIcon from "@lucide/astro/icons/share";
+
+const link = new URL("/download", Astro.site);
+---
+
+<div class="handoff-actions" data-handoff={link.href}>
+  <button type="button" class="action primary-action" data-share hidden>
+    <ShareIcon size={17} /> Share download link
+  </button>
+  <button type="button" class="action primary-action" data-copy>
+    <CopyIcon size={17} />
+    <CheckIcon size={17} />
+    <span aria-live="polite">Copy download link</span>
+  </button>
+  <button
+    type="button"
+    class="action secondary-action"
+    aria-expanded="false"
+    aria-controls="calendar-options"
+  >
+    <CalendarIcon size={17} />
+    Remind me
+    <ChevronDownIcon size={15} />
+  </button>
+  <div id="calendar-options" hidden>
+    <a data-google target="_blank" rel="noopener noreferrer">Google Calendar</a>
+    <a data-outlook target="_blank" rel="noopener noreferrer">Outlook</a>
+    <a download="BlinkDisk.ics">Apple Calendar or other (.ics)</a>
+  </div>
+  <output></output>
+</div>
+
+<script>
+  import { downloadReminder } from "@marketing/utils/download-reminder";
+
+  const actions = document.querySelector<HTMLElement>("[data-handoff]")!;
+  const url = actions.dataset.handoff!;
+  const share = actions.querySelector<HTMLButtonElement>("[data-share]")!;
+  const copy = actions.querySelector<HTMLButtonElement>("[data-copy]")!;
+  const copyLabel = copy.querySelector("span")!;
+  const remind = actions.querySelector<HTMLButtonElement>("[aria-expanded]")!;
+  const options = actions.querySelector<HTMLElement>("#calendar-options")!;
+  const feedback = actions.querySelector("output")!;
+
+  if (typeof navigator.share === "function") {
+    share.hidden = false;
+    copy.classList.replace("primary-action", "secondary-action");
+    copyLabel.textContent = "Copy link";
+    share.addEventListener("click", async () => {
+      feedback.value = "";
+      try {
+        await navigator.share({ title: "Download BlinkDisk", url });
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        feedback.value = "Couldn’t open sharing. Try copying the link instead.";
+      }
+    });
+  }
+
+  const originalLabel = copyLabel.textContent;
+  let resetTimer: number;
+  function resetCopy() {
+    window.clearTimeout(resetTimer);
+    copy.classList.remove("copied");
+    copyLabel.textContent = originalLabel;
+  }
+  copy.addEventListener("click", async () => {
+    resetCopy();
+    try {
+      await navigator.clipboard.writeText(url);
+      feedback.value = "";
+      copy.classList.add("copied");
+      copyLabel.textContent = "Link copied";
+      resetTimer = window.setTimeout(resetCopy, 2400);
+    } catch {
+      feedback.value = `Copy this link manually: ${url}`;
+    }
+  });
+
+  function closeOptions() {
+    options.hidden = true;
+    remind.setAttribute("aria-expanded", "false");
+  }
+  remind.addEventListener("click", () => {
+    if (!options.hidden) return closeOptions();
+    feedback.value = "";
+    const { google, outlook, calendar } = downloadReminder(url);
+    options.querySelector<HTMLAnchorElement>("[data-google]")!.href = google;
+    options.querySelector<HTMLAnchorElement>("[data-outlook]")!.href = outlook;
+    options.querySelector<HTMLAnchorElement>("[download]")!.href = calendar;
+    options.hidden = false;
+    remind.setAttribute("aria-expanded", "true");
+    options.scrollIntoView({ block: "nearest" });
+  });
+  options.addEventListener("click", (event) => {
+    if (event.target instanceof HTMLAnchorElement) {
+      closeOptions();
+      remind.focus({ preventScroll: true });
+    }
+  });
+  actions.closest("dialog")?.addEventListener("close", () => {
+    closeOptions();
+    resetCopy();
+    feedback.value = "";
+  });
+</script>
+
+<style>
+  .handoff-actions {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    text-align: center;
+  }
+  .handoff-actions > * {
+    grid-column: 1 / -1;
+  }
+  .handoff-actions [hidden],
+  [data-copy].copied :global(svg:first-child),
+  [data-copy]:not(.copied) :global(svg:last-of-type),
+  output:empty {
+    display: none;
+  }
+  .handoff-actions [data-share]:not([hidden]) ~ button {
+    grid-column: auto;
+  }
+  .handoff-actions .secondary-action {
+    gap: 0.35rem;
+    padding: 0 0.4rem;
+    font-size: 0.875rem;
+  }
+  [aria-expanded="true"] :global(svg:last-child) {
+    transform: rotate(180deg);
+  }
+  #calendar-options {
+    text-align: left;
+    border-radius: var(--action-radius);
+    border: 1px solid var(--border);
+    padding: 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  #calendar-options a {
+    display: block;
+    border-radius: var(--radius);
+    padding: 0.75rem 1rem;
+  }
+  #calendar-options a:is(:hover, :focus-visible) {
+    background: var(--secondary);
+  }
+  output {
+    font-size: 0.875rem;
+    color: var(--link);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+  @media (max-width: 23rem) {
+    .secondary-action :global(svg:first-child),
+    [data-copy].secondary-action :global(svg) {
+      display: none;
+    }
+  }
+  @media (max-height: 29rem) and (min-width: 37rem) {
+    :global(#mobile-handoff) .handoff-actions {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+    :global(#mobile-handoff) .handoff-actions:has([data-share]:not([hidden])) {
+      grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+    }
+    :global(#mobile-handoff) button {
+      grid-column: auto;
+      padding: 0 0.3rem;
+      font-size: 0.875rem;
+      min-height: 2.875rem;
+    }
+    :global(#mobile-handoff) #calendar-options:not([hidden]) {
+      display: flex;
+      text-align: center;
+    }
+    :global(#mobile-handoff) #calendar-options a {
+      flex: auto;
+      padding: 0.75rem 0.5rem;
+    }
+  }
+</style>

@@ -1,6 +1,6 @@
 const GITHUB_REPO = "blinkdisk/blinkdisk";
 
-export async function getLatestReleaseVersion(): Promise<string> {
+export async function getLatestReleaseVersion(): Promise<string | undefined> {
   try {
     const response = await fetch(
       `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`,
@@ -24,6 +24,6 @@ export async function getLatestReleaseVersion(): Promise<string> {
     return data.tag_name;
   } catch (error) {
     console.warn("Failed to fetch latest GitHub release version:", error);
-    return "v1";
+    return undefined;
   }
 }

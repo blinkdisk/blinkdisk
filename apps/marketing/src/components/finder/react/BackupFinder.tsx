@@ -3,7 +3,7 @@ import { Badge } from "@blinkdisk/ui/badge";
 import { Button } from "@blinkdisk/ui/button";
 import { cn } from "@blinkdisk/utils/class";
 import type { NormalizedBackupTool } from "@blinkdisk/utils/tools";
-import { SlidersHorizontalIcon } from "lucide-react";
+import { SearchIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ComparisonBar } from "./backup-finder/ComparisonBar";
@@ -42,6 +42,7 @@ function getInitialOpenGroups(filters: Filters): FilterGroupId[] {
 }
 
 export function BackupFinder({ tools }: BackupFinderProps) {
+  const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<Filters>(emptyFilters);
   const [openGroups, setOpenGroups] =
     useState<FilterGroupId[]>(DEFAULT_OPEN_GROUPS);
@@ -98,6 +99,7 @@ export function BackupFinder({ tools }: BackupFinderProps) {
     const params = new URLSearchParams(window.location.search);
     if (Array.from(params.keys()).length > 0) {
       const parsedFilters = parseFromParams(params);
+      setQuery(params.get("q") ?? "");
       setFilters(parsedFilters);
       setOpenGroups(getInitialOpenGroups(parsedFilters));
     }
@@ -131,18 +133,22 @@ export function BackupFinder({ tools }: BackupFinderProps) {
     if (!hydrated.current) return;
 
     const params = serialiseToParams(filters);
+    if (query.trim()) params.set("q", query.trim());
     const queryString = params.toString();
     const nextUrl = `${window.location.pathname}${queryString ? `?${queryString}` : ""}${window.location.hash}`;
 
     window.history.replaceState(null, "", nextUrl);
-  }, [filters]);
+  }, [filters, query]);
 
   const { results, zeroMatches } = useMemo(() => {
     const scoredTools = tools.map((tool) => ({
       tool,
       ...toolMatchesFilters(tool, filters),
     }));
-    const matchingTools = scoredTools.filter((tool) => tool.matches);
+    const term = query.trim().toLowerCase();
+    const matchingTools = scoredTools.filter(
+      ({ matches, tool }) => matches && tool.name.toLowerCase().includes(term),
+    );
 
     matchingTools.sort((left, right) => {
       if (right.fullCount !== left.fullCount) {
@@ -160,7 +166,7 @@ export function BackupFinder({ tools }: BackupFinderProps) {
       results: matchingTools.map((tool) => tool.tool),
       zeroMatches: matchingTools.length === 0,
     };
-  }, [tools, filters]);
+  }, [tools, filters, query]);
 
   const selectedComparisonTools = useMemo(
     () =>
@@ -170,7 +176,7 @@ export function BackupFinder({ tools }: BackupFinderProps) {
     [selectedComparisonSlugs, tools],
   );
 
-  const activeCount = countActive(filters);
+  const activeCount = countActive(filters) + Number(!!query.trim());
   const canCompare = selectedComparisonSlugs.length >= 1;
 
   const toggleGroup = (group: FilterGroupId) => {
@@ -227,6 +233,7 @@ export function BackupFinder({ tools }: BackupFinderProps) {
   };
 
   const resetAll = () => {
+    setQuery("");
     setCountryQuery("");
     setFilters(emptyFilters());
   };
@@ -257,9 +264,20 @@ export function BackupFinder({ tools }: BackupFinderProps) {
 
   return (
     <>
+      <label className="mb-8 flex cursor-text items-center gap-3 rounded-2xl border bg-[var(--panel)] px-5 shadow-sm focus-within:border-primary">
+        <SearchIcon className="size-5 shrink-0 text-muted-foreground" />
+        <input
+          type="search"
+          aria-label="Search tools"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={`Search ${tools.length} backup tools`}
+          className="h-14 min-w-0 flex-1 outline-none!"
+        />
+      </label>
       <div
         className={cn(
-          "grid grid-cols-1 gap-6 md:grid-cols-[18rem_1fr] md:gap-8 lg:grid-cols-[20rem_1fr]",
+          "grid grid-cols-1 gap-6 md:grid-cols-[16rem_minmax(0,1fr)] md:gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]",
           selectedComparisonSlugs.length > 0 && "pb-40 md:pb-32",
         )}
       >
@@ -277,7 +295,7 @@ export function BackupFinder({ tools }: BackupFinderProps) {
               </Badge>
             )}
           </Button>
-          <p className="text-muted-foreground text-sm">
+          <p aria-live="polite" className="text-muted-foreground text-sm">
             {results.length} {results.length === 1 ? "match" : "matches"}
           </p>
         </div>

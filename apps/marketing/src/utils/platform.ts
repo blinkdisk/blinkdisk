@@ -1,5 +1,12 @@
 export type Platform = "macos" | "windows" | "linux";
 
+export function isMobileDevice() {
+  return (
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+  );
+}
+
 export function getPlatformFromOS(os: string | undefined): Platform | null {
   if (os === "macOS") return "macos";
 

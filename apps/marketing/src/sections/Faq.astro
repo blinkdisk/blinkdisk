@@ -1,36 +1,112 @@
 ---
-import FaqList from "@marketing/components/FaqList.astro";
-import { faqs } from "@marketing/data/faqs";
+import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
+import PlusIcon from "@lucide/astro/icons/plus";
+import { faqs as defaultFaqs } from "@marketing/data/faqs";
+
+type Props = {
+  faqs?: typeof defaultFaqs;
+};
+
+const { faqs = defaultFaqs } = Astro.props;
 ---
 
-<section id="faqs" class="mx-auto pb-16 pt-16 sm:pb-24 sm:pt-24">
-  <div class="w-content mx-auto flex flex-col items-center text-center">
-    <h2 class="text-center text-4xl font-bold sm:text-5xl">
-      Questions & Answers
-    </h2>
-    <p class="text-muted-foreground mt-4 text-center text-sm md:text-base">
-      Still have questions? Here are answers to some frequently asked questions.
-    </p>
+<section id="faqs" class="wrap">
+  <div>
+    <h2>Common questions</h2>
+    <p>Something else on your mind?</p>
+    <a class="text-link" href="mailto:hi@blinkdisk.com">
+      Get in touch <ArrowUpRightIcon size={17} />
+    </a>
   </div>
-
-  <div class="relative mt-10 sm:mt-16">
-    <FaqList faqs={faqs} />
-  </div>
-
-  <!-- Bottom helper -->
-  <div class="w-content mx-auto mt-10 flex flex-col items-center sm:mt-14">
-    <span
-      class="text-muted-foreground/70 inline-flex items-center gap-2 font-mono text-[0.62rem] font-bold uppercase tracking-[0.18em] sm:text-[0.68rem]"
-    >
-      <span class="bg-border h-px w-8"></span>
-      Still curious?
-      <span class="bg-border h-px w-8"></span>
-    </span>
-    <p class="text-muted-foreground mt-3 text-sm">
-      Reach us at <a
-        href="mailto:hi@blinkdisk.com"
-        class="text-primary font-medium hover:underline">hi@blinkdisk.com</a
-      >
-    </p>
+  <div id="problems">
+    {faqs.map(({ question, answer }) => (
+      <details>
+        <summary>
+          {question}
+          <PlusIcon size={20} aria-hidden="true" />
+        </summary>
+        <p>{answer}</p>
+      </details>
+    ))}
   </div>
 </section>
+
+<style>
+  section {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: 5%;
+    margin-block: var(--section-spacing);
+  }
+  p {
+    color: var(--muted-foreground);
+    margin: 1.5rem 0 0.5rem;
+    line-height: 1.65;
+  }
+  details {
+    border-bottom: 1px solid var(--border);
+  }
+  details:first-child {
+    border-top: 1px solid var(--border);
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-weight: 500;
+    padding-block: 1.5rem;
+    font-size: clamp(1rem, 1.5vw, 1.125rem);
+    letter-spacing: -0.03em;
+    gap: 1rem;
+  }
+  summary:hover,
+  details[open] summary {
+    color: var(--link);
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary :global(svg) {
+    flex-shrink: 0;
+    transition: transform 200ms;
+  }
+  details[open] :global(svg) {
+    transform: rotate(45deg);
+  }
+  details p {
+    margin: 0;
+    padding: 0 1.5rem 1.5rem 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) and
+      selector(details::details-content) {
+      details::details-content {
+        interpolate-size: allow-keywords;
+        height: 0;
+        opacity: 0;
+        overflow: clip;
+        transition:
+          height 250ms ease-in-out,
+          opacity 180ms ease,
+          content-visibility 250ms allow-discrete;
+      }
+      details[open]::details-content {
+        height: auto;
+        opacity: 1;
+      }
+    }
+  }
+  @media (max-width: 48rem) {
+    section {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    summary {
+      padding-block: 1.15rem;
+    }
+    p {
+      margin-top: 1rem;
+    }
+  }
+</style>

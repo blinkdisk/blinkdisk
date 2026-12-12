@@ -8,6 +8,7 @@ const footerLinks = {
   product: [
     { label: "Download", href: "/download" },
     { label: "CloudBlink", href: "/cloudblink" },
+    { label: "Affiliates", href: "/affiliates" },
     {
       label: "Roadmap",
       href: "https://github.com/orgs/blinkdisk/projects/2",
@@ -17,7 +18,9 @@ const footerLinks = {
   resources: [
     { label: "Blog", href: "/blog" },
     { label: "Finder", href: "/tool/backup-tool-finder" },
-    { label: "Compare", href: "/compare/blinkdisk" },
+    { label: "Compare", href: "/compare" },
+    { label: "Glossary", href: "/glossary" },
+    { label: "Code stats", href: "/tool/code" },
   ],
   support: [
     {
@@ -28,13 +31,14 @@ const footerLinks = {
     { label: "Email", href: "mailto:support@blinkdisk.com", external: true },
     {
       label: "Billing",
-      href: "http://polar.sh/blinkdisk/portal",
+      href: "https://polar.sh/blinkdisk/portal",
       external: true,
     },
   ],
   legal: [
     { label: "Privacy", href: "/privacy" },
     { label: "Terms", href: "/terms" },
+    { label: "Refunds", href: "/refunds" },
     { label: "Imprint", href: "/imprint" },
   ],
 };
@@ -65,7 +69,7 @@ const currentYear = new Date().getUTCFullYear();
           <Logo class="h-7 select-none" />
         </a>
         <p class="text-muted-foreground mt-4 text-sm">
-          The easiest way to backup your files.
+          The easiest way to back up your files.
         </p>
         <div class="mt-6 flex justify-center gap-4 md:justify-start">
           {

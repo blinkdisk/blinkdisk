@@ -92,12 +92,7 @@ export default function BlinkDiskPricingCalculator() {
           >
             <TabsList className="w-full">
               <TabsTrigger value="MONTHLY">Monthly</TabsTrigger>
-              <TabsTrigger value="YEARLY">
-                Yearly
-                <span className="bg-primary/10 text-primary ml-1 rounded px-1 py-0.5 text-[10px]">
-                  -25%
-                </span>
-              </TabsTrigger>
+              <TabsTrigger value="YEARLY">Yearly</TabsTrigger>
             </TabsList>
           </Tabs>
         )}

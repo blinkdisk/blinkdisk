@@ -6,124 +6,150 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@blinkdisk/ui/combobox";
-import { PlusIcon, XIcon } from "lucide-react";
+import { ArrowRightIcon, PlusIcon, XIcon } from "lucide-react";
+import { useState } from "react";
 
-type ToolSelectorProps = {
-  tools: { label: string; value: string }[];
-  selectedSlugs: string[];
-  index: number;
-  showRemove?: boolean;
+type Option = { value: string; label: string };
+type ChoiceProps = {
+  id: string;
+  tools: Option[];
+  label: string;
+  selected?: Option | null;
+  onSelect: (option: Option | null) => void;
+  placeholder?: string;
 };
+
+function Choice({
+  id,
+  tools,
+  label,
+  selected,
+  onSelect,
+  placeholder = "Search by name…",
+}: ChoiceProps) {
+  return (
+    <Combobox<Option> items={tools} value={selected} onValueChange={onSelect}>
+      <ComboboxInput
+        id={id}
+        className="h-12 w-full rounded-xl [&_input]:text-ellipsis"
+        aria-label={label}
+        placeholder={placeholder}
+      />
+      <ComboboxContent>
+        <ComboboxEmpty>No matches</ComboboxEmpty>
+        <ComboboxList>
+          {(item) => (
+            <ComboboxItem key={item.value} value={item}>
+              {item.label}
+            </ComboboxItem>
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </Combobox>
+  );
+}
+
+type SelectorProps = { tools: Option[]; selectedSlugs: string[] };
 
 export function ToolSelector({
   tools,
   selectedSlugs,
   index,
-  showRemove,
-}: ToolSelectorProps) {
-  const currentSlug = selectedSlugs[index];
-
-  const handleValueChange = (newSlug: string | null) => {
-    const newSlugs = [...selectedSlugs];
-    if (newSlug) newSlugs[index] = newSlug;
-    window.location.href = `/compare/${newSlugs.join("-vs-")}`;
-  };
-
-  const handleRemove = () => {
-    const newSlugs = selectedSlugs.filter((_, i) => i !== index);
-    if (newSlugs.length === 0) {
-      window.location.href = "/compare";
-    } else {
-      window.location.href = `/compare/${newSlugs.join("-vs-")}`;
-    }
-  };
-
+}: SelectorProps & { index: number }) {
+  const remaining = selectedSlugs.filter((_, i) => i !== index);
+  const available = tools.filter((tool) => !selectedSlugs.includes(tool.value));
   return (
-    <div className="flex gap-2">
-      <Combobox
-        items={tools}
-        onValueChange={(item) => item && handleValueChange(item.value)}
-        value={tools.find((t) => t.value === currentSlug) ?? null}
-      >
-        <ComboboxInput className="h-11 flex-1" placeholder="Select a tool..." />
-        <ComboboxContent>
-          <ComboboxEmpty>No items found.</ComboboxEmpty>
-          <ComboboxList>
-            {(item) => (
-              <ComboboxItem key={item.value} value={item}>
-                {item.label}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>
-
-      {showRemove && (
-        <button
-          type="button"
-          onClick={handleRemove}
-          className="border-input bg-background text-muted-foreground hover:bg-accent hover:text-foreground flex h-11 w-11 shrink-0 items-center justify-center rounded-md border transition-colors"
-          aria-label="Remove from comparison"
-        >
-          <XIcon className="size-4" />
-        </button>
+    <div className="flex items-center justify-end gap-2">
+      {available.length > 0 && (
+        <Choice
+          tools={available}
+          id={`replace-tool-${index}`}
+          label="Replace tool"
+          placeholder="Replace tool…"
+          onSelect={(item) => {
+            if (!item) return;
+            const updated = [...selectedSlugs];
+            updated[index] = item.value;
+            window.location.href = `/compare/${updated.join("-vs-")}`;
+          }}
+        />
       )}
+      <a
+        className="border-input text-muted-foreground hover:bg-accent hover:text-foreground grid size-12 shrink-0 place-items-center rounded-xl border transition-colors"
+        href={
+          remaining.length ? `/compare/${remaining.join("-vs-")}` : "/compare"
+        }
+        aria-label="Remove from comparison"
+      >
+        <XIcon className="size-4" />
+      </a>
     </div>
   );
 }
 
-type AddToolButtonProps = {
-  tools: { label: string; value: string }[];
-  selectedSlugs: string[];
-};
-
-export function AddToolButton({ tools, selectedSlugs }: AddToolButtonProps) {
-  const availableTools = tools.filter(
-    (tool) => !selectedSlugs.includes(tool.value),
-  );
-
-  const handleAddTool = (slug: string) => {
-    const newSlugs = [...selectedSlugs, slug];
-    window.location.href = `/compare/${newSlugs.join("-vs-")}`;
-  };
-
-  if (availableTools.length === 0) {
-    return null;
-  }
-
-  const isFirstTool = selectedSlugs.length === 0;
-  const helperText = isFirstTool
-    ? "Choose a tool to start comparing"
-    : "Choose another tool to add it to your comparison";
-
+export function AddToolButton({ tools, selectedSlugs }: SelectorProps) {
+  const available = tools.filter((tool) => !selectedSlugs.includes(tool.value));
   return (
-    <div className="border-muted-foreground/30 from-muted/50 to-muted/20 flex h-full min-h-[280px] flex-col items-center justify-center gap-4 rounded-lg border-2 border-dashed bg-gradient-to-b p-6">
+    <div className="border-primary/30 bg-primary/5 flex h-full min-h-64 flex-col items-center justify-center gap-4 rounded-3xl border border-dashed p-6">
       <div className="bg-primary/10 text-primary border-primary/20 flex size-12 items-center justify-center rounded-xl border">
         <PlusIcon className="size-6" />
       </div>
-      <div className="text-center">
-        <h3 className="text-foreground text-xl font-semibold">
-          Add {isFirstTool ? "a" : "another"} tool
-        </h3>
-        <p className="text-muted-foreground mt-1 text-sm">{helperText}</p>
-      </div>
+      <h3 className="text-xl font-semibold">Add another tool</h3>
+      <Choice
+        tools={available}
+        id="add-tool"
+        label="Add a tool"
+        onSelect={(item) => {
+          if (item)
+            window.location.href = `/compare/${[...selectedSlugs, item.value].join("-vs-")}`;
+        }}
+      />
+    </div>
+  );
+}
 
-      <Combobox<{ label: string; value: string }>
-        items={availableTools}
-        onValueChange={(item) => item && handleAddTool(item.value)}
+export function ComparisonBuilder({ tools }: { tools: Option[] }) {
+  const [first, setFirst] = useState<Option | null>(
+    tools.find((tool) => tool.value === "blinkdisk") ?? null,
+  );
+  const [second, setSecond] = useState<Option | null>(null);
+  return (
+    <div className="panel grid items-end gap-5 p-5 sm:p-8 lg:grid-cols-[1fr_1fr_auto]">
+      <div className="min-w-0">
+        <label className="mb-2 block text-sm font-medium" htmlFor="first-tool">
+          First tool
+        </label>
+        <Choice
+          id="first-tool"
+          tools={tools.filter((tool) => tool !== second)}
+          label="First tool"
+          selected={first}
+          onSelect={setFirst}
+        />
+      </div>
+      <div className="min-w-0">
+        <label className="mb-2 block text-sm font-medium" htmlFor="second-tool">
+          Second tool
+        </label>
+        <Choice
+          id="second-tool"
+          tools={tools.filter((tool) => tool !== first)}
+          label="Second tool"
+          selected={second}
+          onSelect={setSecond}
+        />
+      </div>
+      <a
+        className="action primary-action min-h-12! aria-disabled:cursor-default! aria-disabled:opacity-55"
+        aria-disabled={!first || !second}
+        href={
+          first && second
+            ? `/compare/${first.value}-vs-${second.value}`
+            : undefined
+        }
       >
-        <ComboboxInput placeholder="Select a tool..." />
-        <ComboboxContent>
-          <ComboboxEmpty>No items found.</ComboboxEmpty>
-          <ComboboxList>
-            {(item) => (
-              <ComboboxItem key={item.value} value={item}>
-                {item.label}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>
+        Compare <ArrowRightIcon size={18} />
+      </a>
     </div>
   );
 }

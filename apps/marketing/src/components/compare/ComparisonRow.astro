@@ -38,34 +38,34 @@ const IconComponent = labelIcon
   : null;
 ---
 
-<tr class="border-border/50 border-b last:border-b-0">
+<tr
+  data-same={
+    values.every(
+      (cell) =>
+        cell.value === values[0]?.value && cell.note === values[0]?.note,
+    ) || undefined
+  }
+  class="border-border/50 border-b last:border-b-0"
+>
   <td class="text-foreground px-4 py-3 text-sm">
     <div class="flex items-center gap-2 font-medium">
       {IconComponent && <IconComponent class="text-muted-foreground size-4" />}
-      {
-        labelLink ? (
-          <a
-            href={labelLink}
-            class="decoration-foreground/30 hover:text-primary underline underline-offset-2 transition-colors"
-          >
-            {label}
-          </a>
-        ) : (
-          label
-        )
-      }
+      {labelLink ? (
+        <a
+          href={labelLink}
+          class="decoration-foreground/30 hover:text-primary underline underline-offset-2 transition-colors"
+        >
+          {label}
+        </a>
+      ) : (
+        label
+      )}
     </div>
-    {
-      labelDescription && (
-        <div class="text-muted-foreground mt-0.5 text-xs">
-          {labelDescription}
-        </div>
-      )
-    }
+    {labelDescription && (
+      <div class="text-muted-foreground mt-0.5 text-xs">{labelDescription}</div>
+    )}
   </td>
-  {
-    values.map((value) => (
-      <ComparisonCell value={value} valueType={valueType} srText={srText} />
-    ))
-  }
+  {values.map((value) => (
+    <ComparisonCell value={value} valueType={valueType} srText={srText} />
+  ))}
 </tr>

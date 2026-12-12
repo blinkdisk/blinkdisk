@@ -1,19 +1,28 @@
 ---
 import { MARKETING_URL } from "astro:env/server";
-import CTA from "@marketing/components/CTA.astro";
+import Footer from "@marketing/components/Footer.astro";
+import MobileHandoff from "@marketing/components/MobileHandoff.astro";
 import { getFaqStructuredData } from "@marketing/data/faqs";
-import DefaultLayout from "@marketing/layouts/DefaultLayout.astro";
+import BaseLayout from "@marketing/layouts/BaseLayout.astro";
+import "@marketing/landing.css";
+import GetStarted from "@marketing/sections/cloudblink/GetStarted.astro";
 import Downloads from "@marketing/sections/Downloads.astro";
 import Faq from "@marketing/sections/Faq.astro";
 import Features from "@marketing/sections/Features.astro";
 import Hero from "@marketing/sections/Hero.astro";
+import LandingNav from "@marketing/sections/LandingNav.astro";
 import OpenSource from "@marketing/sections/OpenSource.astro";
-import Problems from "@marketing/sections/Problems.astro";
+import Pricing from "@marketing/sections/Pricing.astro";
+import Privacy from "@marketing/sections/Privacy.astro";
 import Quote from "@marketing/sections/Quote.astro";
-import Solution from "@marketing/sections/Solution.astro";
+import Recovery from "@marketing/sections/Recovery.astro";
+import Setup from "@marketing/sections/Setup.astro";
 import Storages from "@marketing/sections/Storages.astro";
+import { getLatestReleaseVersion } from "@marketing/utils/github";
 
 const siteUrl = MARKETING_URL ?? "https://blinkdisk.com";
+const description =
+  "BlinkDisk automatically backs up your files to your own storage or the cloud. Free, open-source backup software for Windows, macOS, and Linux.";
 
 const softwareSchema = {
   "@context": "https://schema.org",
@@ -21,8 +30,7 @@ const softwareSchema = {
   name: "BlinkDisk",
   applicationCategory: "UtilitiesApplication",
   operatingSystem: "Windows, macOS, Linux",
-  description:
-    "BlinkDisk is a desktop application that lets you effortlessly backup all your important files with just a few clicks.",
+  description,
   offers: {
     "@type": "Offer",
     price: "0",
@@ -49,25 +57,37 @@ const softwareSchema = {
     "Automatic backups",
     "File deduplication",
   ],
-  screenshot: `${siteUrl}/screenshots/light.png`,
-  softwareVersion: "1.0",
+  screenshot: `${siteUrl}/screenshots/home-light.webp`,
+  softwareVersion: import.meta.env.PROD
+    ? await getLatestReleaseVersion()
+    : undefined,
   downloadUrl: `${siteUrl}/download`,
 };
 
 const structuredData = [getFaqStructuredData(), softwareSchema];
 ---
 
-<DefaultLayout structuredData={structuredData} backgroundPattern>
-  <Hero />
-  <Problems />
-  <Solution />
-  <Quote />
-  <Features />
-  <Downloads />
-  <Storages />
-  <OpenSource />
-  <Faq />
-  <div class="pb-page">
-    <CTA />
-  </div>
-</DefaultLayout>
+<BaseLayout
+  title="Simple, automatic file backups"
+  description={description}
+  structuredData={structuredData}
+  bodyClass="landing"
+>
+  <LandingNav />
+  <main>
+    <Hero />
+    <Features />
+    <Recovery />
+    <Storages />
+    <Quote />
+    <Setup />
+    <Privacy />
+    <OpenSource />
+    <Pricing />
+    <Faq />
+    <Downloads />
+  </main>
+  <Footer />
+  <GetStarted />
+  <MobileHandoff />
+</BaseLayout>

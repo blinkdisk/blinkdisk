@@ -1,4 +1,5 @@
 ---
+import TableOfContents from "@marketing/components/TableOfContents.astro";
 import { marked } from "marked";
 
 type Props = {
@@ -14,20 +15,94 @@ function slugify(text: string): string {
   return slugified;
 }
 
+const headings: { depth: number; slug: string; text: string }[] = [];
+const policies = [
+  ["/privacy", "Privacy"],
+  ["/terms", "Terms"],
+  ["/refunds", "Refunds"],
+  ["/imprint", "Imprint"],
+];
+let title = "";
 const renderer = new marked.Renderer();
 renderer.heading = ({ text, depth }) => {
   const id = slugify(text);
+  if (depth === 1) {
+    title = text;
+    return "";
+  }
+  if (depth === 2) headings.push({ depth, slug: id, text });
   return `<h${depth} id="${id}" class="scroll-mt-32">${text}</h${depth}>`;
 };
 
 const html = await marked(content, { renderer });
 ---
 
-<div class="py-page flex min-h-screen flex-col items-center">
-  <div class="mt-auto"></div>
-  <article
-    class="prose dark:prose-invert md:prose-md max-w-[90vw] md:!max-w-[40rem]"
-    set:html={html}
-  />
-  <div class="mb-auto"></div>
-</div>
+<article class="reader wrap py-page">
+  <header>
+    <div class="masthead">
+      <div class="souvenir scroll" aria-hidden="true"></div>
+      <h1 class="page-title" id={slugify(title)}>
+        {title}
+      </h1>
+    </div>
+    <nav aria-label="Legal documents">
+      {policies.map(([href, label]) => (
+        <a
+          href={href}
+          aria-current={Astro.url.pathname === href ? "page" : undefined}
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
+  </header>
+  <div class="reading-grid">
+    <TableOfContents headings={headings} />
+    <div class="prose dark:prose-invert" set:html={html} />
+  </div>
+</article>
+<style>
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(0.9rem, 3vw, 2rem);
+    border-bottom: 1px solid var(--border);
+    font-size: clamp(0.85rem, 2vw, 1rem);
+    font-weight: 500;
+    color: var(--muted-foreground);
+  }
+  nav a {
+    padding-bottom: 0.8rem;
+    border-bottom: 2px solid transparent;
+  }
+  nav a:hover,
+  nav a[aria-current] {
+    color: var(--link);
+  }
+  nav a[aria-current] {
+    border-color: currentColor;
+  }
+  .reader .masthead .page-title {
+    margin: 0;
+  }
+  .reader .masthead {
+    margin-bottom: 1.75rem;
+  }
+  @media print {
+    :global(#landing-header),
+    :global(.toc),
+    :global(footer),
+    nav,
+    .souvenir {
+      display: none !important;
+    }
+    .reader,
+    .reading-grid,
+    .reader :global(.prose) {
+      display: block;
+      width: 100%;
+      max-width: none;
+      padding: 0;
+    }
+  }
+</style>

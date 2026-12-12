@@ -1,224 +1,374 @@
 ---
-import { Image } from "astro:assets";
 import DownloadIcon from "@lucide/astro/icons/download";
 import PlayIcon from "@lucide/astro/icons/play";
 import XIcon from "@lucide/astro/icons/x";
-import screenshotDark from "@marketing/assets/screenshots/dark.png";
-import screenshotLight from "@marketing/assets/screenshots/light.png";
-import Button from "@marketing/components/Button.astro";
-import GitHubIcon from "@marketing/components/icons/Github.astro";
+import Linux from "@marketing/components/icons/Linux.astro";
+import Macos from "@marketing/components/icons/Macos.astro";
+import Windows from "@marketing/components/icons/Windows.astro";
+
+const video = "https://www.youtube.com/watch?v=wAKE0aHJptM";
 ---
 
-<div class="pt-page flex flex-col items-center justify-center pb-16 sm:pb-24">
-  <div
-    class="flex max-w-[90vw] flex-col items-center text-center md:max-w-[39rem]"
-  >
-    <h1
-      class="mt-4 text-5xl text-[2.5rem] font-bold leading-tight tracking-tight md:text-6xl"
-    >
-      Backup your files
-      <br class="hidden sm:block" />
-      before it's too late
+<section class="hero" aria-labelledby="headline">
+  <div class="intro">
+    <div class="scenery valley" aria-hidden="true"></div>
+    <h1 id="headline">
+      Backups made <span>simple</span>
     </h1>
-    <p
-      class="text-muted-foreground mt-4 text-base sm:mt-6 sm:text-lg md:text-xl md:leading-relaxed"
-    >
-      BlinkDisk is a desktop application that lets you effortlessly create
-      backup copies of all your important files
-      <span class="hidden sm:inline"> with just a few clicks</span>.
+    <p>
+      BlinkDisk is a <a href="#open-source">free, open-source</a> app for
+      automatic, encrypted backups to your own storage or the cloud.
     </p>
-    <div class="mt-8 flex items-center gap-3 sm:hidden">
-      <Button
-        variant="secondary"
-        size="icon"
-        href="https://github.com/blinkdisk/blinkdisk"
-        target="_blank"
-        rel="noopener noreferrer"
+    <div class="actions">
+      <a href="/download" class="action primary-action" data-astro-prefetch>
+        <DownloadIcon size={19} stroke-width={2.25} />
+        <span data-download-button>Download for free</span>
+      </a>
+      <a
+        class="action secondary-action"
+        href={video}
+        data-demo
+        aria-haspopup="dialog"
       >
-        <span class="sr-only">GitHub</span>
-        <GitHubIcon />
-      </Button>
-      <Button href="/download">
-        <DownloadIcon class="mr-1.5 size-4 md:size-5" />
-        <span data-download-button>Download App</span>
-      </Button>
+        <PlayIcon size={16} fill="currentColor" />
+        Watch demo
+      </a>
     </div>
-    <div class="mt-12 hidden items-center gap-3 sm:flex">
-      <Button
-        variant="secondary"
-        size="icon-xl"
-        href="https://github.com/blinkdisk/blinkdisk"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <span class="sr-only">GitHub</span>
-        <GitHubIcon />
-      </Button>
-      <Button size="xl" href="/download">
-        <DownloadIcon class="mr-1.5 size-4 md:size-5" />
-        <span data-download-button>Download App</span>
-      </Button>
-    </div>
+    <ul class="platforms" aria-label="Available for">
+      <li>
+        <Windows class="size-[0.975rem]" /> Windows
+      </li>
+      <li>
+        <Macos class="size-[1.1rem] -mt-0.5" /> macOS
+      </li>
+      <li>
+        <Linux class="size-[1.1rem]" /> Linux
+      </li>
+    </ul>
   </div>
-  <div
-    id="hero-video-trigger"
-    class="lg:rounded-4xl relative mt-16 cursor-pointer overflow-hidden rounded-xl border shadow sm:mt-20 sm:rounded-2xl md:rounded-3xl dark:shadow-lg"
-  >
-    <Image
-      src={screenshotLight}
-      alt="Screenshot of the BlinkDisk desktop app"
-      class="w-content dark:hidden"
-      widths={[640, 960, 1280, 1600]}
-      sizes="(max-width: 640px) 90vw, (max-width: 1024px) 90vw, 1024px"
-      loading="eager"
-      fetchpriority="high"
-      quality={85}
-    />
-    <Image
-      src={screenshotDark}
-      alt="Screenshot of the BlinkDisk desktop app"
-      class="w-content hidden dark:block"
-      widths={[640, 960, 1280, 1600]}
-      sizes="(max-width: 640px) 90vw, (max-width: 1024px) 90vw, 1024px"
-      loading="eager"
-      fetchpriority="high"
-      quality={85}
-    />
-    <div
-      class="group absolute inset-0 flex items-center justify-center bg-opacity-0 transition-colors hover:bg-black/10"
-    >
-      <div
-        class="bg-foreground/20 border-foreground/20 sm:size-18 lg:size-22 flex size-16 items-center justify-center rounded-full border-2 shadow-2xl transition-transform group-hover:scale-110 md:size-20"
-      >
-        <PlayIcon class="text-foreground size-5/12 fill-current" />
-      </div>
-    </div>
-  </div>
-</div>
 
-<!-- Video Modal -->
-<dialog id="hero-video-modal" class="video-modal">
-  <div class="video-modal-content">
-    <button
-      id="hero-video-close"
-      class="video-modal-close"
-      aria-label="Close video"
-    >
-      <XIcon class="size-5" />
-    </button>
-    <div class="video-modal-iframe-wrapper">
-      <iframe
-        id="hero-video-iframe"
-        width="100%"
-        height="100%"
-        src=""
-        title="YouTube video player"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        referrerpolicy="strict-origin-when-cross-origin"
-        allowfullscreen></iframe>
-    </div>
+  <div class="preview">
+    <div
+      class="screen"
+      role="img"
+      aria-label="BlinkDisk showing recent backups to CloudBlink and an external drive"
+    ></div>
   </div>
+</section>
+
+<dialog id="demo" aria-label="BlinkDisk video demo">
+  <form method="dialog">
+    <button aria-label="Close demo">
+      <XIcon size={20} />
+    </button>
+  </form>
+  <iframe
+    title="BlinkDisk video demo"
+    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allowfullscreen
+  ></iframe>
 </dialog>
 
 <script>
-  const trigger = document.getElementById("hero-video-trigger");
-  const modal = document.getElementById(
-    "hero-video-modal",
-  ) as HTMLDialogElement;
-  const closeBtn = document.getElementById("hero-video-close");
-  const iframe = document.getElementById(
-    "hero-video-iframe",
-  ) as HTMLIFrameElement;
-
-  const videoUrl = "https://www.youtube.com/embed/wAKE0aHJptM?autoplay=1";
-
-  trigger?.addEventListener("click", () => {
-    iframe.src = videoUrl;
-    modal?.showModal();
-  });
-
-  closeBtn?.addEventListener("click", () => {
-    modal?.close();
-  });
-
-  modal?.addEventListener("close", () => {
-    iframe.src = "";
-  });
-
-  modal?.addEventListener("click", (e) => {
-    if (e.target === modal) {
-      modal.close();
-    }
+  const dialog = document.querySelector<HTMLDialogElement>("#demo")!;
+  const player = dialog.querySelector("iframe")!;
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    "[data-demo]",
+  )) {
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      player.src =
+        "https://www.youtube-nocookie.com/embed/wAKE0aHJptM?autoplay=1";
+      dialog.showModal();
+    });
+  }
+  dialog.addEventListener("close", () => player.removeAttribute("src"));
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
   });
 </script>
 
 <style>
-  .video-modal {
-    position: fixed;
-    inset: 0;
-    margin: auto;
-    padding: 0;
-    border: none;
-    background: transparent;
-    max-width: 90vw;
-    max-height: 90vh;
-    width: 100%;
-    height: fit-content;
+  .hero {
+    --showcase-width: clamp(34rem, 69vw, 65rem);
+    isolation: isolate;
   }
 
-  .video-modal::backdrop {
-    background: rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(4px);
-  }
-
-  .video-modal-content {
+  .intro {
     position: relative;
-    width: 100%;
-    max-width: 1152px;
-    margin: 0 auto;
-  }
-
-  .video-modal-close {
-    position: absolute;
-    top: -40px;
-    right: 0;
-    z-index: 10;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 9999px;
-    border: none;
-    background: rgba(255, 255, 255, 0.2);
-    color: white;
-    cursor: pointer;
-    transition: background-color 0.2s;
+    text-align: center;
+    padding: clamp(10rem, 12.5vw, 13rem) 1rem clamp(3rem, 4.6vw, 5rem);
+    background: var(--sky);
+    z-index: 0;
   }
 
-  .video-modal-close:hover {
-    background: rgba(255, 255, 255, 0.3);
+  .scenery {
+    position: absolute;
+    inset: clamp(1.25rem, 15vw - 14rem, 3.5rem) 0 clamp(-24rem, -23vw, -15rem);
+    mask-image: var(--valley-fade);
+    z-index: -1;
+    pointer-events: none;
   }
 
-  .video-modal-iframe-wrapper {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    border-radius: 12px;
-    overflow: hidden;
-    background: black;
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+  @media (width > 45rem) and (prefers-reduced-motion: no-preference) {
+    :global(.dark) .intro::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      left: 10%;
+      top: 34%;
+      width: clamp(5rem, 9vw, 10rem);
+      height: 2px;
+      border-radius: 100% 0 0 100%;
+      background: linear-gradient(90deg, #fffcea, #cec8ff99 20%, transparent);
+      filter: drop-shadow(0 0 4px #c6baff);
+      rotate: -24deg;
+      transform-origin: left center;
+      opacity: 0;
+      animation: shooting-star 950ms ease-in 1.6s;
+    }
   }
-
-  @media (min-width: 640px) {
-    .video-modal-iframe-wrapper {
-      border-radius: 16px;
+  @keyframes shooting-star {
+    from {
+      transform: translateX(18vw) scaleX(0.25);
+    }
+    45% {
+      opacity: 0.95;
+    }
+    72% {
+      transform: translateX(3vw) scaleX(1);
+    }
+    to {
+      transform: translateX(-2vw) scaleX(0.1);
     }
   }
 
-  @media (min-width: 768px) {
-    .video-modal-iframe-wrapper {
-      border-radius: 20px;
+  h1 {
+    font-size: min(
+      calc(var(--showcase-width) / 10.25),
+      3.25vw + 2.25rem,
+      5.375rem
+    );
+    font-weight: 600;
+    line-height: 1.06;
+    letter-spacing: -0.058em;
+    word-spacing: 0.025em;
+  }
+
+  p {
+    margin-top: 1.4rem;
+    max-width: 28em;
+    font-size: clamp(1.0625rem, 1.45vw, 1.375rem);
+    line-height: 1.55;
+    letter-spacing: -0.024em;
+    text-wrap: balance;
+    color: var(--muted-foreground);
+  }
+  p a {
+    color: var(--foreground);
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-underline-offset: 0.17em;
+    text-decoration-thickness: 0.09em;
+    text-decoration-color: color-mix(in srgb, var(--link) 65%, transparent);
+    transition:
+      color 180ms,
+      text-decoration-color 180ms;
+  }
+  p a:hover {
+    color: var(--link);
+    text-decoration-color: currentColor;
+  }
+
+  .actions,
+  .platforms,
+  .platforms li {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .actions {
+    margin-top: 2rem;
+    gap: 0.8rem;
+  }
+  .platforms {
+    margin-top: 1.45rem;
+    font-size: 0.855rem;
+    font-weight: 500;
+    color: var(--muted-foreground);
+    gap: 1.35rem;
+  }
+
+  .platforms li {
+    gap: 0.4rem;
+  }
+
+  .preview {
+    position: relative;
+    margin-inline: auto;
+    width: var(--showcase-width);
+    padding: clamp(0.375rem, 0.6vw, 0.5625rem);
+    border-radius: clamp(1rem, 2vw, 1.75rem);
+    border: 1px solid #ffffffd9;
+    background: #fafafae0;
+    backdrop-filter: blur(20px);
+    box-shadow:
+      0 2px 6px #0000000d,
+      0 10px 24px #00000012,
+      0 30px 70px -18px #00000036;
+  }
+
+  :global(.dark) .preview {
+    background: #2b2b2de6;
+    border-color: #ffffff36;
+  }
+  .screen {
+    aspect-ratio: 3 / 2;
+    background: var(--secondary) url("/screenshots/home-light.webp") center / cover;
+    border-radius: clamp(0.625rem, 1.4vw, 1.1875rem);
+    box-shadow:
+      0 0 0 1px #00000021,
+      0 2px 8px #0000001a;
+  }
+
+  :global(.dark) .screen {
+    background-image: url("/screenshots/home-dark.webp");
+  }
+
+  #demo {
+    position: fixed;
+    margin: auto;
+    border: none;
+    width: min(92vw, 145dvh, 68rem);
+    overflow: visible;
+    background: none;
+  }
+
+  #demo::backdrop {
+    background: #101010c9;
+    backdrop-filter: blur(10px);
+  }
+  #demo form {
+    display: flex;
+    justify-content: end;
+    margin-bottom: 0.75rem;
+  }
+  #demo button {
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius);
+    cursor: pointer;
+    width: 2.5rem;
+    height: 2.5rem;
+    background: #ffffff26;
+    color: white;
+  }
+  #demo button:hover {
+    background: #ffffff45;
+  }
+  iframe {
+    border: none;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 1rem;
+    background: #000;
+  }
+  :global(html:has(#demo[open])) {
+    overflow: hidden;
+  }
+
+  @media (45rem < width <= 64rem) {
+    .scenery {
+      mask-image:
+        var(--valley-fade),
+        radial-gradient(
+          ellipse 50% 50% at 50% 36%,
+          transparent 10%,
+          #0005 65%,
+          black 90%
+        );
+      mask-composite: intersect;
+    }
+  }
+
+  @media (max-width: 60rem) {
+    .scenery {
+      bottom: -12rem;
+    }
+    .intro {
+      padding-top: 9rem;
+    }
+    p {
+      max-width: 29em;
+    }
+  }
+
+  @media (max-width: 45rem) {
+    .hero {
+      --showcase-width: 91vw;
+    }
+    h1 {
+      font-size: min(13.2vw, 4.4rem);
+      line-height: 1.02;
+    }
+    h1 > span {
+      display: block;
+    }
+    .intro {
+      padding: 7.75rem 1rem clamp(6.75rem, 25vw, 9.5rem);
+    }
+    .intro::before {
+      content: "";
+      position: absolute;
+      inset: calc(7.75rem + min(13.2vw, 4.4rem)) 0 auto;
+      z-index: -1;
+      aspect-ratio: 2;
+      background-image: var(--landscape);
+      background-blend-mode: normal, color, normal;
+      background-size: cover;
+      mask-image:
+        linear-gradient(transparent, black 7% 25%, transparent 42%),
+        linear-gradient(to right, black 10%, transparent 32% 68%, black 90%);
+      mask-composite: intersect;
+    }
+    p {
+      font-size: 1rem;
+      max-width: 25rem;
+      margin-top: 1.25rem;
+    }
+    .actions {
+      margin-top: 1.6rem;
+      gap: 0.625rem;
+      flex-wrap: wrap;
+    }
+    .platforms {
+      font-size: 0.795rem;
+      gap: 1rem;
+      margin-top: 1.3rem;
+    }
+    .scenery {
+      top: auto;
+      height: clamp(15rem, 61vw, 24rem);
+      bottom: clamp(-5.5rem, -14vw, -3rem);
+      mask-image:
+        linear-gradient(transparent 25%, black 47%), var(--valley-fade);
+      mask-composite: intersect;
+    }
+  }
+
+  @media (max-width: 23rem) {
+    .actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .intro {
+      padding-inline: 0.875rem;
     }
   }
 </style>

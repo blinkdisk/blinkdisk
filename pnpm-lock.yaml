@@ -907,9 +907,6 @@ importers:
       '@astrojs/sitemap':
         specifier: 'catalog:'
         version: 3.7.3
-      '@blinkdisk/components':
-        specifier: workspace:*
-        version: link:../../libs/components
       '@blinkdisk/constants':
         specifier: workspace:*
         version: link:../../libs/constants
@@ -1003,9 +1000,6 @@ importers:
       sonner:
         specifier: 'catalog:'
         version: 2.0.7(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      twemoji-parser:
-        specifier: 'catalog:'
-        version: 14.0.0
       ua-parser-js:
         specifier: 'catalog:'
         version: 2.0.10
@@ -1034,9 +1028,6 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.2.3(@types/react@19.2.17)
-      '@types/twemoji-parser':
-        specifier: 'catalog:'
-        version: 13.1.4
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
