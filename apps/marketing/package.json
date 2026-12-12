@@ -18,7 +18,6 @@
     "@astrojs/mdx": "catalog:",
     "@astrojs/react": "catalog:",
     "@astrojs/sitemap": "catalog:",
-    "@blinkdisk/components": "workspace:*",
     "@blinkdisk/constants": "workspace:*",
     "@blinkdisk/hooks": "workspace:*",
     "@blinkdisk/styles": "workspace:*",
@@ -50,7 +49,6 @@
     "sharp": "catalog:",
     "shiki": "catalog:",
     "sonner": "catalog:",
-    "twemoji-parser": "catalog:",
     "ua-parser-js": "catalog:",
     "unified": "catalog:",
     "vite-plugin-static-copy": "catalog:"
@@ -62,7 +60,6 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@types/twemoji-parser": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "wrangler": "catalog:"

@@ -1,107 +1,62 @@
 ---
-import Linux from "@marketing/components/icons/Linux.astro";
-import Macos from "@marketing/components/icons/Macos.astro";
-import Windows from "@marketing/components/icons/Windows.astro";
-import { DownloadButton } from "@marketing/components/react/DownloadButton";
-import { getLatestReleaseVersion } from "@marketing/utils/github";
-import type { Platform } from "@marketing/utils/platform";
+import DownloadIcon from "@lucide/astro/icons/download";
 
-const version = await getLatestReleaseVersion();
+type Props = {
+  title?: string;
+  description?: string;
+};
 
-const operatingSystems: {
-  name: string;
-  icon: string;
-  platform: Platform;
-  description: string;
-  arch: string;
-}[] = [
-  {
-    name: "Windows",
-    icon: "windows",
-    platform: "windows",
-    description: "Windows 11 and Windows 10 with 64-bit supported.",
-    arch: "x64 · ARM64",
-  },
-  {
-    name: "macOS",
-    icon: "macos",
-    platform: "macos",
-    description: "Big Sur and all newer versions of macOS are supported.",
-    arch: "Intel · Apple Silicon",
-  },
-  {
-    name: "Linux",
-    icon: "linux",
-    platform: "linux",
-    description: "AppImage, deb, and rpm for x86_64, arm64 and armv7l.",
-    arch: "x86_64 · amd64 · ARM",
-  },
-];
+const {
+  title = "Ready to back up?",
+  description = "Free for Windows, macOS, and Linux.",
+} = Astro.props;
 ---
 
-<section
-  id="integrations"
-  class="w-content relative mx-auto flex flex-col items-center py-16 sm:py-24"
->
-  <!-- Mono kicker -->
-  <div
-    class="bg-card/70 inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 backdrop-blur-sm"
-  >
-    <span class="relative flex size-1.5">
-      <span class="bg-primary/60 absolute inset-0 animate-ping rounded-full"
-      ></span>
-      <span class="bg-primary relative inline-flex size-1.5 rounded-full"
-      ></span>
-    </span>
-    <span
-      class="text-muted-foreground downloads-mono text-[0.68rem] font-bold uppercase tracking-[0.18em]"
-    >
-      Cross-Platform
-    </span>
-  </div>
-
-  <h2 class="mt-6 text-center text-4xl font-bold sm:text-5xl">
-    Backup from any device
-  </h2>
-  <p class="text-muted-foreground mt-4 text-center text-sm md:text-base">
-    BlinkDisk runs on all major operating systems, including Windows, macOS and
-    Linux.
-  </p>
-  <div
-    class="max-w-92 mt-16 grid w-full grid-cols-1 gap-6 sm:mt-20 sm:gap-5 md:max-w-full md:grid-cols-3"
-  >
-    {
-      operatingSystems.map((os) => (
-        <div class="bg-card group relative flex flex-col overflow-hidden rounded-2xl border p-6 transition-all">
-          <div class="relative flex items-center justify-between">
-            <div class="bg-muted/50 border-border/60 flex size-12 items-center justify-center rounded-xl border [&>svg]:size-6">
-              {os.icon === "windows" && <Windows />}
-              {os.icon === "macos" && <Macos />}
-              {os.icon === "linux" && <Linux />}
-            </div>
-            <span class="text-muted-foreground/60 font-mono text-sm font-bold">
-              {version}
-            </span>
-          </div>
-
-          <p class="mt-5 text-2xl font-bold sm:text-3xl">{os.name}</p>
-          <p class="text-muted-foreground mt-1.5 text-sm leading-relaxed">
-            {os.description}
-          </p>
-
-          <div class="border-border/60 my-7 flex items-center gap-2">
-            <span class="text-muted-foreground/70 font-mono text-[0.6rem] font-bold uppercase tracking-[0.16em]">
-              Architecture
-            </span>
-            <span class="bg-border/60 h-px flex-1" />
-            <span class="text-foreground/80 font-mono text-[0.62rem] font-semibold tracking-tight">
-              {os.arch}
-            </span>
-          </div>
-
-          <DownloadButton className="w-full" client:visible os={os.platform} />
-        </div>
-      ))
-    }
-  </div>
+<section id="integrations">
+  <div class="valley" aria-hidden="true"></div>
+  <h2>{title}</h2>
+  <p>{description}</p>
+  <slot>
+    <a class="action primary-action" href="/download" data-astro-prefetch>
+      <DownloadIcon size={19} stroke-width={2.25} />
+      <span data-download-button>Download for free</span>
+    </a>
+  </slot>
 </section>
+
+<style>
+  section {
+    isolation: isolate;
+    position: relative;
+    padding: clamp(4rem, 6vw, 6rem) 1.25rem clamp(12rem, 20vw, 23rem);
+    background: linear-gradient(var(--background) 60%, var(--secondary) 98%);
+    text-align: center;
+  }
+  .valley {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background-position: center bottom;
+    background-size: 100% clamp(100%, 45vw, 142%);
+    mask-image:
+      linear-gradient(transparent, #0003 9%, black 35%), var(--valley-fade);
+    mask-composite: intersect;
+  }
+  p {
+    margin: 1rem 0 1.75rem;
+    font-size: 1.1rem;
+  }
+  @media (max-width: 48rem) {
+    section {
+      padding-bottom: 32vw;
+    }
+    .valley {
+      top: auto;
+      aspect-ratio: 2;
+      background-size: cover;
+    }
+    p {
+      font-size: 1rem;
+    }
+  }
+</style>

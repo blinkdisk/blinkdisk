@@ -1,0 +1,114 @@
+---
+import { Image } from "astro:assets";
+import PlayIcon from "@lucide/astro/icons/play";
+import milo from "@marketing/assets/landing/milo.webp";
+
+type Props = {
+  kind: "document" | "photo" | "video";
+};
+
+const { kind } = Astro.props;
+---
+
+<span class="folder" aria-hidden="true">
+  <svg viewBox="0 0 88 76" fill="currentColor">
+    <path d="M4 23a6 6 0 0 1 6-6h17c5 0 6 7 11 7h40a6 6 0 0 1 6 6v36a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7z" />
+  </svg>
+  <span class:list={["file", kind]}>
+    {kind === "photo" && <Image src={milo} alt="" loading="lazy" />}
+    {kind === "video" && <PlayIcon size="28%" fill="white" />}
+  </span>
+</span>
+
+<style>
+  .folder {
+    position: absolute;
+    inset: 0;
+    color: var(--folder-color);
+    filter: drop-shadow(0 3px 4px #0002);
+  }
+  .folder > svg {
+    width: 100%;
+    filter: brightness(0.82);
+  }
+  .folder::after {
+    content: "";
+    position: absolute;
+    inset: 47% 4% 4%;
+    transform-origin: bottom;
+    transform: perspective(7rem) rotateX(-13deg);
+    border-radius: 0.3rem 0.3rem 0.45rem 0.45rem;
+    background: linear-gradient(
+      color-mix(in srgb, currentColor 68%, white),
+      currentColor
+    );
+    box-shadow:
+      inset 0 1px 1px #fff9,
+      inset 0 -1px 2px #0002,
+      0 -1px 3px #0002;
+  }
+  .file {
+    position: absolute;
+    top: 9%;
+    left: 19%;
+    width: 62%;
+    height: 68%;
+    border-radius: 0.22rem;
+    background: white;
+    box-shadow: 0 1px 4px #0003;
+    rotate: -7deg;
+  }
+  .document {
+    box-shadow:
+      -4px 4px #dce0fb,
+      0 1px 4px #0003;
+  }
+  .document::before {
+    content: "";
+    position: absolute;
+    inset: 17% 15% auto;
+    height: 6%;
+    border-radius: 2px;
+    background: currentColor;
+    box-shadow:
+      0 6px #c7c9de,
+      0 12px #c7c9de;
+  }
+  .photo {
+    rotate: 7deg;
+    padding: 3%;
+    height: auto;
+  }
+  .photo :global(img) {
+    width: 100%;
+    border-radius: 1px;
+  }
+  .video {
+    background: #373544;
+    color: white;
+    display: flex;
+    justify-content: center;
+    padding-top: 11%;
+  }
+  .video :global(svg) {
+    height: auto;
+    align-self: flex-start;
+  }
+  .video::before {
+    content: "";
+    position: absolute;
+    inset: 8% 7% 0;
+    background: repeating-linear-gradient(
+      to right,
+      #fff9 0 8%,
+      transparent 8% 15%
+    );
+    height: 6%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .file {
+      translate: 0 var(--lift, 0%);
+      transition: translate 350ms cubic-bezier(0.2, 0.8, 0.25, 1.25);
+    }
+  }
+</style>

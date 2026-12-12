@@ -1,0 +1,287 @@
+---
+import ArrowRightIcon from "@lucide/astro/icons/arrow-right";
+import CameraIcon from "@lucide/astro/icons/camera";
+import CloudCheckIcon from "@lucide/astro/icons/cloud-check";
+import FolderCheckIcon from "@lucide/astro/icons/folder-check";
+import MonitorIcon from "@lucide/astro/icons/monitor";
+import RotateCcwIcon from "@lucide/astro/icons/rotate-ccw";
+import ShieldCheckIcon from "@lucide/astro/icons/shield-check";
+import TrainIcon from "@lucide/astro/icons/train-front";
+import trip from "@marketing/assets/cloudblink/trip.webp";
+
+const moments = [
+  {
+    icon: CameraIcon,
+    heading: "At the lake",
+    text: "You save the day’s photos to your laptop. Once you’re online, BlinkDisk backs them up to CloudBlink on schedule.",
+    statusIcon: CloudCheckIcon,
+    status: "Backed up to CloudBlink",
+  },
+  {
+    icon: TrainIcon,
+    heading: "On the way home",
+    text: "You step off the train without your bag. Your laptop and backup drive are both inside. Your cloud copy is still safe.",
+    statusIcon: ShieldCheckIcon,
+    status: "Cloud copy available",
+  },
+  {
+    icon: MonitorIcon,
+    heading: "On a new computer",
+    text: "Sign in to BlinkDisk, unlock your vault with your encryption password, and restore the whole trip folder.",
+    statusIcon: FolderCheckIcon,
+    status: "Restored to this computer",
+  },
+];
+---
+
+<section class="wrap" id="how-it-works" aria-labelledby="story-title">
+  <h2 id="story-title">Lose the laptop. Keep the photos.</h2>
+  <div class="scenes">
+    {moments.map(({ statusIcon: Icon, status }, index) => (
+      <div class="scene" aria-hidden="true">
+        <img
+          src={trip.src}
+          loading="lazy"
+          decoding="async"
+          alt=""
+          style={`left: ${-index * 101}%`}
+        />
+        <div class="status">
+          <Icon size={28} stroke-width={1.8} />
+          <div>
+            Trip photos<span>{status}</span>
+          </div>
+        </div>
+      </div>
+    ))}
+    <button hidden type="button" aria-label="Next scene">
+      <ArrowRightIcon size={20} />
+      <RotateCcwIcon size={19} />
+    </button>
+    <span class="sr-only" aria-live="polite"></span>
+  </div>
+  <fieldset>
+    <legend class="sr-only">Follow the photos</legend>
+    {moments.map(({ icon: Icon, heading, text, status }, index) => (
+      <label>
+        <input
+          type="radio"
+          name="moment"
+          class="sr-only"
+          checked={index === 0}
+        />
+        <Icon size={22} />
+        <span>
+          <strong>{heading}</strong>
+          {text}
+          <span class="sr-only">{status}.</span>
+        </span>
+      </label>
+    ))}
+  </fieldset>
+</section>
+
+<script>
+  const story = document.querySelector<HTMLElement>("#how-it-works")!;
+  const next = story.querySelector("button")!;
+  const steps = [...story.querySelectorAll<HTMLInputElement>("input")];
+  const updateLabel = () => {
+    next.setAttribute(
+      "aria-label",
+      steps.at(-1)?.checked ? "Replay trip" : "Next scene",
+    );
+  };
+  next.hidden = false;
+  next.addEventListener("click", () => {
+    const current = steps.findIndex((step) => step.checked);
+    const step = steps[(current + 1) % steps.length];
+    step?.click();
+    story.querySelector("[aria-live]")!.textContent =
+      step?.parentElement?.innerText ?? "";
+  });
+  story.addEventListener("change", updateLabel);
+  updateLabel();
+</script>
+
+<style>
+  section {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: clamp(2.5rem, 6vw, 6rem);
+    row-gap: 1.8rem;
+    align-content: center;
+    margin-block: var(--section-spacing);
+  }
+  h2 {
+    grid-column: 2;
+    align-self: end;
+  }
+  .scenes {
+    position: relative;
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 100%;
+    aspect-ratio: 1;
+    align-self: center;
+    border-radius: clamp(1.5rem, 3vw, 2.25rem);
+    overflow: hidden;
+    background: var(--secondary);
+    --inset: clamp(1rem, 2vw, 1.75rem);
+  }
+  .scene {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 420ms ease;
+  }
+  .scene img {
+    position: absolute;
+    top: -0.5%;
+    margin-left: -0.5%;
+    width: 303%;
+    max-width: none;
+    height: 101%;
+  }
+  section:has(label:nth-of-type(1) :checked) .scene:nth-child(1),
+  section:has(label:nth-of-type(2) :checked) .scene:nth-child(2),
+  section:has(label:nth-of-type(3) :checked) .scene:nth-child(3) {
+    opacity: 1;
+    z-index: 1;
+  }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    position: absolute;
+    inset: auto var(--inset) var(--inset);
+    min-height: 5rem;
+    padding: 0.9rem 4.5rem 0.9rem 1.25rem;
+    background: color-mix(in srgb, var(--background) 90%, transparent);
+    backdrop-filter: blur(15px);
+    border-radius: 1.25rem;
+    box-shadow: 0 4px 20px #0002;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .status :global(svg) {
+    color: var(--link);
+    flex-shrink: 0;
+  }
+  .status span {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 450;
+    color: var(--muted-foreground);
+    margin-top: 0.2rem;
+  }
+  button:not([hidden]) {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    z-index: 2;
+    bottom: calc(var(--inset) + 1.125rem);
+    right: calc(var(--inset) + 1.125rem);
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    cursor: pointer;
+    background: var(--foreground);
+    color: var(--background);
+    transition: transform 200ms;
+  }
+  button:hover {
+    transform: scale(1.05);
+  }
+  section:has(label:last-child :checked) button :global(svg:first-child),
+  section:not(:has(label:last-child :checked)) button :global(svg:last-child) {
+    display: none;
+  }
+  fieldset {
+    align-self: start;
+    display: grid;
+    gap: 0.375rem;
+    margin-inline: -1.25rem 0;
+  }
+  label {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.125rem 1.25rem;
+    border-radius: 1.125rem;
+    cursor: pointer;
+    color: var(--muted-foreground);
+    transition: background-color 200ms;
+  }
+  label :global(svg) {
+    margin-top: 0.15rem;
+    flex: none;
+  }
+  label:hover {
+    background: color-mix(in srgb, var(--secondary) 60%, transparent);
+  }
+  label:has(:checked) {
+    background: var(--secondary);
+  }
+  label:has(:focus-visible) {
+    outline: 3px solid var(--link);
+  }
+  label strong {
+    display: block;
+    font-size: 1.2rem;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    color: var(--foreground);
+    margin-bottom: 0.2rem;
+  }
+  label:has(:checked) strong,
+  label:has(:checked) :global(svg) {
+    color: var(--link);
+  }
+  @media (max-width: 62rem) {
+    section {
+      grid-template-columns: 1fr;
+      max-width: 34rem;
+      gap: 1.5rem;
+    }
+    h2 {
+      grid-column: 1;
+      text-align: center;
+    }
+    .scenes {
+      grid-row: auto;
+    }
+    fieldset {
+      margin: 0;
+    }
+    label {
+      padding: 1rem;
+    }
+  }
+  @media (max-width: 30rem) {
+    label {
+      font-size: 0.9375rem;
+      gap: 0.75rem;
+    }
+    .status {
+      padding-left: 0.85rem;
+      gap: 0.65rem;
+      min-height: 4.5rem;
+      padding-right: 3.75rem;
+    }
+    .status span {
+      font-size: 0.8rem;
+    }
+    .status :global(svg) {
+      width: 1.5rem;
+    }
+    button:not([hidden]) {
+      bottom: calc(var(--inset) + 0.875rem);
+      right: calc(var(--inset) + 0.75rem);
+    }
+  }
+  @media (max-width: 24rem) {
+    .status :global(svg) {
+      display: none;
+    }
+  }
+</style>

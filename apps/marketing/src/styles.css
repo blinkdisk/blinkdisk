@@ -11,6 +11,14 @@ body {
   overflow-x: hidden;
 }
 
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  body * {
+    scrollbar-color: rgba(var(--scrollbar), 0.25) transparent;
+    scrollbar-width: thin;
+  }
+}
+
 /* `overflow-x: hidden` promotes `overflow-y` to `auto`, establishing a scroll
    container that breaks `position: sticky` for descendants. Switch to
    `overflow-x: clip` only when a sticky element is present, so pages without
@@ -181,32 +189,6 @@ body:has([class~="sticky"], [class*=":sticky"]) {
 .py-page {
   padding-top: var(--page-padding-top);
   padding-bottom: var(--page-padding-bottom);
-}
-
-.w-content {
-  width: 90vw;
-
-  @media (min-width: 68rem) {
-    width: 64rem;
-  }
-}
-
-.compare-page {
-  --comparison-page-padding: clamp(1rem, 3vw, 2rem);
-  width: min(90vw, 64rem);
-  padding-inline: var(--comparison-page-padding);
-}
-
-.compare-page--wide {
-  width: min(
-    90vw,
-    max(
-      64rem,
-      calc(
-        var(--comparison-page-min-width) + var(--comparison-page-padding) * 2
-      )
-    )
-  );
 }
 
 body {

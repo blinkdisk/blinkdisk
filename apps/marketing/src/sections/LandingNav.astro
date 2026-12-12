@@ -1,0 +1,271 @@
+---
+import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
+import DownloadIcon from "@lucide/astro/icons/download";
+import MenuIcon from "@lucide/astro/icons/menu";
+import MoonIcon from "@lucide/astro/icons/moon";
+import SunIcon from "@lucide/astro/icons/sun";
+import XIcon from "@lucide/astro/icons/x";
+import Logo from "@marketing/components/icons/Logo.astro";
+
+const isCloudBlink = Astro.url.pathname === "/cloudblink";
+const section = (id: string) =>
+  Astro.url.pathname === "/" || isCloudBlink ? `#${id}` : `/#${id}`;
+const links = [
+  { href: isCloudBlink ? "#benefits" : section("features"), label: "Features" },
+  { href: isCloudBlink ? "/#storage" : section("storage"), label: "Storage" },
+  { href: section("how-it-works"), label: "How it works" },
+  { href: section("pricing"), label: "Pricing" },
+  {
+    href: isCloudBlink ? undefined : "/cloudblink",
+    label: "CloudBlink",
+    current: isCloudBlink,
+  },
+  { href: section("faqs"), label: "FAQ" },
+  {
+    href: "https://github.com/blinkdisk/blinkdisk",
+    label: "GitHub",
+    external: true,
+  },
+];
+---
+
+<header id="landing-header">
+  <nav aria-label="Main">
+    <a
+      class="brand"
+      href={Astro.url.pathname === "/" ? "#" : "/"}
+      aria-label="BlinkDisk home"
+    >
+      <Logo class="w-[8.25rem] sm:w-[10rem]" />
+    </a>
+    <button
+      type="button"
+      class="menu"
+      aria-label="Toggle navigation"
+      aria-expanded="false"
+      aria-controls="landing-links"
+    >
+      <MenuIcon size={24} />
+      <XIcon size={24} />
+    </button>
+    <div id="landing-links">
+      <div class="links">
+        {links.map(({ href, label, external, current }) => (
+          <a
+            href={href}
+            aria-current={current ? "page" : undefined}
+            target={external ? "_blank" : undefined}
+            rel={external ? "noopener noreferrer" : undefined}
+          >
+            {label}
+            {external && <ArrowUpRightIcon size={15} aria-hidden="true" />}
+          </a>
+        ))}
+      </div>
+      <div class="controls">
+        <button type="button" class="theme" data-theme-toggle>
+          <span class="flex items-center gap-2 dark:hidden">
+            <MoonIcon size={20} />
+            <span class="min-[68rem]:sr-only">Dark mode</span>
+          </span>
+          <span class="hidden items-center gap-2 dark:flex">
+            <SunIcon size={21} />
+            <span class="min-[68rem]:sr-only">Light mode</span>
+          </span>
+        </button>
+        <a
+          class="download"
+          href={
+            Astro.url.pathname === "/download" ? "#installers" : "/download"
+          }
+          data-astro-prefetch
+        >
+          <DownloadIcon size={16} stroke-width={2.2} />
+          Download
+        </a>
+      </div>
+    </div>
+  </nav>
+</header>
+
+<script>
+  const header = document.querySelector<HTMLElement>("#landing-header")!;
+  const menu = header.querySelector<HTMLButtonElement>(".menu")!;
+  const links = header.querySelector<HTMLElement>("#landing-links")!;
+
+  function setOpen(open: boolean) {
+    menu.setAttribute("aria-expanded", String(open));
+    header.classList.toggle("expanded", open);
+  }
+
+  menu.addEventListener("click", () =>
+    setOpen(!header.classList.contains("expanded")),
+  );
+  links.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("a[href]"))
+      setOpen(false);
+  });
+  window
+    .matchMedia("(width < 68rem)")
+    .addEventListener("change", () => setOpen(false));
+  header
+    .querySelector(".brand")
+    ?.addEventListener("click", () => setOpen(false));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && header.classList.contains("expanded")) {
+      setOpen(false);
+      menu.focus();
+    }
+  });
+  function closeOutside(event: Event) {
+    if (event.target instanceof Node && !header.contains(event.target))
+      setOpen(false);
+  }
+  document.addEventListener("pointerdown", closeOutside);
+  document.addEventListener("focusin", closeOutside);
+  function updateHeader() {
+    header.classList.toggle("scrolled", window.scrollY > 24);
+  }
+  window.addEventListener("scroll", updateHeader, { passive: true });
+  updateHeader();
+</script>
+
+<style>
+  header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 20;
+    transition:
+      background-color 200ms,
+      box-shadow 200ms;
+  }
+
+  header:is(.expanded, .scrolled) {
+    background: color-mix(in srgb, var(--background) 85%, transparent);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 1px 0 #80808030;
+  }
+
+  nav {
+    width: min(90%, 77rem);
+    height: var(--nav-height);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    column-gap: 1.75rem;
+    align-items: center;
+    font-size: 0.9375rem;
+    font-weight: 500;
+  }
+
+  .brand {
+    justify-self: start;
+  }
+
+  .controls,
+  .links,
+  a,
+  button {
+    display: flex;
+    align-items: center;
+  }
+
+  #landing-links {
+    display: contents;
+  }
+  .links {
+    gap: clamp(1rem, 3.75vw - 1.5rem, 2.25rem);
+  }
+  .links a {
+    gap: 0.2rem;
+    padding-block: 0.75rem;
+  }
+  .links a:hover,
+  .links a[aria-current] {
+    color: var(--link);
+  }
+  .links a[aria-current] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.4em;
+  }
+  .controls {
+    justify-self: end;
+    gap: 1rem;
+    white-space: nowrap;
+  }
+  button {
+    cursor: pointer;
+    justify-content: center;
+    border-radius: var(--radius);
+    width: 2.625rem;
+    height: 2.625rem;
+  }
+  button:hover {
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
+  .download {
+    border-radius: calc(var(--radius) + 0.125rem);
+    padding: 0 1.25rem;
+    height: 2.75rem;
+    gap: 0.5rem;
+    color: var(--background);
+    background-color: var(--foreground);
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: opacity 180ms;
+  }
+  .download:hover {
+    opacity: 0.85;
+  }
+  .menu {
+    display: none;
+  }
+
+  @media (width < 68rem) {
+    nav {
+      grid-template-columns: 1fr auto;
+    }
+    .controls {
+      width: 100%;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+      margin-top: 0.75rem;
+      padding-top: 1rem;
+      font-size: 0.9375rem;
+      gap: 0.375rem;
+    }
+    .theme {
+      width: auto;
+      padding-inline: 0.125rem;
+    }
+    .download {
+      padding-inline: clamp(0.625rem, 5vw - 0.375rem, 1rem);
+    }
+    .links {
+      display: grid;
+      gap: 0;
+    }
+    .menu {
+      display: flex;
+    }
+    .menu[aria-expanded="false"] :global(svg:last-child),
+    .menu[aria-expanded="true"] :global(svg:first-child),
+    #landing-links {
+      display: none;
+    }
+    .expanded #landing-links {
+      position: absolute;
+      inset: 100% 0 auto;
+      background: var(--background);
+      box-shadow: 0 24px 32px #0000001c;
+      display: grid;
+      gap: 0;
+      padding: 0.75rem 5% 1.5rem;
+      font-size: 1.125rem;
+      max-height: calc(100dvh - var(--nav-height));
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+  }
+</style>

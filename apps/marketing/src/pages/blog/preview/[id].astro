@@ -58,4 +58,15 @@ try {
       : "Directus is temporarily unavailable. Please try again.";
 }
 ---
-{article ? <Article article={article} cmsUrl={directusUrl()} preview /> : <DefaultLayout title="Blog preview" preview><section class="pt-page pb-page w-content mx-auto"><h1>Preview unavailable</h1><p>{message}</p></section></DefaultLayout>}
+
+{article ? (
+  <Article article={article} cmsUrl={directusUrl()} preview />
+) : (
+  <DefaultLayout title="Blog preview" preview>
+    <section class="wrap py-page">
+      <div class="souvenir camera mb-6" aria-hidden="true"></div>
+      <h1 class="page-title">Preview unavailable</h1>
+      <p class="page-lead">{message}</p>
+    </section>
+  </DefaultLayout>
+)}

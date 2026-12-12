@@ -1,74 +1,174 @@
 ---
-import DeduplicationAnimation from "@marketing/components/react/animations/DeduplicationAnimation";
-import EncryptionAnimation from "@marketing/components/react/animations/EncryptionAnimation";
-import SetupAnimation from "@marketing/components/react/animations/SetupAnimation";
+import { Image } from "astro:assets";
+import milo from "@marketing/assets/landing/milo.webp";
 
 const features = [
   {
-    category: "Intuitive Design",
-    title: "Built for everyone",
+    illustration: "folder",
+    title: "Automatic backups",
     description:
-      "BlinkDisk is designed for everyone, no technical knowledge required. Just install, choose what to protect, and your first backup starts in minutes.",
-    animation: "setup",
-    flip: false,
+      "Pick your folders and set a schedule. BlinkDisk saves changes in the background while you work.",
   },
   {
-    category: "End-to-End Encryption",
-    title: "Military-grade security",
+    illustration: "padlock",
+    title: "End-to-end encryption",
     description:
-      "Your files are encrypted with your encryption password before they ever leave your device, ensuring only you can access them. Not even BlinkDisk can see your data.",
-    animation: "encryption",
-    flip: true,
+      "Your files are encrypted on your computer before they leave it. Only you have the password to unlock them.",
   },
   {
-    category: "File Deduplication",
-    title: "Efficient by design",
+    illustration: "clock",
+    title: "Easy recovery",
     description:
-      "BlinkDisk automatically detects and stores identical files only once. This saves valuable space, reduces upload times, and makes every backup feel effortlessly fast.",
-    animation: "deduplication",
-    flip: false,
+      "Deleted a folder or saved over a file? Pick an earlier backup, find the version you want, and restore it.",
   },
 ];
 ---
 
-<section
-  id="features"
-  class="w-content mx-auto flex flex-col items-center gap-20 py-16 sm:gap-16 sm:py-24"
->
-  {
-    features.map((feature) => (
-      <div
-        class:list={[
-          "w-content flex max-w-5xl flex-col items-center justify-between",
-          feature.flip ? "md:!flex-row-reverse" : "md:flex-row",
-        ]}
-      >
-        <div
-          class:list={[
-            "mb-8 flex w-full flex-col items-start justify-between xl:mb-0",
-            feature.flip ? "md:ml-20 xl:ml-32" : "md:mr-20 xl:mr-32",
-          ]}
-        >
-          <h2 class="text-primary font-mono text-xs font-semibold uppercase tracking-widest sm:text-sm sm:tracking-[0.2rem]">
-            {feature.category}
-          </h2>
-          <p class="text-foreground mt-4 text-left text-[2rem] font-bold leading-[1.125] md:text-[2.7rem]">
-            {feature.title}
-          </p>
-          <p class="text-muted-foreground mt-4 w-full text-sm sm:text-base md:mt-6">
-            {feature.description}
-          </p>
-        </div>
-        <div class="bg-card w-content flex aspect-[15/10] max-w-[25rem] flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border sm:aspect-[18/10]">
-          {feature.animation === "setup" && <SetupAnimation client:visible />}
-          {feature.animation === "encryption" && (
-            <EncryptionAnimation client:visible />
-          )}
-          {feature.animation === "deduplication" && (
-            <DeduplicationAnimation client:visible />
+<section id="features" class="wrap">
+  <h2>Set it up once. Rest easy.</h2>
+  <div class="benefits" id="solution">
+    {features.map(({ title, description, illustration }) => (
+      <article>
+        <div class:list={["illustration", illustration]} aria-hidden="true">
+          {illustration === "folder" && (
+            <div class="pocket">
+              <Image src={milo} alt="" loading="lazy" />
+            </div>
           )}
         </div>
-      </div>
-    ))
-  }
+        <h3>{title}</h3>
+        <p>{description}</p>
+      </article>
+    ))}
+  </div>
 </section>
+
+<style>
+  section {
+    text-align: center;
+    margin-block: var(--section-spacing);
+  }
+  .benefits {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    margin-top: clamp(2.5rem, 4vw, 4rem);
+  }
+  .illustration {
+    position: relative;
+    width: clamp(8rem, 12vw, 10.5rem);
+    aspect-ratio: 1;
+    margin: 0 auto 1.5rem;
+    filter: saturate(0.75);
+    background: url("../assets/landing/features.webp") no-repeat left center /
+      300% 100%;
+  }
+  .padlock {
+    background-position: center;
+  }
+  .clock {
+    background-position: right;
+  }
+  .pocket {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .illustration {
+      transition: filter 260ms;
+    }
+    article:is(:hover, :active) .illustration {
+      filter: saturate(1);
+    }
+    .pocket {
+      display: block;
+      position: absolute;
+      inset: -25% 0 42%;
+      clip-path: polygon(0 0, 100% 0, 100% 94%, 54% 97%, 50% 91%, 0 96%);
+    }
+    .pocket :global(img) {
+      position: absolute;
+      width: 56%;
+      left: 26%;
+      top: 100%;
+      padding: 2% 2% 5%;
+      background: #fffcf2;
+      box-shadow: 0 3px 8px #2c201f57;
+      transform: rotate(6deg);
+      transition: transform 390ms cubic-bezier(0.25, 0.75, 0.35, 1.18);
+    }
+    article:is(:hover, :active) .pocket :global(img) {
+      transform: translateY(-113%) rotate(-9deg);
+    }
+    .padlock::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      mask: url("../assets/landing/features.webp") center / 300% 100% no-repeat;
+      background: linear-gradient(
+          115deg,
+          transparent 42%,
+          #fff9 49%,
+          #fff2 53%,
+          transparent 58%
+        )
+        100% 0 / 300% 100% no-repeat;
+    }
+    article:is(:hover, :active) .padlock::before {
+      animation: glint 780ms ease-in-out;
+    }
+    .clock::after {
+      content: "";
+      position: absolute;
+      bottom: 46%;
+      left: 52%;
+      width: 1.5%;
+      height: 22%;
+      border-radius: 2px;
+      background: #dd6339;
+      transform-origin: center bottom;
+      transform: rotate(-56deg);
+      opacity: 0;
+    }
+    article:is(:hover, :active) .clock::after {
+      animation: rewind 1.1s cubic-bezier(0.25, 0.65, 0.25, 1);
+    }
+  }
+  @keyframes glint {
+    to {
+      background-position: 0 0;
+    }
+  }
+  @keyframes rewind {
+    10%,
+    80% {
+      opacity: 1;
+    }
+    to {
+      transform: rotate(-416deg);
+    }
+  }
+  h3 {
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+  }
+  p {
+    margin: 0.6rem auto 0;
+    line-height: 1.65;
+    max-width: 22rem;
+    color: var(--muted-foreground);
+    text-wrap: pretty;
+  }
+  @media (max-width: 49rem) {
+    .benefits {
+      grid-template-columns: 1fr;
+      gap: 2.75rem;
+    }
+    .illustration {
+      margin-bottom: 0.875rem;
+    }
+    h3 {
+      font-size: 1.45rem;
+    }
+  }
+</style>

@@ -1,0 +1,93 @@
+---
+import DownloadIcon from "@lucide/astro/icons/download";
+import BackupDemo from "@marketing/components/BackupDemo.astro";
+---
+
+<section class="wrap" id="how-it-works">
+  <div>
+    <h2>Your first backup</h2>
+    <ol>
+      <li>
+        <h3>Pick your folders</h3>
+        <p>Start with the folders BlinkDisk suggests, or add your own.</p>
+      </li>
+      <li>
+        <h3>Choose a safe place</h3>
+        <p>
+          Choose your own drive or CloudBlink, the optional cloud storage
+          built into BlinkDisk.
+        </p>
+      </li>
+      <li>
+        <h3>Set an encryption password</h3>
+        <p>
+          Save it somewhere safe, then start your backup. You’ll need it to
+          restore your files.
+        </p>
+      </li>
+    </ol>
+    <a class="action primary-action" href="/download" data-astro-prefetch>
+      <DownloadIcon size={18} />
+      <span data-download-button>Download for free</span>
+    </a>
+  </div>
+  <BackupDemo />
+</section>
+
+<style>
+  section {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr 1.1fr;
+    gap: clamp(2.5rem, 6vw, 6rem);
+    margin-bottom: var(--section-spacing);
+  }
+  ol {
+    margin-block: 2rem;
+    counter-reset: step;
+  }
+  li {
+    position: relative;
+    padding-left: 3.125rem;
+    counter-increment: step;
+  }
+  li::before {
+    content: counter(step);
+    position: absolute;
+    inset: 0 auto auto 0;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--secondary);
+    color: var(--link);
+    font-weight: 600;
+  }
+  li + li {
+    margin-top: 1.375rem;
+  }
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+  }
+  p {
+    color: var(--muted-foreground);
+    line-height: 1.6;
+    margin-top: 0.25rem;
+    max-width: 24rem;
+    text-wrap: pretty;
+  }
+  @media (max-width: 50rem) {
+    section {
+      grid-template-columns: 1fr;
+      text-align: center;
+    }
+    ol {
+      width: fit-content;
+      margin-inline: auto;
+      text-align: left;
+    }
+  }
+</style>

@@ -19,4 +19,26 @@ try {
 if (!article) Astro.response.status = unavailable ? 503 : 404;
 if (unavailable) Astro.response.headers.set("Retry-After", "60");
 ---
-{article ? <Article article={article} cmsUrl={directusUrl()} /> : <DefaultLayout title={unavailable ? "Blog temporarily unavailable" : "Post not found"}><section class="pt-page pb-page w-content mx-auto"><h1>{unavailable ? "The blog is temporarily unavailable" : "Post not found"}</h1><p>{unavailable ? "Please try again shortly." : "This post is not available."}</p><a href="/blog">Back to the blog</a></section></DefaultLayout>}
+
+{article ? (
+  <Article article={article} cmsUrl={directusUrl()} />
+) : (
+  <DefaultLayout
+    title={unavailable ? "Blog temporarily unavailable" : "Post not found"}
+  >
+    <section class="wrap py-page">
+      <div class="souvenir camera mb-6" aria-hidden="true"></div>
+      <h1 class="page-title">
+        {unavailable ? "The blog is temporarily unavailable" : "Post not found"}
+      </h1>
+      <p class="page-lead">
+        {unavailable
+          ? "Please try again shortly."
+          : "This post is not available."}
+      </p>
+      <a class="text-link mt-5" href="/blog">
+        Back to the blog
+      </a>
+    </section>
+  </DefaultLayout>
+)}

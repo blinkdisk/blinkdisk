@@ -13,6 +13,7 @@ import type { BackupTool } from "@blinkdisk/constants/tools";
 import { BACKUP_TOOLS } from "@blinkdisk/constants/tools";
 import { normalizeComparisonTools } from "@blinkdisk/utils/tools";
 import AppWindowIcon from "@lucide/astro/icons/app-window";
+import ArrowRightIcon from "@lucide/astro/icons/arrow-right";
 import ExternalLinkIcon from "@lucide/astro/icons/external-link";
 import HardDriveIcon from "@lucide/astro/icons/hard-drive";
 import InfoIcon from "@lucide/astro/icons/info";
@@ -23,28 +24,33 @@ import MonitorIcon from "@lucide/astro/icons/monitor";
 import RotateCcwIcon from "@lucide/astro/icons/rotate-ccw";
 import ShieldIcon from "@lucide/astro/icons/shield";
 import TagIcon from "@lucide/astro/icons/tag";
-import Button from "@marketing/components/Button.astro";
 import ComparisonTable from "@marketing/components/compare/ComparisonTable.astro";
 import PricingCalculator from "@marketing/components/compare/react/PricingCalculator";
 import SectionHeading from "@marketing/components/compare/SectionHeading.astro";
 import {
   AddToolButton,
+  ComparisonBuilder,
   ToolSelector,
 } from "@marketing/components/react/ToolSelector";
 
 type Props = {
   tools: BackupTool[];
-  title: string;
-  description: string;
 };
 
-const { tools, title, description } = Astro.props;
-const useGenericHeading = tools.length > 3;
-const headingTitle = useGenericHeading ? "Compare Backup Tools" : title;
-const headingDescription = useGenericHeading
-  ? "Compare backup tools to find the perfect one for your needs."
-  : description;
-
+const { tools } = Astro.props;
+const headingTitle =
+  tools.length === 0 || tools.length > 3
+    ? "Compare backup tools"
+    : tools.map((tool) => tool.name).join(" vs ");
+const headingDescription =
+  tools.length === 0
+    ? "Pick two tools to compare pricing, privacy and features side by side."
+    : tools.length === 1
+      ? "Explore this tool’s features or add another to see how they compare."
+      : "Check the differences in platform support, pricing and how each tool protects your files.";
+const pairs = ["backblaze", "kopia", "restic", "duplicati"].map((slug) =>
+  BACKUP_TOOLS.find((tool) => tool.slug === slug),
+);
 const sectionIcons: Record<string, typeof ListChecksIcon> = {
   general: InfoIcon,
   level: LayersIcon,
@@ -124,258 +130,327 @@ const hasTools = tools.length > 0;
 const hasAvailableTools = selectedSlugs.length < toolOptions.length;
 const normalizedTools = normalizeComparisonTools(tools);
 
-const paddedTools =
-  normalizedTools.length === 1 ? [normalizedTools[0], null] : normalizedTools;
-
-const comparisonLabelColumnMinWidth = 220;
-const comparisonToolColumnMinWidth = 180;
-const comparisonCardMinWidth = 260;
-const toolGridGap = 16;
-const pricingGridGap = 24;
-const toolGridColumnCount = Math.max(
-  tools.length + (hasAvailableTools ? 1 : 0),
-  1,
-);
-const pricingGridColumnCount = Math.max(
-  tools.length,
-  tools.length === 1 ? 2 : 1,
-);
-const comparisonTableMinWidth =
-  comparisonLabelColumnMinWidth +
-  paddedTools.length * comparisonToolColumnMinWidth;
-const toolGridMinWidth =
-  toolGridColumnCount * comparisonCardMinWidth +
-  Math.max(toolGridColumnCount - 1, 0) * toolGridGap;
-const pricingGridMinWidth =
-  pricingGridColumnCount * comparisonCardMinWidth +
-  Math.max(pricingGridColumnCount - 1, 0) * pricingGridGap;
-const useWideComparisonLayout =
-  toolGridColumnCount > 3 ||
-  pricingGridColumnCount > 3 ||
-  paddedTools.length > 3;
-const comparisonPageMinWidth = useWideComparisonLayout
-  ? `${Math.max(
-      comparisonTableMinWidth,
-      toolGridMinWidth,
-      pricingGridMinWidth,
-    )}px`
-  : undefined;
-const comparisonPageStyle = comparisonPageMinWidth
-  ? `--comparison-page-min-width: ${comparisonPageMinWidth};`
-  : undefined;
-const toolGridStyle = `grid-template-columns: repeat(${toolGridColumnCount}, minmax(${comparisonCardMinWidth}px, 1fr)); min-width: ${toolGridMinWidth}px;`;
-const pricingGridStyle = `grid-template-columns: repeat(${pricingGridColumnCount}, minmax(${comparisonCardMinWidth}px, 1fr)); min-width: ${pricingGridMinWidth}px;`;
+const columns = tools.length + Number(hasAvailableTools);
 ---
 
 <article
-  class:list={[
-    "compare-page pt-page pb-page mx-auto",
-    {
-      "compare-page--wide": useWideComparisonLayout,
-      "md:max-w-4xl": tools.length <= 2,
-    },
-  ]}
-  style={comparisonPageStyle}
+  class="compare wrap pt-page pb-page"
+  style={`--count:${columns};--prices:${tools.length}`}
 >
-  <header class="mb-10">
-    <h1 class="text-foreground mb-4 text-3xl font-bold sm:text-4xl">
-      {headingTitle}
-    </h1>
-    <p class="text-muted-foreground sm:text-lg">
-      {headingDescription}
-    </p>
+  <header class="masthead">
+    <div class="souvenir map" aria-hidden="true"></div>
+    <div>
+      <h1 class="page-title">{headingTitle}</h1>
+      <p class="page-lead">{headingDescription}</p>
+    </div>
   </header>
 
-  <div class="mb-10 overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
-    <div class="grid gap-4" style={toolGridStyle}>
-      {
-        tools.map((tool, index) => (
-          <div class="text-center">
-            <div class="mb-3">
-              <ToolSelector
-                client:load
-                tools={toolOptions}
-                selectedSlugs={selectedSlugs}
-                index={index}
-                showRemove={true}
-              />
-            </div>
-            <button
-              type="button"
-              class="w-full md:cursor-zoom-in"
-              data-lightbox-trigger
-              data-src={`https://static.blinkdisk.com/compare/screenshots/${tool.slug}.jpg`}
-              data-alt={`${tool.name} screenshot`}
-            >
-              <img
-                src={`https://static.blinkdisk.com/compare/screenshots/${tool.slug}.jpg`}
-                alt={`${tool.name} screenshot`}
-                class="aspect-[10/7] w-full rounded-lg border object-cover object-top"
-              />
-            </button>
-            <div class="mt-3">
-              <Button
-                href={tool.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                size="lg"
-                class="w-full"
-              >
-                <ExternalLinkIcon class="size-4" />
-                {tool.name}
-              </Button>
-            </div>
-          </div>
-        ))
-      }
-      {
-        hasAvailableTools && (
-          <div class="text-center">
-            <AddToolButton
-              client:load
-              tools={toolOptions}
-              selectedSlugs={selectedSlugs}
-            />
-          </div>
-        )
-      }
-    </div>
-  </div>
-
-  <div
-    id="lightbox"
-    class="fixed inset-0 z-[1010] hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-    data-lightbox
-  >
-    <button
-      type="button"
-      class="absolute inset-0 cursor-default"
-      data-lightbox-backdrop
-      aria-label="Close lightbox"></button>
-    <img
-      src=""
-      alt=""
-      class="relative max-h-[90vh] max-w-[90vw] rounded-lg shadow-2xl"
-      data-lightbox-image
-    />
-  </div>
-
-  <script>
-    import "@marketing/scripts/lightbox";
-  </script>
-
-  {
-    hasTools && (
-      <>
-        {tableSections.slice(0, 2).map((section) => {
-          const Icon = sectionIcons[section.id];
-          return (
-            <>
-              <SectionHeading id={section.id} title={section.title}>
-                <Icon slot="icon" class="text-muted-foreground size-6" />
-              </SectionHeading>
-              <p class="text-muted-foreground -mt-4 mb-6">
-                {section.description}
-              </p>
-              <div class="bg-card overflow-hidden rounded-lg border">
-                <div class="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
-                  <ComparisonTable
-                    tools={paddedTools}
-                    category={section.category}
-                    labels={section.labels}
-                  />
-                </div>
-              </div>
-            </>
-          );
-        })}
-
-        <SectionHeading id="pricing" title="Pricing">
-          <TagIcon slot="icon" class="text-muted-foreground size-6" />
-        </SectionHeading>
-        <p class="text-muted-foreground -mt-4 mb-6">
-          Simple and transparent pricing calculators.
-        </p>
-        <div class="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
-          <div class="grid gap-6" style={pricingGridStyle}>
-            {tools.map((tool) => (
-              <div class="flex flex-col gap-4">
-                <h4 class="text-center text-sm font-semibold">{tool.name}</h4>
-                <PricingCalculator client:load tool={tool} />
-                {tool.pricingUrl && (
-                  <Button
-                    href={tool.pricingUrl}
-                    target={
-                      tool.pricingUrl.startsWith("http") ? "_blank" : undefined
-                    }
-                    rel={
-                      tool.pricingUrl.startsWith("http")
-                        ? "noopener noreferrer"
-                        : undefined
-                    }
-                    variant="secondary"
-                    class="w-full"
-                  >
-                    <ExternalLinkIcon class="size-4" />
-                    View Pricing
-                  </Button>
-                )}
-              </div>
-            ))}
-            {tools.length === 1 && (
-              <div
-                aria-hidden="true"
-                class="border-muted-foreground/20 text-muted-foreground from-muted/25 to-muted/10 flex items-center justify-center rounded-lg border border-dashed bg-gradient-to-b text-sm font-medium"
-              >
-                No data
-              </div>
-            )}
-          </div>
-        </div>
-
-        {tableSections.slice(2).map((section) => {
-          const Icon = sectionIcons[section.id];
-          return (
-            <>
-              <SectionHeading id={section.id} title={section.title}>
-                <Icon slot="icon" class="text-muted-foreground size-6" />
-              </SectionHeading>
-              <p class="text-muted-foreground -mt-4 mb-6">
-                {section.description}
-              </p>
-              <div class="bg-card overflow-hidden rounded-lg border">
-                <div class="overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch]">
-                  <ComparisonTable
-                    tools={paddedTools}
-                    category={section.category}
-                    labels={section.labels}
-                  />
-                </div>
-              </div>
-            </>
-          );
-        })}
-
-        <section class="bg-card mt-16 flex flex-col gap-4 rounded-lg border border-dashed p-6 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h3 class="text-foreground mb-1 text-lg font-semibold">
-              See something incorrect?
-            </h3>
-            <p class="text-muted-foreground text-sm">
-              We strive to keep our comparison data accurate. If you notice any
-              errors, please let us know.
-            </p>
-          </div>
-          <Button
-            href="mailto:support@blinkdisk.com"
-            variant="secondary"
-            class="shrink-0"
+  {!hasTools && <ComparisonBuilder client:load tools={toolOptions} />}
+  {hasTools && (
+    <div class="tool-tray">
+      {tools.map((tool, index) => (
+        <div class="tool">
+          <a
+            class="tool-title"
+            href={tool.website}
+            target="_blank"
+            rel="noopener noreferrer"
           >
-            <MailIcon />
-            Contact us
-          </Button>
-        </section>
-      </>
-    )
-  }
+            {tool.name}
+            <ExternalLinkIcon size={15} />
+          </a>
+          <button
+            type="button"
+            class="shot"
+            data-lightbox-trigger
+            data-src={`https://static.blinkdisk.com/compare/screenshots/${tool.slug}.jpg`}
+            data-alt={`${tool.name} screenshot`}
+          >
+            <img
+              src={`https://static.blinkdisk.com/compare/screenshots/${tool.slug}.jpg`}
+              alt={`${tool.name} screenshot`}
+            />
+          </button>
+          <ToolSelector
+            client:load
+            tools={toolOptions}
+            selectedSlugs={selectedSlugs}
+            index={index}
+          />
+        </div>
+      ))}
+      {hasAvailableTools && (
+        <AddToolButton
+          client:load
+          tools={toolOptions}
+          selectedSlugs={selectedSlugs}
+        />
+      )}
+    </div>
+  )}
+  {!hasTools && (
+    <div class="mt-10">
+      <h2 class="section-title">Explore comparisons</h2>
+      <div class="pairs">
+        {pairs.map(
+          (tool) =>
+            tool && (
+              <a href={`/compare/blinkdisk-vs-${tool.slug}`}>
+                BlinkDisk vs {tool.name}
+                <ArrowRightIcon size={18} />
+              </a>
+            ),
+        )}
+      </div>
+    </div>
+  )}
+  <div class="comparison-options">
+    <a class="text-link" href="/tool/backup-tool-finder">
+      Browse all {BACKUP_TOOLS.length} tools <ArrowRightIcon size={16} />
+    </a>
+    {tools.length > 1 && (
+      <label class="flex items-center gap-2 cursor-pointer">
+        <input type="checkbox" class="size-4 accent-primary" />
+        Only show differences
+      </label>
+    )}
+  </div>
+  <dialog
+    id="lightbox"
+    aria-label="Screenshot preview"
+    class="m-auto bg-transparent backdrop:bg-black/80 backdrop:backdrop-blur-sm"
+  >
+    <form method="dialog" class="flex justify-end">
+      <button class="mb-3 cursor-pointer rounded-xl bg-background px-4 py-2 text-sm font-medium text-foreground">
+        Close
+      </button>
+    </form>
+    <img alt="" class="max-h-[78dvh] max-w-[90vw] rounded-xl" />
+  </dialog>
+  <script>
+    const lightbox = document.querySelector<HTMLDialogElement>("#lightbox")!;
+    const image = lightbox.querySelector("img")!;
+    for (const trigger of document.querySelectorAll<HTMLButtonElement>(
+      "[data-lightbox-trigger]",
+    )) {
+      trigger.addEventListener("click", () => {
+        image.src = trigger.dataset.src!;
+        image.alt = trigger.dataset.alt!;
+        lightbox.showModal();
+      });
+    }
+    lightbox.addEventListener("click", (event) => {
+      if (event.target === lightbox) lightbox.close();
+    });
+  </script>
+  {hasTools && (
+    <>
+      <nav aria-label="Comparison sections" class="jump-links">
+        <a href="#pricing">Pricing</a>
+        {tableSections.map((section) => (
+          <a href={`#${section.id}`}>{section.title}</a>
+        ))}
+      </nav>
+      <SectionHeading id="pricing" title="Pricing">
+        <TagIcon slot="icon" size={23} />
+      </SectionHeading>
+      <div class="price-tray">
+        {tools.map((tool) => (
+          <div class="flex flex-col gap-4">
+            <h3 class="font-semibold">{tool.name}</h3>
+            <PricingCalculator client:load tool={tool} />
+            <a
+              href={tool.pricingUrl ?? tool.website}
+              target={tool.pricingUrl?.startsWith("/") ? undefined : "_blank"}
+              rel="noopener noreferrer"
+              class="text-link text-sm"
+            >
+              {tool.pricingUrl ? "View pricing" : "Visit website"}
+              <ExternalLinkIcon size={14} />
+            </a>
+          </div>
+        ))}
+      </div>
+      {tableSections.map((section) => {
+        const Icon = sectionIcons[section.id];
+        return (
+          <section>
+            <SectionHeading id={section.id} title={section.title}>
+              <Icon slot="icon" size={23} />
+            </SectionHeading>
+            <p class="mb-5 text-muted-foreground">{section.description}</p>
+            <div class="results">
+              <ComparisonTable
+                tools={normalizedTools}
+                category={section.category}
+                labels={section.labels}
+              />
+              <p class="same">All selected tools match in this section.</p>
+            </div>
+          </section>
+        );
+      })}
+      <aside class="flex flex-wrap gap-4 justify-between mt-12 border-t pt-6">
+        <p>Spotted something out of date?</p>
+        <a class="text-link" href="mailto:support@blinkdisk.com">
+          <MailIcon size={18} />
+          Suggest a correction
+        </a>
+      </aside>
+    </>
+  )}
 </article>
+
+<style>
+  .tool-tray,
+  .price-tray {
+    display: grid;
+    grid-template-columns: repeat(var(--count), minmax(min(100%, 17rem), 1fr));
+    gap: 1.25rem;
+    overflow: auto;
+    overscroll-behavior-x: contain;
+    padding: 4px 4px 0.75rem;
+    margin-inline: -4px;
+  }
+  .price-tray {
+    grid-template-columns: repeat(var(--prices), minmax(min(100%, 18rem), 1fr));
+  }
+  .price-tray:has(> div:only-child) {
+    max-width: 29rem;
+  }
+  .tool {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+    padding: 1.125rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .tool-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    font-size: 1.15rem;
+    margin-bottom: auto;
+  }
+  .tool-title :global(svg) {
+    flex: none;
+    color: var(--muted-foreground);
+  }
+  .tool-title:hover {
+    color: var(--link);
+  }
+  .shot {
+    overflow: hidden;
+    cursor: zoom-in;
+    border: 1px solid var(--border);
+    border-radius: 0.7rem;
+    width: 100%;
+    aspect-ratio: 10/7;
+    background: var(--secondary);
+  }
+  .shot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    transition: scale 0.35s;
+  }
+  .shot:hover img {
+    scale: 1.045;
+  }
+  .pairs {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+  .pairs a {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 600;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 1.2rem;
+    transition: border-color 0.2s;
+  }
+  .pairs a:hover {
+    color: var(--link);
+    border-color: currentColor;
+  }
+  .comparison-options,
+  .jump-links {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    justify-content: space-between;
+    font-size: 0.925rem;
+    font-weight: 500;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+  }
+  .jump-links {
+    justify-content: start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 1.5rem;
+    white-space: nowrap;
+    margin-top: 2rem;
+    padding: 1rem 0.25rem;
+    border-block: 1px solid var(--border);
+    color: var(--muted-foreground);
+  }
+  .jump-links a:hover {
+    color: var(--link);
+  }
+  .results {
+    overflow: auto;
+    overscroll-behavior-x: contain;
+    border-radius: 1.25rem;
+    border: 1px solid var(--border);
+    background: var(--panel);
+  }
+  .results :global(thead) {
+    background: var(--secondary);
+  }
+  .results :global(tr:hover td) {
+    background: color-mix(in srgb, var(--panel), var(--primary) 5%);
+  }
+  .results :global(td:first-child),
+  .results :global(th:first-child) {
+    position: sticky;
+    left: 0;
+    background: var(--panel);
+    box-shadow: 1px 0 var(--border);
+  }
+  .results :global(th:first-child) {
+    background: var(--secondary);
+  }
+  .same,
+  .compare:has(.comparison-options input:checked) :global(tr[data-same]) {
+    display: none;
+  }
+  .compare:has(.comparison-options input:checked)
+    .results:not(:has(:global(tbody tr:not([data-same]))))
+    .same {
+    display: block;
+    padding: 1rem;
+    color: var(--muted-foreground);
+  }
+  @media (width < 45rem) {
+    .tool-tray,
+    .price-tray {
+      grid-template-columns: 1fr;
+    }
+    .shot {
+      max-height: 14rem;
+    }
+  }
+</style>

@@ -1,0 +1,100 @@
+---
+import { Image } from "astro:assets";
+import ArrowRightIcon from "@lucide/astro/icons/arrow-right";
+import { type BlogPost, imageUrl } from "@marketing/blog/schema";
+import BlogCard from "@marketing/components/BlogCard.astro";
+
+type Props = { sortedPosts: BlogPost[]; cmsUrl: string; unavailable: boolean };
+const { sortedPosts, cmsUrl, unavailable } = Astro.props;
+const [featuredPost, ...restPosts] = sortedPosts;
+
+const formatDate = (date: Date) =>
+  date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+---
+
+<section class="wrap py-page">
+  <header class="masthead">
+    <div class="souvenir camera" aria-hidden="true"></div>
+    <div>
+      <h1 class="page-title">The BlinkDisk blog</h1>
+      <p class="page-lead">
+        Practical backup guides, product updates and notes from the people
+        building BlinkDisk.
+      </p>
+    </div>
+  </header>
+  {sortedPosts.length > 0 ? (
+    <>
+      {featuredPost && (
+        <a
+          href={`/blog/${featuredPost.slug}`}
+          class="group panel mb-16 grid gap-6 p-4 md:grid-cols-[1.2fr_1fr] md:items-center md:gap-9 md:p-6"
+          data-astro-prefetch
+        >
+          <div class="aspect-[1200/630] overflow-hidden rounded-2xl">
+            <Image
+              src={imageUrl(cmsUrl, featuredPost.cover_image.id, 1200)}
+              alt={featuredPost.image_alt}
+              width={1200}
+              height={630}
+              class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+          </div>
+          <div class="flex flex-col p-2">
+            <span class="kicker mb-1">Latest article</span>
+            <span class="text-muted-foreground mb-3 text-sm">
+              {formatDate(new Date(featuredPost.publication_date))}
+            </span>
+            <h2 class="section-title mb-3">{featuredPost.title}</h2>
+            <p class="text-muted-foreground mb-6 line-clamp-3 text-base">
+              {featuredPost.description}
+            </p>
+            <span class="text-link">
+              Read article
+              <ArrowRightIcon class="size-4" />
+            </span>
+          </div>
+        </a>
+      )}
+
+      {restPosts.length > 0 && (
+        <>
+          <div class="mb-8 flex items-center gap-4">
+            <h2 class="section-title">More articles</h2>
+            <div class="bg-border h-px flex-1" />
+          </div>
+          <div class="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+            {restPosts.map((post) => (
+              <BlogCard
+                title={post.title}
+                description={post.description}
+                publicationDate={new Date(post.publication_date)}
+                author={post.author}
+                image={{
+                  src: imageUrl(cmsUrl, post.cover_image.id, 800),
+                  alt: post.image_alt,
+                }}
+                slug={post.slug}
+              />
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  ) : (
+    <div class="panel py-16 px-6 text-center">
+      <p class="text-muted-foreground text-lg">
+        {unavailable
+          ? "The blog is temporarily unavailable. Please try again shortly."
+          : "No blog posts yet. Check back soon!"}
+      </p>
+      <a class="text-link mt-5" href="/glossary">
+        Browse the backup glossary <ArrowRightIcon size={16} />
+      </a>
+    </div>
+  )}
+</section>

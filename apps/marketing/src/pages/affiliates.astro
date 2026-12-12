@@ -1,121 +1,218 @@
 ---
-import { SUBSCRIPTION_PLANS } from "@blinkdisk/constants/plans";
+import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
+import MarketingSelect from "@marketing/components/react/MarketingSelect";
+import { cloudPlans } from "@marketing/data/cloudblink";
 import DefaultLayout from "@marketing/layouts/DefaultLayout.astro";
-import {
-  ArrowRightIcon,
-  ClockIcon,
-  CookieIcon,
-  DollarSignIcon,
-} from "lucide-react";
 
 const commission = 0.3;
 const duration = 12;
-
-const mostExpensivePlan = SUBSCRIPTION_PLANS.map((plan) =>
-  plan.prices
-    .filter((plan) => plan.period === "MONTHLY")
-    .reduce((a, b) => {
-      return a.amount > b.amount ? a : b;
-    }),
-).reduce((a, b) => {
-  return a.amount > b.amount ? a : b;
-});
-
-const maxEarnings = Math.floor(mostExpensivePlan.amount * 12 * commission);
-const formattedEarnings = maxEarnings.toLocaleString("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 0,
-});
-const formattedCommission = commission.toLocaleString("en-US", {
-  style: "percent",
-});
+const rate = commission.toLocaleString("en-US", { style: "percent" });
+const join = "https://blinkdisk.endorsely.com/";
+const initialPlan =
+  cloudPlans.find((plan) => plan.storage === "1 TB") ?? cloudPlans[0];
+if (!initialPlan) throw new Error("Missing CloudBlink pricing");
+const initialEarnings = initialPlan.monthly * 10 * duration * commission;
+const examples = [
+  [
+    "Share your link",
+    "Join the program and share your referral link in a tutorial, newsletter or recommendation.",
+  ],
+  [
+    "Get credit for 90 days",
+    "A referral cookie connects a new customer to your link for 90 days after they click.",
+  ],
+  [
+    "Earn for a year",
+    `Earn ${rate} of each referred customer’s CloudBlink payments during their first ${duration} months.`,
+  ],
+];
 ---
 
 <DefaultLayout
   title="Affiliate Program"
-  description="Join the BlinkDisk Affiliate Program in minutes and earn generous commissions for every customer you refer."
+  description={`Earn ${rate} on CloudBlink subscriptions for ${duration} months when you refer new customers to BlinkDisk.`}
 >
-  <div class="py-page flex min-h-screen flex-col items-center">
-    <div class="mt-auto"></div>
-    <div
-      class="w-content mx-auto flex max-w-4xl flex-col items-center text-center"
-    >
-      <div class="flex flex-col items-center">
-        <a
-          href="https://affiliate.watch/?ref=blinkdisk"
-          target="_blank"
-          rel="noreferrer"
-        >
-          <img
-            src="/images/affiliate-badge.svg"
-            class="w-40 opacity-80 dark:invert"
-            alt="Affiliate Badge"
-          />
-        </a>
-        <h1
-          class="mt-6 text-5xl font-bold leading-tight tracking-tight md:text-6xl"
-        >
-          Earn up to {formattedEarnings}
-          <br class="hidden sm:block" />
-          for each referral
+  <div class="wrap py-page">
+    <div class="intro">
+      <header>
+        <div class="souvenir mail" aria-hidden="true"></div>
+        <p class="kicker my-4">BlinkDisk affiliate program</p>
+        <h1 class="page-title">
+          Share BlinkDisk.
+          <br />
+          Earn {rate}.
         </h1>
-        <p class="text-muted-foreground sm:w-lg mt-6 text-base sm:text-lg">
-          Join the BlinkDisk Affiliate Program in minutes and earn generous
-          commissions for every customer you refer.
+        <p class="page-lead">
+          Help people protect their files and earn a share of their CloudBlink
+          subscription for the first year.
         </p>
-      </div>
-
-      <a
-        href="https://blinkdisk.endorsely.com/"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="bg-primary text-primary-foreground hover:bg-primary/90 mt-10 inline-flex h-12 items-center justify-center gap-2 rounded-lg px-6 text-base font-medium transition-colors"
+        <a
+          class="action primary-action mt-7"
+          href={join}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Join the program <ArrowUpRightIcon size={19} />
+        </a>
+      </header>
+      <form
+        class="panel"
+        id="earnings"
+        data-rate={commission}
+        data-duration={duration}
       >
-        Join Affiliate Program
-        <ArrowRightIcon className="ml-2 size-5" />
-      </a>
-
-      <div class="mt-16 grid w-full grid-cols-1 gap-6 sm:mt-20 md:grid-cols-3">
-        <div
-          class="bg-card flex flex-col items-center rounded-xl border p-6 text-center"
-        >
-          <div class="text-primary mb-4 [&_svg]:size-8">
-            <DollarSignIcon className="size-8" />
-          </div>
-          <h3 class="text-foreground text-2xl font-bold">
-            {formattedCommission} Commission
-          </h3>
-          <p class="text-muted-foreground mt-2 text-sm">
-            Earn {formattedCommission} commission on all referrals for 12 months
-          </p>
+        <h2 class="section-title">What could you earn?</h2>
+        <label for="referrals">
+          Paying referrals{" "}
+          <output for="referrals" id="count">
+            10
+          </output>
+        </label>
+        <input id="referrals" type="range" min="1" max="100" value="10" />
+        <label for="size">Monthly CloudBlink plan</label>
+        <MarketingSelect
+          client:load
+          name="size"
+          defaultValue={String(initialPlan.monthly)}
+          items={cloudPlans.map((plan) => ({
+            value: String(plan.monthly),
+            label: `${plan.storage} · $${plan.monthly}/month`,
+          }))}
+        />
+        <div class="estimate">
+          <output for="referrals size" id="total">
+            ${initialEarnings.toLocaleString("en-US")}
+          </output>
+          <span>estimated first-year commission</span>
         </div>
-        <div
-          class="bg-card flex flex-col items-center rounded-xl border p-6 text-center"
-        >
-          <div class="text-primary mb-4 [&_svg]:size-8">
-            <ClockIcon className="size-8" />
-          </div>
-          <h3 class="text-foreground text-2xl font-bold">
-            {duration} Month Duration
-          </h3>
-          <p class="text-muted-foreground mt-2 text-sm">
-            Your commission continues for a full year on each referral
-          </p>
-        </div>
-        <div
-          class="bg-card flex flex-col items-center rounded-xl border p-6 text-center"
-        >
-          <div class="text-primary mb-4 [&_svg]:size-8">
-            <CookieIcon className="size-8" />
-          </div>
-          <h3 class="text-foreground text-2xl font-bold">90 Day Cookie</h3>
-          <p class="text-muted-foreground mt-2 text-sm">
-            90-day cookie tracking ensures you get credit for your referrals
-          </p>
-        </div>
-      </div>
+        <p class="text-sm text-muted-foreground">
+          Example in USD assuming each customer stays on this monthly plan for{" "}
+          {duration} months.
+        </p>
+      </form>
     </div>
-    <div class="mb-auto"></div>
+    <section>
+      <h2 class="section-title">How referrals work</h2>
+      <ol>
+        {examples.map(([title, description], i) => (
+          <li>
+            <span class="kicker">0{i + 1}</span>
+            <h3>{title}</h3>
+            <p class="text-muted-foreground">{description}</p>
+          </li>
+        ))}
+      </ol>
+      <a
+        href="https://affiliate.watch/?ref=blinkdisk"
+        target="_blank"
+        rel="noreferrer"
+      >
+        <img
+          src="/images/affiliate-badge.svg"
+          class="mt-12 w-36 dark:invert"
+          alt="BlinkDisk on Affiliate Watch"
+        />
+      </a>
+    </section>
   </div>
 </DefaultLayout>
+<script>
+  const calculator = document.querySelector<HTMLFormElement>("#earnings")!;
+  const referrals = calculator.querySelector<HTMLInputElement>("#referrals")!;
+  const size = calculator.querySelector<HTMLSelectElement>('select[name="size"]')!;
+  const count = calculator.querySelector<HTMLOutputElement>("#count")!;
+  const total = calculator.querySelector<HTMLOutputElement>("#total")!;
+  function estimate() {
+    count.value = referrals.value;
+    const earnings =
+      Number(size.value) *
+      referrals.valueAsNumber *
+      Number(calculator.dataset.duration) *
+      Number(calculator.dataset.rate);
+    total.value = earnings.toLocaleString("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    });
+  }
+  calculator.addEventListener("input", estimate);
+  estimate();
+</script>
+<style>
+  .intro {
+    display: grid;
+    grid-template-columns: 1fr 0.93fr;
+    gap: clamp(2rem, 7vw, 6rem);
+    align-items: center;
+  }
+  form {
+    padding: clamp(1.35rem, 3.8vw, 3rem);
+    min-width: 0;
+  }
+  form h2 {
+    font-size: clamp(1.625rem, 2.4vw, 2rem);
+  }
+  label {
+    font-weight: 500;
+    display: flex;
+    justify-content: space-between;
+    margin: 1.75rem 0 0.75rem;
+    align-items: center;
+  }
+  input {
+    width: 100%;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+  output {
+    color: var(--link);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .estimate {
+    border-top: 1px solid var(--border);
+    margin: 1.75rem 0 0.9rem;
+    padding-top: 1.5rem;
+  }
+  #total {
+    display: block;
+    font-size: clamp(2.4rem, 4vw, 3.4rem);
+    line-height: 1.2;
+    letter-spacing: -0.05em;
+  }
+  section {
+    margin-top: var(--section-spacing);
+  }
+  ol {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+  li {
+    border-top: 1px solid var(--border);
+    padding-top: 1.5rem;
+  }
+  h3 {
+    font-size: 1.35rem;
+    letter-spacing: -0.035em;
+    font-weight: 600;
+    margin: 0.6rem 0;
+  }
+  @media (width<52rem) {
+    .intro,
+    ol {
+      grid-template-columns: 1fr;
+    }
+    .wrap {
+      max-width: 34rem;
+    }
+    header {
+      text-align: center;
+    }
+    .souvenir {
+      margin: auto;
+    }
+  }
+</style>

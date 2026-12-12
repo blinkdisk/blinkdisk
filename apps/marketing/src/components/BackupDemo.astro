@@ -1,0 +1,547 @@
+---
+import { TRIAL_DAYS } from "@blinkdisk/constants/space";
+import CheckIcon from "@lucide/astro/icons/check";
+import FileTextIcon from "@lucide/astro/icons/file-text";
+import ImagesIcon from "@lucide/astro/icons/images";
+import LockIcon from "@lucide/astro/icons/lock-keyhole";
+import PlayIcon from "@lucide/astro/icons/play";
+import RotateCcwIcon from "@lucide/astro/icons/rotate-ccw";
+import VideoIcon from "@lucide/astro/icons/video";
+import BackupFolder from "@marketing/components/icons/BackupFolder.astro";
+import { trialStorage } from "@marketing/data/cloudblink";
+
+const folders = [
+  {
+    name: "Documents",
+    kind: "document",
+    color: "var(--primary)",
+    icon: FileTextIcon,
+    path: "M50 -12 V10 Q50 36 75 36 T100 62 V172",
+  },
+  {
+    name: "Photos",
+    kind: "photo",
+    color: "#218c61",
+    icon: ImagesIcon,
+    path: "M150 -12 V172",
+  },
+  {
+    name: "Videos",
+    kind: "video",
+    color: "#d78224",
+    icon: VideoIcon,
+    path: "M250 -12 V10 Q250 36 225 36 T200 62 V172",
+  },
+] as const;
+---
+
+<div class="diagram" id="backup-demo" role="group" aria-label="Sample backup">
+  <fieldset disabled>
+    <legend class="sr-only">Choose folders for a sample backup</legend>
+    {folders.map(({ name, kind, color }) => (
+      <label style={`--folder-color: ${color}`}>
+        <input type="checkbox" class="sr-only" checked />
+        <span class="tile">
+          <BackupFolder kind={kind} />
+          <span class="tick" aria-hidden="true">
+            <CheckIcon size={13} stroke-width={3} />
+          </span>
+        </span>
+        {name}
+      </label>
+    ))}
+  </fieldset>
+  <div class="transfer">
+    <svg class="paths" viewBox="0 0 300 160" fill="none" aria-hidden="true">
+      {folders.map(({ path, icon: Icon, color }, index) => (
+        <g
+          class="route"
+          style={`--route: path("${path}"); --delay: ${index * 100}ms; color: ${color}`}
+        >
+          <path class="guide" d={path} />
+          <path class="trail" d={path} pathLength="1" />
+          <g class="packet">
+            <rect
+              x="-12"
+              y="-12"
+              width="24"
+              height="24"
+              rx="6"
+              fill="currentColor"
+            />
+            <Icon x="-8" y="-8" size={16} color="white" />
+            <g class="encrypted">
+              <rect
+                x="-10"
+                y="-10"
+                width="20"
+                height="20"
+                fill="currentColor"
+              />
+              <LockIcon x="-8" y="-8" size={16} color="white" />
+            </g>
+          </g>
+        </g>
+      ))}
+    </svg>
+    <div class="lock">
+      <LockIcon size={17} /> Encrypted on your device
+    </div>
+  </div>
+  <div class="destination">
+    <div class="provider">
+      <div>
+        <span class="name">CloudBlink</span>
+        <span role="status" aria-atomic="true">Automatic daily backups</span>
+        <span class="offer">{trialStorage} cloud trial · {TRIAL_DAYS} days</span>
+      </div>
+      <span class="tick" aria-hidden="true">
+        <CheckIcon size={14} stroke-width={3} />
+      </span>
+    </div>
+    <div class="controls" hidden>
+      <button type="button" class="action primary-action">
+        <PlayIcon size={14} fill="currentColor" />
+        <RotateCcwIcon size={17} />
+        <span>Run sample backup</span>
+      </button>
+      <a
+        class="action primary-action"
+        href="/download"
+        data-cloud-start="backup-demo"
+      >
+        Try BlinkDisk for free
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  const diagram = document.querySelector<HTMLElement>("#backup-demo")!;
+  const folders = diagram.querySelector("fieldset")!;
+  const inputs = [...folders.querySelectorAll("input")];
+  const paths = diagram.querySelector(".paths")!;
+  const routes = paths.querySelectorAll(".route");
+  const controls = diagram.querySelector<HTMLElement>(".controls")!;
+  const button = diagram.querySelector("button")!;
+  const label = button.querySelector("span")!;
+  const status = diagram.querySelector('[role="status"]')!;
+  const schedule = status.textContent;
+  const labels = {
+    ready: label.textContent,
+    running: "Backing up…",
+    done: "Replay sample backup",
+  };
+
+  function setState(state: keyof typeof labels) {
+    diagram.dataset.state = state;
+    const done = state === "done";
+    button.classList.toggle("primary-action", !done);
+    button.classList.toggle("secondary-action", done);
+    label.classList.toggle("sr-only", done);
+    label.textContent = labels[state];
+    button.title = done ? labels.done : "";
+  }
+
+  function updateSelection() {
+    setState("ready");
+    inputs.forEach((input, i) =>
+      routes[i]!.classList.toggle("off", !input.checked),
+    );
+    button.disabled = !inputs.some((input) => input.checked);
+    status.textContent = button.disabled ? "Choose a folder above" : schedule;
+  }
+
+  folders.disabled = false;
+  controls.hidden = false;
+  updateSelection();
+  folders.addEventListener("change", updateSelection);
+
+  button.addEventListener("click", async () => {
+    if (folders.disabled) return;
+    const count = inputs.filter((input) => input.checked).length;
+    const selection = count === 1 ? "1 folder" : count + " folders";
+    setState("running");
+    folders.disabled = true;
+    button.setAttribute("aria-disabled", "true");
+    status.textContent = "Backing up " + selection;
+
+    await Promise.allSettled(
+      paths
+        .getAnimations({ subtree: true })
+        .map((animation) => animation.finished),
+    );
+    setState("done");
+    folders.disabled = false;
+    button.removeAttribute("aria-disabled");
+    status.textContent = selection + " backed up";
+  });
+</script>
+
+<style>
+  .diagram {
+    --green: #238054;
+    --duration: 2550ms;
+    --flow: cubic-bezier(0.32, 0.22, 0.68, 0.78);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--secondary);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--border) 60%, transparent);
+    border-radius: 2.25rem;
+    padding-block: 2.5rem;
+    font-weight: 600;
+  }
+  .diagram::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 33% 0 0;
+    background-image: var(--landscape);
+    background-blend-mode: normal, color, normal;
+    background-size: 100% 100%;
+    mask-image: linear-gradient(transparent 10%, black 92%);
+    opacity: 0.6;
+  }
+  :global(.dark) .diagram {
+    --green: #83dba9;
+  }
+  fieldset,
+  .transfer {
+    width: min(94%, 24rem);
+  }
+  fieldset {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+    font-size: 0.9rem;
+    margin-bottom: 0.75rem;
+  }
+  fieldset:enabled label {
+    cursor: pointer;
+  }
+  .tile {
+    display: block;
+    position: relative;
+    width: min(73%, 5.25rem);
+    aspect-ratio: 88 / 76;
+    margin: 0 auto 0.5rem;
+    border-radius: var(--radius);
+    transition: filter 200ms;
+  }
+  .tick {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 1.375rem;
+    aspect-ratio: 1;
+    transition: transform 260ms cubic-bezier(0.15, 0.75, 0.32, 1.5);
+  }
+  .tile .tick {
+    position: absolute;
+    bottom: 0;
+    right: -0.25rem;
+    background: white;
+    color: var(--primary);
+    box-shadow:
+      0 1px 5px #0003,
+      inset 0 0 0 1px #0001;
+  }
+  .diagram:not([data-state]) .tick {
+    display: none;
+  }
+  label:has(:focus-visible) .tile {
+    outline: 3px solid var(--link);
+    outline-offset: 4px;
+  }
+  input:not(:checked) + .tile {
+    filter: grayscale(1) opacity(0.6);
+  }
+  input:not(:checked) + .tile .tick {
+    background: var(--background);
+    color: transparent;
+    border: 2px solid var(--muted-foreground);
+    transform: scale(0.85);
+  }
+  .transfer {
+    position: relative;
+  }
+  .paths {
+    width: 100%;
+    overflow: hidden;
+  }
+  .route {
+    --lock-distance: 0.61;
+    transition: opacity 230ms;
+  }
+  .route:nth-child(2) {
+    --lock-distance: 0.54;
+  }
+  .route.off {
+    opacity: 0;
+  }
+  .guide {
+    stroke: currentColor;
+    stroke-width: 1.6;
+    opacity: 0.36;
+  }
+  .trail {
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1px;
+  }
+  .packet {
+    opacity: 0;
+    offset-path: var(--route);
+    offset-rotate: 0deg;
+    filter: drop-shadow(0 2px 2px #0002);
+  }
+  .encrypted {
+    opacity: 0;
+  }
+  .lock,
+  .destination {
+    color: var(--foreground);
+    background: var(--background);
+    border: 1px solid var(--border);
+    box-shadow:
+      0 2px 6px #0000000a,
+      0 12px 26px -10px #0002;
+  }
+  .lock {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    position: absolute;
+    top: 55%;
+    left: 50%;
+    translate: -50% -50%;
+    white-space: nowrap;
+    border-radius: calc(var(--radius) + 0.125rem);
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+  }
+  .destination {
+    width: min(100% - 1.5rem, 19.5rem);
+    padding: 1rem;
+    border-radius: 1.5rem;
+    box-shadow:
+      0 2px 5px #0001,
+      0 12px 28px -8px #0003;
+  }
+  .provider {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: left;
+  }
+  .provider::before {
+    content: "";
+    width: 3.25rem;
+    aspect-ratio: 1;
+    background: url("../assets/landing/plans.webp") right / 200% 100% no-repeat;
+  }
+  .provider [role="status"],
+  .provider .offer {
+    display: block;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--muted-foreground);
+  }
+  .provider .tick {
+    position: relative;
+    flex-shrink: 0;
+    margin-left: auto;
+    transform: scale(0);
+    background: var(--green);
+    color: var(--background);
+  }
+  [data-state="done"] .provider [role="status"] {
+    color: var(--green);
+    font: inherit;
+  }
+  [data-state="done"] .provider .tick {
+    transform: scale(1);
+  }
+  .controls:not([hidden]) {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.875rem;
+  }
+  .controls .action {
+    flex: 1;
+    font-size: 0.9375rem;
+    min-height: 2.875rem;
+    padding-inline: 0.5rem;
+    border-radius: calc(var(--radius) + 0.125rem);
+  }
+  .controls button.secondary-action {
+    flex: 0 0 2.875rem;
+  }
+  .diagram:not([data-state="done"]) .offer,
+  .diagram:not([data-state="done"]) .controls a,
+  [data-state="done"] .name,
+  [data-state="running"] button :global(svg),
+  [data-state="done"] button :global(svg:first-child),
+  [data-state="ready"] button :global(svg:nth-child(2)) {
+    display: none;
+  }
+  .diagram button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .diagram button[aria-disabled] {
+    cursor: progress;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @media (hover: hover) {
+      fieldset:enabled label:hover .tile {
+        --lift: -12%;
+      }
+    }
+    [data-state="running"] .route:not(.off) .packet {
+      animation: travel var(--duration) var(--flow) var(--delay) both;
+    }
+    [data-state="running"] .route:not(.off) .trail {
+      animation: trace var(--duration) var(--flow) var(--delay) both;
+    }
+    [data-state="running"] .route:not(.off) .encrypted {
+      animation: encrypt var(--duration) step-end var(--delay) both;
+    }
+    [data-state="running"] .lock {
+      animation: seal var(--duration) ease-in-out;
+    }
+    [data-state="done"] .provider {
+      animation: receive 420ms ease-out;
+    }
+    [data-state="done"] .provider .tick::after {
+      content: "";
+      position: absolute;
+      inset: -1.25rem;
+      border-radius: 50%;
+      background: repeating-conic-gradient(
+        var(--green) 0 6deg,
+        transparent 6deg 45deg
+      );
+      mask-image: radial-gradient(transparent 46%, black 47%);
+      pointer-events: none;
+      animation: celebrate 520ms 100ms ease-out both;
+    }
+    [data-state="done"] .route:not(.off) .trail {
+      stroke-dashoffset: 0;
+      animation: fade 400ms ease-out forwards;
+    }
+  }
+  @keyframes travel {
+    14% {
+      opacity: 1;
+    }
+    46%,
+    51% {
+      offset-distance: calc(var(--lock-distance) * 100%);
+    }
+    to {
+      opacity: 1;
+      offset-distance: 100%;
+    }
+  }
+  @keyframes trace {
+    46%,
+    51% {
+      stroke-dashoffset: calc((1 - var(--lock-distance)) * 1px);
+    }
+    to {
+      stroke-dashoffset: 0px;
+    }
+  }
+  @keyframes fade {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes encrypt {
+    50%,
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes seal {
+    32%,
+    76% {
+      background: var(--background);
+      color: var(--foreground);
+      box-shadow: none;
+    }
+    45%,
+    63% {
+      background: var(--link);
+      color: var(--background);
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 16%, transparent);
+    }
+  }
+  @keyframes receive {
+    35% {
+      transform: translateY(4px);
+    }
+    75% {
+      transform: translateY(-2px);
+    }
+  }
+  @keyframes celebrate {
+    from {
+      opacity: 0;
+      transform: scale(0.35);
+    }
+    28% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.15) rotate(12deg);
+    }
+  }
+  @media (max-width: 50rem) {
+    .diagram {
+      width: min(100%, 30rem);
+      padding-block: 2rem;
+      margin: auto;
+      border-radius: 1.5rem;
+    }
+    fieldset {
+      font-size: 0.8125rem;
+    }
+  }
+  @media (max-width: 26rem) {
+    .destination {
+      padding: 0.75rem;
+    }
+    .provider {
+      gap: 0.5rem;
+    }
+    .provider::before {
+      width: 2.5rem;
+    }
+    .provider,
+    .controls .action {
+      font-size: 0.875rem;
+    }
+    .provider [role="status"],
+    .provider .offer {
+      font-size: 0.75rem;
+    }
+    .tile .tick {
+      width: 1.125rem;
+    }
+    .lock {
+      font-size: 0.8125rem;
+      padding: 0.5rem 0.875rem;
+    }
+  }
+</style>

@@ -1,0 +1,536 @@
+---
+import { Image } from "astro:assets";
+import { TRIAL_DAYS } from "@blinkdisk/constants/space";
+import ArrowRightIcon from "@lucide/astro/icons/arrow-right";
+import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
+import ChevronDownIcon from "@lucide/astro/icons/chevron-down";
+import MailIcon from "@lucide/astro/icons/mail";
+import MinusIcon from "@lucide/astro/icons/minus";
+import PlusIcon from "@lucide/astro/icons/plus";
+import cabinDay from "@marketing/assets/landing/cabin-day.webp";
+import cabinNight from "@marketing/assets/landing/cabin-night.webp";
+import milo from "@marketing/assets/landing/milo.webp";
+import { cloudPlans, trialStorage } from "@marketing/data/cloudblink";
+
+const first = cloudPlans[0];
+const last = cloudPlans.at(-1);
+if (!first || !last) throw new Error("No CloudBlink plans configured");
+const quoteUrl =
+  "mailto:enterprise@blinkdisk.com?subject=CloudBlink%20storage%20quote";
+---
+
+<section id="pricing" class="wrap" aria-labelledby="plans-heading">
+  <h2 id="plans-heading">How much space do you need?</h2>
+  <p class="lead">
+    <a class="text-link" href="/download" data-cloud-start="pricing">
+      Try {trialStorage} free for {TRIAL_DAYS} days.
+    </a>{" "}
+    No credit card required.
+  </p>
+  <div class="calculator" data-plans={JSON.stringify(cloudPlans)} hidden>
+    <div class="size">
+      <label for="capacity">Cloud storage</label>
+      <div class="stepper">
+        <button type="button" aria-label="Less storage" disabled>
+          <MinusIcon size={20} />
+        </button>
+        <span data-size role="status">
+          {first.storage}
+        </span>
+        <button type="button" aria-label="More storage">
+          <PlusIcon size={20} />
+        </button>
+      </div>
+      <input
+        id="capacity"
+        type="range"
+        min="0"
+        max={cloudPlans.length}
+        value="0"
+        step="1"
+        aria-valuetext={first.storage}
+      />
+      <div class="ends">
+        <span>{first.storage}</span>
+        <span>{last.storage}+</span>
+      </div>
+      <div class="estimate">
+        <div class="album" aria-hidden="true">
+          {[cabinDay, cabinNight, milo].map((src) => (
+            <Image src={src} width={144} alt="" loading="lazy" />
+          ))}
+        </div>
+        <div>
+          <strong data-photos>About {first.photos} photos</strong>
+          At 4 MB per photo
+        </div>
+      </div>
+    </div>
+    <div class="billing">
+      <div class="standard">
+        <fieldset class="cloud-switcher">
+          <legend class="sr-only">Billing frequency</legend>
+          <label>
+            <input
+              class="sr-only"
+              type="radio"
+              name="billing"
+              value="monthly"
+            />
+            Monthly
+          </label>
+          <label>
+            <input
+              class="sr-only"
+              type="radio"
+              name="billing"
+              value="yearly"
+              checked
+            />
+            Yearly
+          </label>
+        </fieldset>
+        <div aria-live="polite" aria-atomic="true">
+          <div class="price">
+            <strong data-price></strong> / month
+          </div>
+          <p data-total></p>
+          <p data-savings></p>
+        </div>
+        <a
+          class="action primary-action"
+          href="/download"
+          data-cloud-start="plan"
+        >
+          Choose this plan <ArrowRightIcon size={18} />
+        </a>
+      </div>
+      <div class="quote">
+        <h3>Custom plan</h3>
+        <p>Tell us how much storage you need and we’ll send you a quote.</p>
+        <a class="action primary-action" href={quoteUrl}>
+          <MailIcon size={18} /> Request a quote
+        </a>
+      </div>
+    </div>
+  </div>
+  <details open>
+    <summary>
+      Compare all plans <ChevronDownIcon size={17} />
+    </summary>
+    <table>
+      <thead>
+        <tr>
+          <th>Storage</th>
+          <th>Monthly</th>
+          <th>Yearly</th>
+          <th>Save per year</th>
+        </tr>
+      </thead>
+      <tbody>
+        {cloudPlans.map(({ storage, monthly, yearly, savings }) => (
+          <tr>
+            <th scope="row">{storage}</th>
+            <td>${monthly}</td>
+            <td>${yearly}</td>
+            <td>${savings}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">{last.storage}+</th>
+          <td colspan="3">
+            <a class="text-link" href={quoteUrl}>
+              Request a custom quote <ArrowUpRightIcon size={15} />
+            </a>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </details>
+  <p class="note">Prices in {first.currency}, excluding VAT.</p>
+  <p class="note">
+    We’ll email you reminders. If you don’t upgrade, your cloud backups are
+    deleted when the trial ends.
+  </p>
+</section>
+
+<script>
+  import type { cloudPlans } from "@marketing/data/cloudblink";
+
+  const calculator = document.querySelector<HTMLElement>(
+    "#pricing .calculator",
+  )!;
+  const plans: typeof cloudPlans = JSON.parse(calculator.dataset.plans!);
+  const largest = plans.at(-1)!;
+  const slider = calculator.querySelector<HTMLInputElement>("#capacity")!;
+  const yearly =
+    calculator.querySelector<HTMLInputElement>('[value="yearly"]')!;
+  const less = calculator.querySelector<HTMLButtonElement>(
+    ".stepper button:first-child",
+  )!;
+  const more = calculator.querySelector<HTMLButtonElement>(
+    ".stepper button:last-child",
+  )!;
+  const choose =
+    calculator.querySelector<HTMLAnchorElement>("[data-cloud-start]")!;
+
+  function updatePlan() {
+    const index = slider.valueAsNumber;
+    const plan = plans[index];
+    calculator.toggleAttribute("data-custom", !plan);
+    slider.setAttribute(
+      "aria-valuetext",
+      plan?.storage ?? `More than ${largest.storage}, custom quote`,
+    );
+    slider.style.setProperty("--progress", `${(100 * index) / plans.length}%`);
+    less.disabled = index === 0;
+    more.disabled = !plan;
+    calculator.querySelector("[data-size]")!.textContent =
+      plan?.storage ?? `${largest.storage}+`;
+    calculator.querySelector("[data-photos]")!.textContent = plan
+      ? `About ${plan.photos} photos`
+      : `Over ${largest.photos} photos`;
+    if (!plan) return;
+
+    const period = yearly.checked ? "yearly" : "monthly";
+    const bill = `$${plan[period]} billed ${period}`;
+    calculator.querySelector("[data-price]")!.textContent =
+      `$${yearly.checked ? plan.equivalent : plan.monthly}`;
+    calculator.querySelector("[data-total]")!.textContent = bill;
+    calculator.querySelector("[data-savings]")!.textContent = yearly.checked
+      ? `You save $${plan.savings} a year`
+      : `Save $${plan.savings} with yearly billing`;
+    choose.dataset.plan = `${plan.storage} · ${bill}`;
+  }
+  less.addEventListener("click", () => {
+    slider.stepDown();
+    updatePlan();
+  });
+  more.addEventListener("click", () => {
+    slider.stepUp();
+    updatePlan();
+  });
+  calculator.addEventListener("input", updatePlan);
+  updatePlan();
+  calculator.hidden = false;
+  document.querySelector<HTMLDetailsElement>("#pricing details")!.open = false;
+</script>
+
+<style>
+  section {
+    text-align: center;
+  }
+  .lead {
+    font-size: 1.125rem;
+    color: var(--muted-foreground);
+    margin-top: 1.25rem;
+    text-wrap: balance;
+  }
+  .calculator:not([hidden]) {
+    margin: clamp(2.25rem, 4vw, 3.5rem) auto 0;
+    max-width: 62rem;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    align-items: center;
+    padding: 1.25rem;
+    border-radius: 2rem;
+    background: var(--secondary);
+  }
+  .size {
+    padding: 1.5rem clamp(2rem, 5vw, 4.5rem) 1.5rem
+      clamp(1.25rem, 3.5vw, 3.5rem);
+    font-weight: 600;
+    font-size: 1.15rem;
+    letter-spacing: -0.035em;
+    min-width: 0;
+  }
+  .stepper,
+  .ends,
+  .estimate,
+  .price,
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stepper,
+  .ends {
+    justify-content: space-between;
+  }
+  .stepper {
+    font-size: clamp(2.5rem, 4.5vw, 3.5rem);
+    margin-block: 0.6rem;
+    letter-spacing: -0.06em;
+    line-height: 1.25;
+  }
+  button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 0.875rem;
+    background: var(--background);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    transition:
+      color 200ms,
+      transform 200ms;
+  }
+  button:hover:enabled {
+    color: var(--link);
+    transform: scale(1.04);
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  input[type="range"] {
+    width: 100%;
+    margin: 0;
+    display: block;
+    appearance: none;
+    cursor: pointer;
+    height: 2.75rem;
+    background: linear-gradient(
+        to right,
+        var(--primary) var(--progress),
+        color-mix(in srgb, var(--foreground) 15%, transparent) 0
+      )
+      center / 100% 0.45rem no-repeat;
+  }
+  input::-webkit-slider-thumb {
+    appearance: none;
+    width: 1.55rem;
+    height: 1.55rem;
+    border-radius: 50%;
+    background: white;
+    box-shadow:
+      0 0 0 1px #0001,
+      0 2px 6px #0003;
+    border: 0.4rem solid var(--primary);
+  }
+  input::-moz-range-thumb {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: white;
+    box-shadow:
+      0 0 0 1px #0001,
+      0 2px 6px #0003;
+    border: 0.4rem solid var(--primary);
+  }
+  .ends,
+  .estimate,
+  .billing,
+  .note {
+    color: var(--muted-foreground);
+    letter-spacing: -0.02em;
+    font-weight: 400;
+  }
+  .ends {
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+  .estimate {
+    border-top: 1px solid var(--border);
+    padding-top: 1.75rem;
+    margin-top: 1.75rem;
+    gap: 1.75rem;
+    text-align: left;
+    font-size: 0.875rem;
+  }
+  .estimate strong {
+    display: block;
+    font-weight: 600;
+    color: var(--foreground);
+    font-size: 1rem;
+    letter-spacing: -0.025em;
+  }
+  .album {
+    position: relative;
+    width: 4rem;
+    aspect-ratio: 1.2;
+  }
+  .album :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border: 3px solid #fff9ee;
+    border-bottom-width: 0.5rem;
+    border-radius: 3px;
+    box-shadow: 0 2px 6px #0003;
+    transform: translateX(-17%) rotate(-14deg);
+    transition: transform 350ms ease;
+  }
+  .album :global(img:nth-child(2)) {
+    transform: translateX(17%) rotate(14deg);
+  }
+  .album :global(img:last-child) {
+    transform: rotate(3deg);
+  }
+  .estimate:hover :global(img:first-child) {
+    transform: translateX(-36%) rotate(-22deg);
+  }
+  .estimate:hover :global(img:nth-child(2)) {
+    transform: translateX(36%) rotate(22deg);
+  }
+  .estimate:hover :global(img:last-child) {
+    transform: translateY(-13%);
+  }
+  .billing {
+    display: grid;
+    align-items: center;
+    padding: 2rem clamp(1.25rem, 3vw, 2.5rem);
+    background: var(--background);
+    border-radius: 1.5rem;
+    box-shadow:
+      0 3px 14px #0001,
+      0 1px 3px #0001;
+    font-size: 0.9375rem;
+  }
+  .billing > div {
+    grid-area: 1 / 1;
+  }
+  .calculator:not([data-custom]) .quote,
+  .calculator[data-custom] .standard {
+    visibility: hidden;
+  }
+  .quote::before {
+    content: "";
+    display: block;
+    width: 5.5rem;
+    aspect-ratio: 1;
+    margin: 0 auto 0.625rem;
+    background: url("../../assets/landing/plans.webp") right / 200% 100%
+      no-repeat;
+  }
+  .quote h3 {
+    color: var(--foreground);
+    font-weight: 600;
+    font-size: 2rem;
+    letter-spacing: -0.05em;
+    line-height: 1.2;
+  }
+  .quote p {
+    text-wrap: balance;
+    margin-top: 0.625rem;
+  }
+  .price {
+    align-items: baseline;
+    gap: 0.5rem;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    margin: 1.35rem 0 0.5rem;
+  }
+  .price strong {
+    font-size: clamp(3rem, 5vw, 4rem);
+    letter-spacing: -0.065em;
+    font-weight: 600;
+    color: var(--foreground);
+    line-height: 1.18;
+  }
+  [data-savings] {
+    color: var(--link);
+    font-weight: 550;
+    margin-top: 0.25rem;
+  }
+  .billing .action {
+    width: 100%;
+    margin-top: 1.625rem;
+    min-height: 3.25rem;
+  }
+  details {
+    margin: 1.35rem auto 1.1rem;
+    max-width: 42rem;
+    font-size: 0.95rem;
+  }
+  summary {
+    gap: 0.4rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.55rem;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary:hover {
+    color: var(--link);
+  }
+  details[open] summary :global(svg) {
+    transform: rotate(180deg);
+  }
+  table {
+    width: 100%;
+    margin-block: 1rem 2rem;
+  }
+  th {
+    font-weight: 550;
+  }
+  th,
+  td {
+    padding: 0.6rem 0.45rem;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    font-variant-numeric: tabular-nums;
+    color: var(--muted-foreground);
+  }
+  .note {
+    font-size: 0.875rem;
+    text-wrap: balance;
+  }
+  .note + .note {
+    margin-top: 0.4rem;
+  }
+  @media (max-width: 49rem) {
+    .calculator:not([hidden]) {
+      max-width: 29rem;
+      grid-template-columns: 1fr;
+      padding: 0.875rem;
+    }
+    .size {
+      padding: 1.5rem 1rem 1.75rem;
+    }
+    .estimate {
+      margin-top: 1.2rem;
+      padding-top: 1.2rem;
+    }
+    .album {
+      width: 3.25rem;
+    }
+    .billing {
+      padding: 1.375rem;
+    }
+    .lead {
+      font-size: 1rem;
+    }
+    .price {
+      margin-top: 1.1rem;
+    }
+    table {
+      font-size: 0.825rem;
+    }
+  }
+  @media (max-width: 24rem) {
+    .stepper {
+      font-size: 2.1rem;
+    }
+    .album {
+      display: none;
+    }
+    .estimate {
+      text-align: center;
+    }
+    th,
+    td {
+      padding-inline: 0.2rem;
+    }
+    .billing {
+      padding: 1rem;
+    }
+  }
+</style>
