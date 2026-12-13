@@ -1,10 +1,14 @@
 ---
 import { Image } from "astro:assets";
 import ArrowRightIcon from "@lucide/astro/icons/arrow-right";
-import { type BlogPost, imageUrl } from "@marketing/blog/schema";
+import { type BlogSummary, imageUrl } from "@marketing/blog/schema";
 import BlogCard from "@marketing/components/BlogCard.astro";
 
-type Props = { sortedPosts: BlogPost[]; cmsUrl: string; unavailable: boolean };
+type Props = {
+  sortedPosts: BlogSummary[];
+  cmsUrl: string;
+  unavailable: boolean;
+};
 const { sortedPosts, cmsUrl, unavailable } = Astro.props;
 const [featuredPost, ...restPosts] = sortedPosts;
 

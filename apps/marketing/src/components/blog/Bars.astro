@@ -1,0 +1,59 @@
+---
+type Props = {
+  points: { label: string; value: string; fraction: number }[];
+  unit: string;
+};
+const { points, unit } = Astro.props;
+---
+<dl>
+  {points.map(({ label, value, fraction }) => (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        <b>{value} {unit}</b>
+        <span aria-hidden="true">
+          <i style={`width:${fraction * 100}%`} class:list={{ zero: fraction === 0 }}></i>
+        </span>
+      </dd>
+    </div>
+  ))}
+</dl>
+<style>
+  dl {
+    display: grid;
+    gap: 1rem;
+    font-size: .9rem;
+  }
+  div {
+    display: grid;
+    position: relative;
+    padding-bottom: 1rem;
+    grid-template-columns: minmax(0, 1fr) fit-content(55%);
+    align-items: end;
+    gap: .4rem 1rem;
+  }
+  dd {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  b { font-weight: 600; }
+  span {
+    position: absolute;
+    inset: auto 0 0;
+    height: .6rem;
+    background: var(--secondary);
+    border-radius: 1rem;
+  }
+  i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    min-width: 3px;
+    background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 75%, white));
+  }
+  i.zero {
+    min-width: .6rem;
+    background: var(--background);
+    border: 2px solid var(--muted-foreground);
+  }
+</style>

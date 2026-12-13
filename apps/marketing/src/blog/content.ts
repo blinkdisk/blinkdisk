@@ -1,9 +1,14 @@
+import {
+  type Experience,
+  isExperience,
+  parseExperience,
+} from "@marketing/blog/experiences";
 import remarkGfm from "remark-gfm";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 
-type SourceNode = {
+export type SourceNode = {
   type: string;
   value?: string;
   name?: string;
@@ -27,6 +32,7 @@ export type ContentNode = {
   props: Record<string, string | number | boolean>;
   children: ContentNode[];
   text?: string;
+  experience?: Experience;
 };
 export type ParsedContent = {
   nodes: ContentNode[];
@@ -136,7 +142,10 @@ function textOf(node: SourceNode): string {
   return node.value ?? node.children?.map(textOf).join("") ?? "";
 }
 
-export function parseContent(source: string): ParsedContent {
+export function parseContent(
+  source: string,
+  { recoverExperiences = false } = {},
+): ParsedContent {
   if (source.length > 500_000)
     throw new BlogContentError("Article content exceeds 500,000 characters.");
   let root: SourceNode;
@@ -170,6 +179,24 @@ export function parseContent(source: string): ParsedContent {
       fail(node, "Imports and JavaScript expressions are not supported.");
     if (node.type === "text") return { ...result, text: node.value ?? "" };
     if (node.type === "definition") return result;
+    if (isExperience(node)) {
+      try {
+        if (depth !== 1 || node.type !== "mdxJsxFlowElement")
+          fail(node, "Place each experience on its own between paragraphs.");
+        result.experience = parseExperience(node, (message) =>
+          fail(node, message),
+        );
+        return result;
+      } catch (error) {
+        if (!recoverExperiences || !(error instanceof BlogContentError))
+          throw error;
+        const fallback = node.attributes?.find(
+          (item) => item.name === "fallback",
+        )?.value;
+        result.text = typeof fallback === "string" ? fallback : "";
+        return result;
+      }
+    }
     if (["footnoteDefinition", "footnoteReference"].includes(node.type))
       fail(
         node,
@@ -321,6 +348,7 @@ export function parseContent(source: string): ParsedContent {
   }
   const nodes = convert(root).children;
   function readingText(node: SourceNode): string {
+    if (isExperience(node)) return "";
     if (
       node.type === "break" ||
       (node.type === "mdxJsxTextElement" && node.name === "br")

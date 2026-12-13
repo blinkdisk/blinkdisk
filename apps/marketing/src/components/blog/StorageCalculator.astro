@@ -1,0 +1,70 @@
+---
+import type { Experience } from "@marketing/blog/experiences";
+import { projection } from "@marketing/blog/storage";
+import Bars from "@marketing/components/blog/Bars.astro";
+
+type Props = { calculator: Extract<Experience, { kind: "calculator" }> };
+const { initial, monthly } = Astro.props.calculator;
+const { points, total } = projection(initial, monthly);
+---
+<blog-calculator class="block">
+  <fieldset disabled class="grid gap-3 sm:grid-cols-2">
+    {[
+      ["First backup", initial],
+      ["Added each month", monthly],
+    ].map(([label, amount]) => (
+      <label class="text-sm font-medium">
+        {label} (GB)
+        <input type="number" inputmode="decimal" min="0" max="1000000" step="0.001" required value={amount} class="mt-1.5 block w-full min-w-0 rounded-xl border border-border bg-background px-3 py-2.5 text-base tabular-nums" />
+      </label>
+    ))}
+  </fieldset>
+  <div class="my-5 rounded-2xl bg-primary/8 px-4 py-3">
+    <p class="text-sm font-medium">Estimated storage after 12 months</p>
+    <output class="block text-3xl font-semibold tracking-tight text-(--link) tabular-nums data-invalid:text-base" aria-live="polite">{total} GB</output>
+  </div>
+  <Bars points={points} unit="GB" />
+  <p class="mt-5 text-sm text-muted-foreground">
+    We add 12 months of growth to your first backup. For each month,
+    count the extra space used by new files and older versions after
+    compression and duplicate removal. We assume nothing expires.
+  </p>
+</blog-calculator>
+<script>
+  import { parseGB, projection } from "@marketing/blog/storage";
+
+  customElements.define("blog-calculator", class extends HTMLElement {
+    connectedCallback() {
+      const fields = this.querySelector("fieldset")!;
+      const [initial, monthly] = Array.from(fields.querySelectorAll("input"));
+      const output = this.querySelector("output")!;
+      const bars = this.querySelector("dl")!;
+      const rows = bars.querySelectorAll("div");
+      if (!initial || !monthly) return;
+      const update = () => {
+        const first = parseGB(initial.value);
+        const growth = parseGB(monthly.value);
+        initial.setAttribute("aria-invalid", String(first === null));
+        monthly.setAttribute("aria-invalid", String(growth === null));
+        bars.hidden = first === null || growth === null;
+        output.toggleAttribute("data-invalid", bars.hidden);
+        if (first === null || growth === null) {
+          output.value = "Enter 0 to 1,000,000 GB in each field, with up to 3 decimal places.";
+          return;
+        }
+        const { total, points } = projection(first, growth);
+        output.value = total + " GB";
+        points.forEach(({ value, fraction }, index) => {
+          const row = rows.item(index);
+          row.querySelector("b")!.textContent = value + " GB";
+          const bar = row.querySelector("i")!;
+          bar.style.width = `${100 * fraction}%`;
+          bar.classList.toggle("zero", fraction === 0);
+        });
+      };
+      fields.disabled = false;
+      fields.oninput = update;
+      update();
+    }
+  });
+</script>

@@ -1,13 +1,13 @@
 ---
 import { blogService, directusUrl } from "@marketing/blog/runtime";
-import type { BlogPost } from "@marketing/blog/schema";
+import type { BlogSummary } from "@marketing/blog/schema";
 import BlogIndex from "@marketing/components/blog/BlogIndex.astro";
 import DefaultLayout from "@marketing/layouts/DefaultLayout.astro";
 import * as Sentry from "@sentry/astro";
 
 export const prerender = false;
 Astro.response.headers.set("Cache-Control", "private, no-store");
-let sortedPosts: BlogPost[] = [];
+let sortedPosts: BlogSummary[] = [];
 let unavailable = false;
 try {
   sortedPosts = await blogService().list();

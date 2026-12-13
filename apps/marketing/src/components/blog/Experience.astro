@@ -1,0 +1,34 @@
+---
+import CalculatorIcon from "@lucide/astro/icons/calculator";
+import ChartColumnIcon from "@lucide/astro/icons/chart-column";
+import ChartLineIcon from "@lucide/astro/icons/chart-line";
+import MousePointerClickIcon from "@lucide/astro/icons/mouse-pointer-click";
+import type { Experience } from "@marketing/blog/experiences";
+import Bars from "@marketing/components/blog/Bars.astro";
+import Demo from "@marketing/components/blog/Demo.astro";
+import LineChart from "@marketing/components/blog/LineChart.astro";
+import StorageCalculator from "@marketing/components/blog/StorageCalculator.astro";
+
+type Props = { block: Experience };
+const { block } = Astro.props;
+const Icon =
+  block.kind === "demo"
+    ? MousePointerClickIcon
+    : block.kind === "calculator"
+      ? CalculatorIcon
+      : block.type === "bar"
+        ? ChartColumnIcon
+        : ChartLineIcon;
+---
+<figure class="not-prose my-9 rounded-3xl border border-border bg-background p-5 text-base leading-normal shadow-sm sm:p-7">
+  <figcaption class="mb-5 flex items-center gap-3 text-lg leading-tight font-semibold tracking-tight sm:text-xl">
+    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-(--link)">
+      <Icon aria-hidden="true" size={21} />
+    </span>
+    {block.title}
+  </figcaption>
+  {block.kind === "demo" ? <Demo demo={block} /> :
+    block.kind === "calculator" ? <StorageCalculator calculator={block} /> :
+    block.type === "line" ? <LineChart chart={block} /> :
+    <Bars points={block.points} unit={block.unit} />}
+</figure>
