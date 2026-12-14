@@ -5,9 +5,12 @@ import {
 } from "@marketing/blog/content";
 import {
   type BlogPost,
+  type BlogSummary,
+  blogListItemSchema,
   blogPostSchema,
   isPublished,
 } from "@marketing/blog/schema";
+import type { z } from "astro/zod";
 
 export type BlogCache = {
   match(key: string): Promise<Response | undefined>;
@@ -25,8 +28,10 @@ class CmsUnavailableError extends Error {
 export type PreparedPost = { post: BlogPost; content: ParsedContent };
 const FRESH_MS = 5 * 60 * 1000;
 const RETAIN_MS = 60 * 60 * 1000;
-const fields =
-  "id,slug,status,title,description,author,content,publication_date,last_updated,date_updated,cover_image.id,cover_image.width,cover_image.height,image_alt,tags,faqs,cta_headline";
+const LIST_PAGE_SIZE = 20;
+const listFields =
+  "id,slug,status,title,description,author,publication_date,last_updated,date_updated,cover_image.id,cover_image.width,cover_image.height,image_alt,content";
+const fields = `${listFields},tags,faqs,cta_headline`;
 
 export function createBlogService(
   config: { url: string; token: string; allowHttpLocal?: boolean },
@@ -145,8 +150,8 @@ export function createBlogService(
       throw error;
     }
   }
-  function parsePosts(value: unknown) {
-    const parsed = blogPostSchema.array().safeParse(value);
+  function parsePosts<T>(schema: z.ZodType<T>, value: unknown) {
+    const parsed = schema.array().safeParse(value);
     if (!parsed.success)
       throw new CmsUnavailableError(
         true,
@@ -155,22 +160,25 @@ export function createBlogService(
     return parsed.data;
   }
   return {
-    async list(): Promise<BlogPost[]> {
+    async list(): Promise<BlogSummary[]> {
       return (
-        (await cached("list", async () => {
-          const posts: BlogPost[] = [];
-          for (let offset = 0; ; offset += 100) {
+        (await cached("summaries", async () => {
+          const posts: BlogSummary[] = [];
+          for (let offset = 0; ; offset += LIST_PAGE_SIZE) {
             const page = parsePosts(
+              blogListItemSchema,
               await request("/items/blog_posts", {
-                fields,
+                fields: listFields,
                 filter: publicFilter(),
                 sort: "-publication_date,slug",
-                limit: "100",
+                limit: String(LIST_PAGE_SIZE),
                 offset: String(offset),
               }),
             );
-            posts.push(...page.filter((post) => isPublished(post, now())));
-            if (page.length < 100) break;
+            for (const { content, ...summary } of page) {
+              if (content && isPublished(summary, now())) posts.push(summary);
+            }
+            if (page.length < LIST_PAGE_SIZE) break;
           }
           return posts.sort(
             (a, b) =>
@@ -184,6 +192,7 @@ export function createBlogService(
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null;
       return cached(`post/${slug}`, async () => {
         const posts = parsePosts(
+          blogPostSchema,
           await request("/items/blog_posts", {
             fields,
             filter: publicFilter({ slug: { _eq: slug } }),
@@ -193,7 +202,10 @@ export function createBlogService(
         const post = posts[0];
         if (!post || post.slug !== slug || !isPublished(post, now()))
           return null;
-        return { post, content: parseContent(post.content) };
+        return {
+          post,
+          content: parseContent(post.content, { recoverExperiences: true }),
+        };
       });
     },
     async preview(id: string, version?: string): Promise<PreparedPost | null> {
@@ -205,6 +217,7 @@ export function createBlogService(
         return null;
       if (version && !/^[a-zA-Z0-9_-]{1,64}$/.test(version)) return null;
       const posts = parsePosts(
+        blogPostSchema,
         await request("/items/blog_posts", {
           fields,
           filter: JSON.stringify({ id: { _eq: id } }),

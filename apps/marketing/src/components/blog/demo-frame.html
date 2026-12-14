@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-FRAME_NONCE'; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <style>
+    :root {
+      color-scheme: light;
+      --accent: light-dark(#5144ce, #b6adff);
+      --muted: light-dark(#59586a, #c0bfca);
+      --surface: light-dark(white, #323236);
+      --line: light-dark(#e1e0e9, #49494f);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 1rem/1.5 system-ui, sans-serif;
+      letter-spacing: -.02em;
+      color: light-dark(#1b1b1d, #fafafa);
+      background: light-dark(#f6f6fb, #19191a);
+    }
+    main { padding: clamp(.85rem, 4vw, 1.5rem); overflow-wrap: anywhere; display: flow-root; }
+    h2, h3, h4 { margin: 0 0 .75rem; line-height: 1.2; letter-spacing: -.04em; }
+    p { margin: 0 0 1rem; }
+    p:last-child { margin-bottom: 0; }
+    button, select, input {
+      font: inherit; color: inherit; letter-spacing: inherit; max-width: 100%;
+      background: var(--surface); border: 1px solid var(--line); border-radius: .8rem;
+      padding: .65rem 1rem; cursor: pointer; accent-color: var(--accent);
+    }
+    button, select { font-weight: 650; box-shadow: 0 2px 4px #0000000a; }
+    button.primary {
+      color: white; border-color: #5146ce;
+      background: linear-gradient(#665aeb, #5246d1);
+      box-shadow: inset 0 1px 1px #ffffff4d, 0 3px 9px #5446d133;
+    }
+    button:hover, select:hover { border-color: var(--accent); filter: brightness(1.04); }
+    @media (prefers-reduced-motion: no-preference) {
+      button { transition: transform .15s, border-color .15s; }
+      button:active { transform: scale(.98); }
+    }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main tabindex="-1" aria-live="polite"></main>
+  <script nonce="FRAME_NONCE">
+    // Only this trusted shell has a DOM. The article supplies a dedicated worker.
+    const view = document.querySelector("main");
+    const tags = new Set("div section header footer h2 h3 h4 p span b strong em i small br hr ul ol li dl dt dd figure figcaption pre code style details summary table thead tbody tr th td label button select option input output progress meter".split(" "));
+    const attrs = new Set("class style title role value min max step disabled selected checked type colspan scope".split(" "));
+
+    function render(html) {
+      if (typeof html !== "string" || !html.trim() || html.length > 64000) throw Error();
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      // Inspect the inert tree before moving it. Never reparse validated markup.
+      for (const element of template.content.querySelectorAll("*")) {
+        if (!(element instanceof HTMLElement) || !tags.has(element.localName)) throw Error();
+        if (element instanceof HTMLInputElement && !["range", "checkbox", "radio"].includes(element.type)) throw Error();
+        for (const name of element.getAttributeNames()) {
+          if (name === "name" && element.matches("input, select, button")) continue;
+          if (!attrs.has(name) && !/^aria-[a-z-]+$/.test(name)) throw Error();
+        }
+      }
+      const previous = document.activeElement;
+      const restore = view.contains(previous);
+      view.replaceChildren(template.content);
+      if (restore) {
+        const controls = [...view.querySelectorAll("button, select, input, summary")];
+        const next = controls.find(el => el.name === previous.name && el.value === previous.value && el.tagName === previous.tagName) ?? controls[0];
+        (next ?? view).focus({ preventScroll: true });
+      }
+    }
+
+    addEventListener("message", function start(event) {
+      if (event.source !== parent || !event.ports[0]) return;
+      removeEventListener("message", start);
+      const port = event.ports[0];
+      port.onmessage = ({ data }) => {
+        document.documentElement.style.colorScheme = data ? "dark" : "light";
+      };
+      // Blob workers inherit worker-src. Remove both constructors before the
+      // first author statement, using classic-script 'this' to avoid shadowing.
+      const isolate = `
+        delete this.Worker;
+        delete this.SharedWorker;
+        if ("Worker" in this || "SharedWorker" in this) throw "Cannot isolate demo";
+      `;
+      // Start a separate function body so the author's directive prologue
+      // (including "use strict") stays intact after the isolation code.
+      const source = [isolate, "(() => {\n", event.data, "\n})();"];
+      const url = URL.createObjectURL(new Blob(source, {type: "text/javascript"}));
+      const worker = new Worker(url);
+      worker.addEventListener("message", () => URL.revokeObjectURL(url), { once: true });
+      const observer = new ResizeObserver(() => port.postMessage(view.offsetHeight));
+      function fail() {
+        worker.terminate();
+        observer.disconnect();
+        port.postMessage(null);
+      }
+      worker.onerror = fail;
+      worker.onmessage = ({data}) => {
+        try {
+          render(data);
+          observer.observe(view);
+        } catch {
+          fail();
+        }
+      };
+      view.onclick = ({target}) => {
+        const button = target.closest("button");
+        if (button) worker.postMessage({type: "click", name: button.name, value: button.value});
+      };
+      view.onchange = ({target}) => {
+        if (target.matches("input, select"))
+          worker.postMessage({type: "change", name: target.name, value: target.value, checked: target.checked});
+      };
+    });
+  </script>
+</body>
+</html>

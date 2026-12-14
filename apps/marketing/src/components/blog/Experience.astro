@@ -1,0 +1,107 @@
+---
+import CalculatorIcon from "@lucide/astro/icons/calculator";
+import ChartBarIcon from "@lucide/astro/icons/chart-bar";
+import ChartLineIcon from "@lucide/astro/icons/chart-line";
+import MousePointerClickIcon from "@lucide/astro/icons/mouse-pointer-click";
+import type { Experience } from "@marketing/blog/experiences";
+import Bars from "@marketing/components/blog/Bars.astro";
+import Demo from "@marketing/components/blog/Demo.astro";
+import LineChart from "@marketing/components/blog/LineChart.astro";
+import StorageCalculator from "@marketing/components/blog/StorageCalculator.astro";
+
+type Props = { block: Experience };
+const { block } = Astro.props;
+const illustration = block.kind === "demo" ? block.illustration : "drive";
+---
+<figure class:list={["not-prose panel experience", { illustrated: block.kind !== "chart" }]}>
+  <figcaption>
+    {block.kind === "chart" ? (
+      <div class="chart-title">
+        {block.type === "bar" ? <ChartBarIcon aria-hidden="true" /> : <ChartLineIcon aria-hidden="true" />}
+        {block.title}
+      </div>
+    ) : (
+      <>
+        <span class:list={["art", illustration]} aria-hidden="true"></span>
+        <span class="eyebrow">
+          {block.kind === "demo" ?
+            <><MousePointerClickIcon aria-hidden="true" size={18} /> Interactive demo</> :
+            <><CalculatorIcon aria-hidden="true" size={18} /> Storage calculator</>}
+        </span>
+        {block.title}
+      </>
+    )}
+  </figcaption>
+  {block.kind === "demo" ? <Demo demo={block} /> :
+    block.kind === "calculator" ? <StorageCalculator calculator={block} /> :
+    block.type === "line" ? <LineChart chart={block} /> :
+    <Bars points={block.points} unit={block.unit} />}
+</figure>
+<style>
+  .experience {
+    container-type: inline-size;
+    margin-block: 2.25rem;
+    padding: clamp(1.125rem, 4vw, 2rem);
+    color: var(--foreground);
+    font-size: 1rem;
+    line-height: 1.55;
+    letter-spacing: -.02em;
+  }
+  .experience.panel.illustrated {
+    background: radial-gradient(ellipse 52% 13rem at 95% 0, color-mix(in srgb, var(--primary) 12%, transparent), transparent), var(--panel);
+  }
+  figcaption {
+    margin-bottom: .75rem;
+    font-size: clamp(1.45rem, 5cqi, 1.875rem);
+    font-weight: 700;
+    letter-spacing: -.048em;
+    line-height: 1.15;
+    text-wrap: pretty;
+  }
+  .eyebrow, .chart-title {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+  }
+  .eyebrow {
+    margin-bottom: .65rem;
+    font-size: .9rem;
+    line-height: 1.4;
+    letter-spacing: -.02em;
+    color: var(--link);
+  }
+  .chart-title {
+    gap: .7rem;
+    align-items: flex-start;
+    font-size: clamp(1.3rem, 4.5cqi, 1.65rem);
+    margin-bottom: 1.6rem;
+  }
+  .chart-title :global(svg) {
+    color: var(--link);
+    flex: none;
+    width: 1em;
+    height: 1em;
+    margin-top: .06em;
+    stroke-width: 2.4;
+  }
+  .art {
+    float: right;
+    width: clamp(4rem, 23cqi, 8.5rem);
+    aspect-ratio: 1;
+    margin: -.65rem -.25rem 0 .65rem;
+    background: url("../../assets/landing/features.webp") left center / 300% 100% no-repeat;
+  }
+  .drive, .cloud {
+    background-image: url("../../assets/landing/plans.webp");
+    background-size: 200% 100%;
+  }
+  .drive {
+    width: clamp(4rem, 21cqi, 7.5rem);
+    margin-block: -1.15rem -.5rem;
+  }
+  .clock, .cloud { background-position: right center; }
+  @container (width < 23rem) {
+    .art { width: 4rem; margin-bottom: .25rem; }
+    .eyebrow { font-size: .8rem; }
+  }
+</style>

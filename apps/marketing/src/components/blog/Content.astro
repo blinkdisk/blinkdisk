@@ -4,6 +4,7 @@ import { highlight } from "@marketing/blog/highlight";
 import { contentImageUrl } from "@marketing/blog/media";
 import BlogFaq from "@marketing/components/BlogFaq.astro";
 import Checklist from "@marketing/components/blog/Checklist.astro";
+import Experience from "@marketing/components/blog/Experience.astro";
 import Mermaid from "@marketing/components/blog/Mermaid.astro";
 import Callout from "@marketing/components/Callout.astro";
 import Summary from "@marketing/components/Summary.astro";
@@ -24,7 +25,8 @@ const code = await Promise.all(
 ---
 {nodes.map((node, index) => {
   const Element = node.tag;
-  return node.text !== undefined && !["Code", "Mermaid"].includes(node.tag) ? node.text :
+  return node.experience ? <Experience block={node.experience} /> :
+    node.text !== undefined && !["Code", "Mermaid"].includes(node.tag) ? node.text :
     node.tag === "" ? <Astro.self nodes={node.children} faqs={faqs} cmsUrl={cmsUrl} /> :
     node.tag === "Summary" ? <Summary class={String(node.props.class ?? "")}><Astro.self nodes={node.children} faqs={faqs} cmsUrl={cmsUrl} /></Summary> :
     node.tag === "Callout" ? <Callout variant={node.props.variant === "info" ? "info" : "warning"} title={node.props.title ? String(node.props.title) : undefined} class={String(node.props.class ?? "")}><Astro.self nodes={node.children} faqs={faqs} cmsUrl={cmsUrl} /></Callout> :

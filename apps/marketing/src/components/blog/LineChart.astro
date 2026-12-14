@@ -1,0 +1,213 @@
+---
+import ChevronDownIcon from "@lucide/astro/icons/chevron-down";
+import MoveHorizontalIcon from "@lucide/astro/icons/move-horizontal";
+import TableIcon from "@lucide/astro/icons/table";
+import type { Experience } from "@marketing/blog/experiences";
+
+type Props = { chart: Extract<Experience, { kind: "chart" }> };
+const { labels, points, unit, title } = Astro.props.chart;
+const last = points.length - 1;
+const values = points.map(({ value }) => Number(value));
+const high = Math.max(...values);
+const low = Math.min(...values);
+const baseline = high === low ? 0 : low;
+const coordinates = values.map((value, i) => ({
+  x: (i / last) * 100,
+  y: high ? (1 - (value - baseline) / (high - baseline)) * 100 : 100,
+  zero: value === 0,
+}));
+const area = coordinates.map(({ x, y }) => `${x}% ${y}%`).join(", ");
+---
+<blog-line class="block">
+  <div class="readout">
+    <strong>{points[last]?.value} {unit}</strong>
+    <span>{points[last]?.label}</span>
+    <small hidden><MoveHorizontalIcon size={17} aria-hidden="true" /> Drag<span> to explore</span></small>
+  </div>
+  <div class="chart">
+    <div class="scale" aria-hidden="true">
+      <span>{high > 0 && points[values.indexOf(high)]?.value}</span>
+      <span>{baseline === 0 ? 0 : points[values.indexOf(low)]?.value}</span>
+    </div>
+    <div class="plot">
+      <div class="area" style={`clip-path:polygon(0 100%, ${area}, 100% 100%)`}></div>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polyline points={coordinates.map(({x,y})=>`${x},${y}`).join(" ")} fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="3" vector-effect="non-scaling-stroke" />
+      </svg>
+      {coordinates.map(({x,y,zero},i) => (
+        <i aria-hidden="true" class:list={{ zero, selected:i===last }} style={`left:${x}%;top:${y}%`}></i>
+      ))}
+      <input hidden type="range" min="0" max={last} value={last} aria-label={`Explore ${title}`} />
+    </div>
+    <div class="ends" aria-hidden="true">
+      <span>{points[0]?.label}</span><span>{points[last]?.label}</span>
+    </div>
+  </div>
+  <details>
+    <summary>
+      <TableIcon size={17} aria-hidden="true" />
+      Exact values
+      <ChevronDownIcon size={16} aria-hidden="true" />
+    </summary>
+    <table aria-label={title}>
+      <thead><tr><th>{labels[0]}</th><th>{labels[1]}</th></tr></thead>
+      <tbody>
+        {points.map(({label,value}) => (
+          <tr><th scope="row">{label}</th><td>{value} {unit}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+</blog-line>
+<style>
+  .readout {
+    display: flex;
+    align-items: baseline;
+    gap: .25rem .8rem;
+    flex-wrap: wrap;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  strong {
+    color: var(--link);
+    font-size: clamp(1.75rem, 6.5cqi, 2.5rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -.045em;
+    word-spacing: .04em;
+  }
+  .chart {
+    display: grid;
+    grid-template-columns: fit-content(22%) minmax(0, 1fr);
+    gap: 1rem 1.25rem;
+    margin: 1.75rem .7rem 1.25rem 0;
+    color: var(--muted-foreground);
+    font-size: .85rem;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .scale, .ends {
+    display: flex;
+    justify-content: space-between;
+    gap: .5rem;
+  }
+  .scale {
+    flex-direction: column;
+    text-align: right;
+    margin-block: -.6em;
+    font-variant-numeric: tabular-nums;
+  }
+  .ends { grid-column: 2; }
+  .ends :last-child { text-align: right; }
+  .plot {
+    position: relative;
+    min-height: clamp(8rem, 30cqi, 11rem);
+    color: var(--primary);
+    background: linear-gradient(var(--border) 1px, transparent 1px) 0 0 / 100% 25%;
+    box-shadow: 0 1px var(--border);
+  }
+  .plot:has(:focus-visible) {
+    outline: 2px solid var(--link);
+    outline-offset: .7rem;
+    border-radius: .25rem;
+  }
+  .area, .plot svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .area { background: linear-gradient(color-mix(in srgb, currentColor 32%, transparent), transparent 110%); }
+  i {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: .68rem;
+    height: .68rem;
+    border-radius: 100%;
+    background: currentColor;
+    border: 2px solid var(--panel);
+  }
+  i.zero { background: var(--panel); border-color: currentColor; }
+  i.selected {
+    z-index: 1;
+    box-shadow: 0 0 0 .35rem color-mix(in srgb, currentColor 20%, transparent);
+    width: 1rem;
+    height: 1rem;
+  }
+  input {
+    position: absolute;
+    z-index: 2;
+    inset: -.65rem;
+    width: calc(100% + 1.3rem);
+    height: calc(100% + 1.3rem);
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  details {
+    border-top: 1px solid var(--border);
+    font-size: .9rem;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding-top: 1rem;
+    cursor: pointer;
+    width: fit-content;
+    list-style: none;
+    color: var(--link);
+    font-weight: 700;
+  }
+  summary::-webkit-details-marker { display: none; }
+  details[open] summary :global(svg:last-child) { transform: rotate(180deg); }
+  small:not([hidden]) {
+    margin-left: auto;
+    font-size: .85rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  small :global(svg) { display: inline; vertical-align: middle; margin-right: .25rem; }
+  @container (width < 25rem) {
+    small span { display: none; }
+  }
+  blog-line details table {
+    display: table;
+    width: 100%;
+    margin-top: .75rem;
+    table-layout: fixed;
+    overflow-wrap: anywhere;
+  }
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding-block: .55rem;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  tbody th { font-weight: 500; }
+  tr > :last-child { text-align: right; font-weight: 700; }
+</style>
+<script>
+  customElements.define("blog-line", class extends HTMLElement {
+    connectedCallback() {
+      const slider = this.querySelector("input")!;
+      const markers = this.querySelectorAll("i");
+      const rows = this.querySelectorAll("tbody tr");
+      const select = () => {
+        const index = slider.valueAsNumber;
+        const row = rows.item(index);
+        const label = row.querySelector("th")!.textContent;
+        const value = row.querySelector("td")!.textContent;
+        this.querySelector(".readout span")!.textContent = label;
+        this.querySelector("strong")!.textContent = value;
+        slider.setAttribute("aria-valuetext", `${label}, ${value}`);
+        markers.forEach((marker, i) => marker.classList.toggle("selected", i === index));
+      };
+      slider.oninput = select;
+      slider.hidden = false;
+      this.querySelector("small")!.hidden = false;
+      select();
+    }
+  });
+</script>

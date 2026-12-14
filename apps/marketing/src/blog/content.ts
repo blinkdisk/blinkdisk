@@ -1,9 +1,15 @@
+import {
+  type Experience,
+  experienceTextLimits,
+  isExperience,
+  parseExperience,
+} from "@marketing/blog/experiences";
 import remarkGfm from "remark-gfm";
 import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 
-type SourceNode = {
+export type SourceNode = {
   type: string;
   value?: string;
   name?: string;
@@ -27,6 +33,7 @@ export type ContentNode = {
   props: Record<string, string | number | boolean>;
   children: ContentNode[];
   text?: string;
+  experience?: Experience;
 };
 export type ParsedContent = {
   nodes: ContentNode[];
@@ -136,7 +143,56 @@ function textOf(node: SourceNode): string {
   return node.value ?? node.children?.map(textOf).join("") ?? "";
 }
 
-export function parseContent(source: string): ParsedContent {
+function literal(node: SourceNode, name: keyof typeof experienceTextLimits) {
+  const value = node.attributes?.find((item) => item.name === name)?.value;
+  const text = typeof value === "string" ? value.trim() : "";
+  return text.length <= experienceTextLimits[name] ? text : "";
+}
+
+function demoFallback(node: SourceNode) {
+  return literal(node, "fallback") || "This demo is unavailable.";
+}
+
+function experienceFallback(
+  node: SourceNode,
+  depth: number,
+  convert: (node: SourceNode, depth: number) => ContentNode,
+): ContentNode {
+  const message = (text: string, tag = "p"): ContentNode => {
+    const content = { tag: "", props: {}, children: [], text };
+    return depth === 1 ? { tag, props: {}, children: [content] } : content;
+  };
+  if (node.name === "Demo") return message(demoFallback(node));
+  if (node.name === "StorageCalculator")
+    return message(
+      "To estimate storage after a year, add 12 times your monthly increase to the size of your first backup.",
+    );
+
+  const table = node.children?.[0];
+  if (
+    depth !== 1 ||
+    node.children?.length !== 1 ||
+    table?.type !== "table" ||
+    !table.children?.every((row) =>
+      row.children?.every((cell) =>
+        cell.children?.every((item) => item.type === "text"),
+      ),
+    )
+  )
+    return message("This chart is unavailable.");
+  const title = literal(node, "title") || "Chart data";
+  const unit = literal(node, "unit");
+  const fallback = convert(table, depth);
+  fallback.children.unshift(
+    message(unit ? `${title} (${unit})` : title, "caption"),
+  );
+  return fallback;
+}
+
+export function parseContent(
+  source: string,
+  { recoverExperiences = false } = {},
+): ParsedContent {
   if (source.length > 500_000)
     throw new BlogContentError("Article content exceeds 500,000 characters.");
   let root: SourceNode;
@@ -170,6 +226,20 @@ export function parseContent(source: string): ParsedContent {
       fail(node, "Imports and JavaScript expressions are not supported.");
     if (node.type === "text") return { ...result, text: node.value ?? "" };
     if (node.type === "definition") return result;
+    if (isExperience(node)) {
+      try {
+        if (depth !== 1 || node.type !== "mdxJsxFlowElement")
+          fail(node, "Place each experience on its own between paragraphs.");
+        result.experience = parseExperience(node, (message) =>
+          fail(node, message),
+        );
+        return result;
+      } catch (error) {
+        if (!recoverExperiences || !(error instanceof BlogContentError))
+          throw error;
+        return experienceFallback(node, depth, convert);
+      }
+    }
     if (["footnoteDefinition", "footnoteReference"].includes(node.type))
       fail(
         node,
@@ -321,6 +391,8 @@ export function parseContent(source: string): ParsedContent {
   }
   const nodes = convert(root).children;
   function readingText(node: SourceNode): string {
+    if (isExperience(node))
+      return node.name === "Demo" ? demoFallback(node) : "";
     if (
       node.type === "break" ||
       (node.type === "mdxJsxTextElement" && node.name === "br")
