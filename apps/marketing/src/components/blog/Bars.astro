@@ -21,13 +21,13 @@ const { points, unit } = Astro.props;
 <style>
   dl {
     display: grid;
-    gap: 1rem;
-    font-size: .9rem;
+    gap: 1.35rem;
+    font-weight: 500;
   }
   div {
     display: grid;
     position: relative;
-    padding-bottom: 1rem;
+    padding-bottom: 1.35rem;
     grid-template-columns: minmax(0, 1fr) fit-content(55%);
     align-items: end;
     gap: .4rem 1rem;
@@ -36,24 +36,24 @@ const { points, unit } = Astro.props;
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
-  b { font-weight: 600; }
+  b { font-weight: 700; font-size: 1.075rem; letter-spacing: -.03em; }
   span {
     position: absolute;
     inset: auto 0 0;
-    height: .6rem;
-    background: var(--secondary);
+    height: .85rem;
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
     border-radius: 1rem;
   }
   i {
     display: block;
     height: 100%;
     border-radius: inherit;
-    min-width: 3px;
-    background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 75%, white));
+    min-width: .32rem;
+    background: linear-gradient(100deg, var(--primary), color-mix(in srgb, var(--primary) 66%, white));
   }
   i.zero {
-    min-width: .6rem;
-    background: var(--background);
+    min-width: .85rem;
+    background: var(--panel);
     border: 2px solid var(--muted-foreground);
   }
 </style>

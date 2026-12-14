@@ -4,7 +4,7 @@ import { parseGB } from "@marketing/blog/storage";
 const attributes = {
   Chart: ["title", "type", "unit"],
   StorageCalculator: ["title", "initialGB", "monthlyGB"],
-  Demo: ["title", "fallback"],
+  Demo: ["title", "fallback", "illustration"],
 };
 export const experienceTextLimits = { title: 120, unit: 20, fallback: 500 };
 
@@ -27,7 +27,13 @@ export type Experience =
       points: { label: string; value: string; fraction: number }[];
     }
   | { kind: "calculator"; title: string; initial: number; monthly: number }
-  | { kind: "demo"; title: string; fallback: string; source: string };
+  | {
+      kind: "demo";
+      title: string;
+      fallback: string;
+      source: string;
+      illustration: "folder" | "clock" | "cloud" | "drive";
+    };
 
 export function parseExperience(
   node: ExperienceNode,
@@ -75,6 +81,16 @@ export function parseExperience(
   }
   const [child] = children;
   if (node.name === "Demo") {
+    const illustration = values.get("illustration") ?? "folder";
+    if (
+      illustration !== "folder" &&
+      illustration !== "clock" &&
+      illustration !== "cloud" &&
+      illustration !== "drive"
+    )
+      return fail(
+        'Demo illustration must be "folder", "clock", "cloud" or "drive".',
+      );
     if (
       children.length !== 1 ||
       child?.type !== "code" ||
@@ -88,6 +104,7 @@ export function parseExperience(
     return {
       kind: "demo",
       title,
+      illustration,
       fallback: required("fallback"),
       source: child.value,
     };

@@ -26,6 +26,7 @@ describe("interactive blog blocks", () => {
       "demo",
     ]);
     expect(blocks[0]).toMatchObject({
+      illustration: "clock",
       source: expect.stringContaining("Interview.wav"),
     });
     expect(blocks[1]).toMatchObject({ type: "bar", unit: "GB" });
@@ -35,6 +36,7 @@ describe("interactive blog blocks", () => {
     });
     expect(blocks[3]).toMatchObject({ initial: 120, monthly: 5 });
     expect(blocks[4]).toMatchObject({
+      illustration: "cloud",
       source: expect.stringContaining("Mbps"),
     });
     expect(headings).toHaveLength(3);
@@ -60,6 +62,7 @@ describe("interactive blog blocks", () => {
       experience: {
         kind: "demo",
         title: "Test",
+        illustration: "folder",
         fallback: "Explanation",
         source,
       },
@@ -171,6 +174,10 @@ describe("interactive blog blocks", () => {
     chart.replace("0.000000000001", ""),
     chart.replace("| Yesterday | 0 |", "| Yesterday | 0 |\n".repeat(24)),
     demo.replace("fallback=", "onclick="),
+    demo.replace(
+      "fallback=",
+      'illustration="https://example.com/image" fallback=',
+    ),
     demo.replace('fallback="Explanation"', ""),
     demo.replace("```js", "```html"),
     demo.replace('postMessage("OK")', ""),
