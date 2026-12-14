@@ -94,7 +94,9 @@
       const url = URL.createObjectURL(new Blob(source, {type: "text/javascript"}));
       const worker = new Worker(url);
       worker.addEventListener("message", () => URL.revokeObjectURL(url), { once: true });
-      const observer = new ResizeObserver(() => port.postMessage(view.offsetHeight));
+      const reportHeight = () => port.postMessage(view.offsetHeight);
+      const observer = new ResizeObserver(reportHeight);
+      let ready = false;
       function fail() {
         worker.terminate();
         observer.disconnect();
@@ -104,7 +106,12 @@
       worker.onmessage = ({data}) => {
         try {
           render(data);
-          observer.observe(view);
+          if (!ready) {
+            // Some browsers defer resize notifications until the parent reveals the frame.
+            reportHeight();
+            observer.observe(view);
+            ready = true;
+          }
         } catch {
           fail();
         }
