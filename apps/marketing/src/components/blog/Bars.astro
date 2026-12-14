@@ -10,7 +10,7 @@ const { points, unit } = Astro.props;
     <div>
       <dt>{label}</dt>
       <dd>
-        <b>{value} {unit}</b>
+        <b class:list={{ long: value.length > 18 }}>{value} {unit}</b>
         <span aria-hidden="true">
           <i style={`width:${fraction * 100}%`} class:list={{ zero: fraction === 0 }}></i>
         </span>
@@ -23,20 +23,23 @@ const { points, unit } = Astro.props;
     display: grid;
     gap: 1.35rem;
     font-weight: 500;
+    overflow-wrap: anywhere;
   }
   div {
-    display: grid;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
     position: relative;
     padding-bottom: 1.35rem;
-    grid-template-columns: minmax(0, 1fr) fit-content(55%);
-    align-items: end;
-    gap: .4rem 1rem;
+    gap: .25rem 1rem;
   }
   dd {
+    margin-left: auto;
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
   b { font-weight: 700; font-size: 1.075rem; letter-spacing: -.03em; }
+  b.long { font-size: clamp(.875rem, 5.65cqi, 1.075rem); }
   span {
     position: absolute;
     inset: auto 0 0;

@@ -26,7 +26,7 @@ const { points, total } = projection(initial, monthly);
     <output aria-live="polite">{total} GB</output>
     <dl class:list={{ compact: points.some(({value}) => value.length > 7) }}>
       {points.map(({label, value, fraction}) => (
-        <div style={`--size:${fraction * 100}%`}>
+        <div class:list={{ zero: fraction === 0 }} style={`--size:${fraction * 100}%`}>
           <dt>{label}</dt>
           <dd><b>{value}</b><span class="sr-only"> GB</span></dd>
         </div>
@@ -103,6 +103,7 @@ const { points, total } = projection(initial, monthly);
     font-size: .85rem;
   }
   dl div {
+    --extent: max(.32rem, var(--size));
     position: relative;
     display: grid;
     grid-template-columns: 1fr auto;
@@ -115,7 +116,7 @@ const { points, total } = projection(initial, monthly);
     position: absolute;
     bottom: 0;
     left: 0;
-    width: var(--size);
+    width: var(--extent);
     height: .6rem;
     border-radius: .5rem;
     background: color-mix(in srgb, var(--primary) 45%, transparent);
@@ -123,6 +124,12 @@ const { points, total } = projection(initial, monthly);
   b { font-variant-numeric: tabular-nums; }
   dl div:last-child::before { background: linear-gradient(165deg, #998bff, var(--primary)); }
   dl div:last-child b { color: var(--link); }
+  dl div.zero { --extent: .6rem; }
+  dl div.zero::before {
+    border: 2px solid var(--muted-foreground);
+    background: var(--panel);
+    border-radius: 50%;
+  }
   @container (width >= 29rem) {
     dl:not(.compact) {
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -135,15 +142,18 @@ const { points, total } = projection(initial, monthly);
       text-align: center;
     }
     dl:not(.compact) div::before {
-      left: 12%;
+      left: 50%;
+      translate: -50% 0;
+    }
+    dl:not(.compact) div:not(.zero)::before {
       width: 76%;
-      height: var(--size);
+      height: var(--extent);
       border-radius: .65rem .65rem .15rem .15rem;
     }
     dl:not(.compact) dt { position: absolute; inset: calc(100% + .4rem) 0 auto; }
-    dl:not(.compact) dd { position: absolute; inset: auto 0 calc(var(--size) + .25rem); }
+    dl:not(.compact) dd { position: absolute; inset: auto 0 calc(var(--extent) + .25rem); }
     @media (prefers-reduced-motion: no-preference) {
-      dl:not(.compact) div::before { transition: height .2s; }
+      dl:not(.compact) div:not(.zero)::before { transition: height .2s; }
       dl:not(.compact) dd { transition: bottom .2s; }
     }
   }
@@ -176,6 +186,7 @@ const { points, total } = projection(initial, monthly);
         points.forEach(({ value, fraction }, index) => {
           const row = rows.item(index);
           row.querySelector("b")!.textContent = value;
+          row.classList.toggle("zero", fraction === 0);
           row.style.setProperty("--size", `${100 * fraction}%`);
         });
       };
