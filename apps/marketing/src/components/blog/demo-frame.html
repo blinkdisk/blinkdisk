@@ -65,7 +65,10 @@
         delete this.SharedWorker;
         if ("Worker" in this || "SharedWorker" in this) throw "Cannot isolate demo";
       `;
-      const url = URL.createObjectURL(new Blob([isolate, event.data], {type: "text/javascript"}));
+      // Start a separate function body so the author's directive prologue
+      // (including "use strict") stays intact after the isolation code.
+      const source = [isolate, "(() => {\n", event.data, "\n})();"];
+      const url = URL.createObjectURL(new Blob(source, {type: "text/javascript"}));
       const worker = new Worker(url);
       worker.addEventListener("message", () => URL.revokeObjectURL(url), { once: true });
       const observer = new ResizeObserver(() => port.postMessage(view.offsetHeight));

@@ -77,6 +77,25 @@ describe("interactive blog blocks", () => {
     ).toBe(2);
   });
 
+  it("uses the same fallback limit for validation, recovery and reading time", () => {
+    const limit = "x".repeat(500);
+    const valid = demo.replace("Explanation", limit);
+    expect(parseContent(valid).nodes[0]?.experience).toMatchObject({
+      fallback: limit,
+    });
+    const options = { recoverExperiences: true };
+    const broken = parseContent(valid.replace("```js", "```html"), options);
+    expect(broken.nodes[0]?.children[0]?.text).toBe(limit);
+
+    const tooLong = demo.replace("Explanation", `${"a ".repeat(250)}b`);
+    expect(() => parseContent(tooLong)).toThrow("fallback (1–500 characters)");
+    const recovered = parseContent(tooLong, options);
+    expect(recovered.nodes[0]?.children[0]?.text).toBe(
+      "This demo is unavailable.",
+    );
+    expect(recovered.readingTime).toBe(1);
+  });
+
   it.each([
     "initialGB",
     "monthlyGB",

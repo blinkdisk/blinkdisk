@@ -1,5 +1,6 @@
 import {
   type Experience,
+  experienceTextLimits,
   isExperience,
   parseExperience,
 } from "@marketing/blog/experiences";
@@ -142,9 +143,14 @@ function textOf(node: SourceNode): string {
   return node.value ?? node.children?.map(textOf).join("") ?? "";
 }
 
-function literal(node: SourceNode, name: string) {
+function literal(node: SourceNode, name: keyof typeof experienceTextLimits) {
   const value = node.attributes?.find((item) => item.name === name)?.value;
-  return typeof value === "string" ? value.trim() : "";
+  const text = typeof value === "string" ? value.trim() : "";
+  return text.length <= experienceTextLimits[name] ? text : "";
+}
+
+function demoFallback(node: SourceNode) {
+  return literal(node, "fallback") || "This demo is unavailable.";
 }
 
 function experienceFallback(
@@ -156,8 +162,7 @@ function experienceFallback(
     const content = { tag: "", props: {}, children: [], text };
     return depth === 1 ? { tag, props: {}, children: [content] } : content;
   };
-  if (node.name === "Demo")
-    return message(literal(node, "fallback") || "This demo is unavailable.");
+  if (node.name === "Demo") return message(demoFallback(node));
   if (node.name === "StorageCalculator")
     return message(
       "To estimate storage after a year, add 12 times your monthly increase to the size of your first backup.",
@@ -387,7 +392,7 @@ export function parseContent(
   const nodes = convert(root).children;
   function readingText(node: SourceNode): string {
     if (isExperience(node))
-      return node.name === "Demo" ? literal(node, "fallback") : "";
+      return node.name === "Demo" ? demoFallback(node) : "";
     if (
       node.type === "break" ||
       (node.type === "mdxJsxTextElement" && node.name === "br")

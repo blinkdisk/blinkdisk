@@ -6,6 +6,7 @@ const attributes = {
   StorageCalculator: ["title", "initialGB", "monthlyGB"],
   Demo: ["title", "fallback"],
 };
+export const experienceTextLimits = { title: 120, unit: 20, fallback: 500 };
 
 type ExperienceNode = SourceNode & { name: keyof typeof attributes };
 export function isExperience(node: SourceNode): node is ExperienceNode {
@@ -46,7 +47,8 @@ export function parseExperience(
       );
     values.set(name, value.trim());
   }
-  function required(key: string, max = 120) {
+  function required(key: keyof typeof experienceTextLimits) {
+    const max = experienceTextLimits[key];
     const value = values.get(key);
     if (!value || value.length > max)
       return fail(`${node.name} requires ${key} (1–${max} characters).`);
@@ -86,14 +88,14 @@ export function parseExperience(
     return {
       kind: "demo",
       title,
-      fallback: required("fallback", 500),
+      fallback: required("fallback"),
       source: child.value,
     };
   }
-  const type = required("type");
+  const type = values.get("type");
   if (type !== "bar" && type !== "line")
     return fail('Chart type must be "bar" or "line".');
-  const unit = values.has("unit") ? required("unit", 20) : "";
+  const unit = values.has("unit") ? required("unit") : "";
   if (children.length !== 1 || child?.type !== "table")
     return fail("Chart requires one two-column Markdown table.");
   const [labels, ...rows] = (child.children ?? []).map(
