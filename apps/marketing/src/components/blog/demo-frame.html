@@ -58,7 +58,14 @@
       port.onmessage = ({ data }) => {
         document.documentElement.style.colorScheme = data ? "dark" : "light";
       };
-      const url = URL.createObjectURL(new Blob([event.data], {type: "text/javascript"}));
+      // Blob workers inherit worker-src. Remove both constructors before the
+      // first author statement, using classic-script 'this' to avoid shadowing.
+      const isolate = `
+        delete this.Worker;
+        delete this.SharedWorker;
+        if ("Worker" in this || "SharedWorker" in this) throw "Cannot isolate demo";
+      `;
+      const url = URL.createObjectURL(new Blob([isolate, event.data], {type: "text/javascript"}));
       const worker = new Worker(url);
       worker.addEventListener("message", () => URL.revokeObjectURL(url), { once: true });
       const observer = new ResizeObserver(() => port.postMessage(view.offsetHeight));

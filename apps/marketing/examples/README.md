@@ -26,8 +26,8 @@ Copy blocks from the [sample story](interactive.md) into **Blog posts → Conten
 <StorageCalculator title="Your next year of backups" initialGB="120" monthlyGB="5" />
 ```
 
-- Use `bar` for comparisons or `line` for evenly spaced observations in order. Supply two plain-text column headings and 2–24 rows. Enter nonnegative numbers with a decimal point and up to 12 digits on either side. Put the optional unit in the tag.
-- Calculator defaults are GB from 0 to 1,000,000 with up to three decimal places. Monthly growth means extra stored data including retained versions. The estimate adds 12 equal increases to the first backup.
+- Use `bar` for comparisons or `line` for evenly spaced observations in order. Supply two plain-text column headings and 2–24 rows. Each cell, including each heading, can contain up to 80 characters. Enter nonnegative numbers with up to 12 digits on either side of the decimal point. Put the optional unit in the tag and keep it within 20 characters.
+- Both calculator inputs accept 0 to 1,000,000 GB with up to three decimal places. Monthly growth means extra stored data including retained versions. The estimate adds 12 equal increases to the first backup.
 - Quote attributes, limit titles to 120 characters and use `&quot;` for a quote inside a title. The preview reports invalid blocks with a line number.
 
 ## Custom demos
@@ -51,4 +51,4 @@ onmessage = ({ data }) => {
 
 Code runs on demand in an isolated JavaScript worker. Send a complete HTML string for each view. The [frame](../src/components/blog/demo-frame.html) supplies basic styling and accepts common text, layout, table and button elements, inline CSS, selects and range, checkbox or radio inputs. Use labels and native controls. Button clicks and control changes send `type`, `name`, `value` and, for inputs, `checked`. Keep source and each view within 64,000 characters.
 
-Use fictional data. Keep demos self-contained and review the code before publication. No network calls, DOM access from the worker, file pickers, external assets, links, event attributes or embedded scripts. Unsupported markup stops that demo. Close and reopen to restart.
+Use fictional data. Keep demos self-contained and review the code before publication. No additional workers, network calls, DOM access from the worker, file pickers, external assets, links, event attributes or embedded scripts. Unsupported markup stops that demo. Close and reopen to restart.

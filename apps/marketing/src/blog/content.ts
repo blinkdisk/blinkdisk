@@ -142,6 +142,48 @@ function textOf(node: SourceNode): string {
   return node.value ?? node.children?.map(textOf).join("") ?? "";
 }
 
+function literal(node: SourceNode, name: string) {
+  const value = node.attributes?.find((item) => item.name === name)?.value;
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function experienceFallback(
+  node: SourceNode,
+  depth: number,
+  convert: (node: SourceNode, depth: number) => ContentNode,
+): ContentNode {
+  const message = (text: string, tag = "p"): ContentNode => {
+    const content = { tag: "", props: {}, children: [], text };
+    return depth === 1 ? { tag, props: {}, children: [content] } : content;
+  };
+  if (node.name === "Demo")
+    return message(literal(node, "fallback") || "This demo is unavailable.");
+  if (node.name === "StorageCalculator")
+    return message(
+      "To estimate storage after a year, add 12 times your monthly increase to the size of your first backup.",
+    );
+
+  const table = node.children?.[0];
+  if (
+    depth !== 1 ||
+    node.children?.length !== 1 ||
+    table?.type !== "table" ||
+    !table.children?.every((row) =>
+      row.children?.every((cell) =>
+        cell.children?.every((item) => item.type === "text"),
+      ),
+    )
+  )
+    return message("This chart is unavailable.");
+  const title = literal(node, "title") || "Chart data";
+  const unit = literal(node, "unit");
+  const fallback = convert(table, depth);
+  fallback.children.unshift(
+    message(unit ? `${title} (${unit})` : title, "caption"),
+  );
+  return fallback;
+}
+
 export function parseContent(
   source: string,
   { recoverExperiences = false } = {},
@@ -190,11 +232,7 @@ export function parseContent(
       } catch (error) {
         if (!recoverExperiences || !(error instanceof BlogContentError))
           throw error;
-        const fallback = node.attributes?.find(
-          (item) => item.name === "fallback",
-        )?.value;
-        result.text = typeof fallback === "string" ? fallback : "";
-        return result;
+        return experienceFallback(node, depth, convert);
       }
     }
     if (["footnoteDefinition", "footnoteReference"].includes(node.type))
@@ -348,7 +386,8 @@ export function parseContent(
   }
   const nodes = convert(root).children;
   function readingText(node: SourceNode): string {
-    if (isExperience(node)) return "";
+    if (isExperience(node))
+      return node.name === "Demo" ? literal(node, "fallback") : "";
     if (
       node.type === "break" ||
       (node.type === "mdxJsxTextElement" && node.name === "br")

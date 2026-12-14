@@ -69,6 +69,63 @@ describe("interactive blog blocks", () => {
     ).toBe("Code");
   });
 
+  it("counts visible demo copy but excludes source code and chart rows from reading time", () => {
+    const article = `${"word ".repeat(199)}\n\n${chart}\n\n${demo}`;
+    expect(parseContent(article).readingTime).toBe(1);
+    expect(
+      parseContent(article.replace("Explanation", "Keep both")).readingTime,
+    ).toBe(2);
+  });
+
+  it.each([
+    "initialGB",
+    "monthlyGB",
+  ])("explains the numeric range for missing or invalid %s", (key) => {
+    for (const value of ["", `${key}=""`, `${key}="-1"`]) {
+      const block = calculator.replace(new RegExp(`${key}="[^"]+"`), value);
+      expect(() => parseContent(block)).toThrow(
+        `${key} from 0 to 1,000,000 GB`,
+      );
+    }
+  });
+
+  it("recovers a plain data table and the calculator formula in public articles", () => {
+    const invalidChart = chart.replace('type="line"', 'type="pie" unit="GB"');
+    const invalidCalculator = calculator.replace('monthlyGB="0.05"', "");
+    const { nodes } = parseContent(`${invalidChart}\n\n${invalidCalculator}`, {
+      recoverExperiences: true,
+    });
+    expect(nodes[0]?.tag).toBe("table");
+    expect(nodes[0]?.children[0]).toMatchObject({
+      tag: "caption",
+      children: [{ text: "Growth (GB)" }],
+    });
+    expect(
+      nodes[0]?.children[2]?.children[1]?.children[1]?.children[0]?.text,
+    ).toBe("0.000000000001");
+    expect(nodes[1]?.children[0]?.text).toContain(
+      "12 times your monthly increase",
+    );
+  });
+
+  it("never promotes active markup in malformed charts or demos into article content", () => {
+    const badChart = chart.replace("Today", '<img src="/tracking" />');
+    const badDemo = demo.replace('fallback="Explanation"', "");
+    const { nodes } = parseContent(`${badChart}\n\n${badDemo}`, {
+      recoverExperiences: true,
+    });
+    expect(nodes.map((node) => node.children[0]?.text)).toEqual([
+      "This chart is unavailable.",
+      "This demo is unavailable.",
+    ]);
+    expect(
+      nodes.every(
+        (node) =>
+          node.tag === "p" && node.children.length === 1 && !node.experience,
+      ),
+    ).toBe(true);
+  });
+
   it("distinguishes tiny increments from zero and handles a flat zero series", () => {
     const source = chart.replace("| Yesterday | 0 |", "| Yesterday | 100 |");
     const scaled = parseContent(source).nodes[0]?.experience;
@@ -112,7 +169,10 @@ describe("interactive blog blocks", () => {
       `${invalid}\n\n${calculator}\n\nAfter`,
       options,
     );
-    expect(nodes[0]).toMatchObject({ text: "Explanation" });
+    expect(nodes[0]).toMatchObject({
+      tag: "p",
+      children: [{ text: "Explanation" }],
+    });
     expect(nodes[0]?.experience).toBeUndefined();
     expect(nodes[1]?.experience?.kind).toBe("calculator");
     expect(nodes[2]?.children[0]?.text).toBe("After");

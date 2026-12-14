@@ -6,8 +6,8 @@ import {
 import {
   type BlogPost,
   type BlogSummary,
+  blogListItemSchema,
   blogPostSchema,
-  blogSummarySchema,
   isPublished,
 } from "@marketing/blog/schema";
 import type { z } from "astro/zod";
@@ -28,9 +28,10 @@ class CmsUnavailableError extends Error {
 export type PreparedPost = { post: BlogPost; content: ParsedContent };
 const FRESH_MS = 5 * 60 * 1000;
 const RETAIN_MS = 60 * 60 * 1000;
-const summaryFields =
-  "id,slug,status,title,description,author,publication_date,last_updated,date_updated,cover_image.id,cover_image.width,cover_image.height,image_alt";
-const fields = `${summaryFields},content,tags,faqs,cta_headline`;
+const LIST_PAGE_SIZE = 20;
+const listFields =
+  "id,slug,status,title,description,author,publication_date,last_updated,date_updated,cover_image.id,cover_image.width,cover_image.height,image_alt,content";
+const fields = `${listFields},tags,faqs,cta_headline`;
 
 export function createBlogService(
   config: { url: string; token: string; allowHttpLocal?: boolean },
@@ -163,19 +164,21 @@ export function createBlogService(
       return (
         (await cached("summaries", async () => {
           const posts: BlogSummary[] = [];
-          for (let offset = 0; ; offset += 100) {
+          for (let offset = 0; ; offset += LIST_PAGE_SIZE) {
             const page = parsePosts(
-              blogSummarySchema,
+              blogListItemSchema,
               await request("/items/blog_posts", {
-                fields: summaryFields,
+                fields: listFields,
                 filter: publicFilter(),
                 sort: "-publication_date,slug",
-                limit: "100",
+                limit: String(LIST_PAGE_SIZE),
                 offset: String(offset),
               }),
             );
-            posts.push(...page.filter((post) => isPublished(post, now())));
-            if (page.length < 100) break;
+            for (const { content, ...summary } of page) {
+              if (content && isPublished(summary, now())) posts.push(summary);
+            }
+            if (page.length < LIST_PAGE_SIZE) break;
           }
           return posts.sort(
             (a, b) =>

@@ -39,8 +39,7 @@ export function parseExperience(
       !name ||
       !attributes[node.name].includes(name) ||
       values.has(name) ||
-      typeof value !== "string" ||
-      !value.trim()
+      typeof value !== "string"
     )
       return fail(
         `Use only unique, quoted ${node.name} attributes: ${attributes[node.name].join(", ")}.`,
@@ -56,13 +55,21 @@ export function parseExperience(
   const title = required("title");
   const children = node.children ?? [];
   if (node.name === "StorageCalculator") {
-    const initial = parseGB(required("initialGB"));
-    const monthly = parseGB(required("monthlyGB"));
-    if (children.length || initial === null || monthly === null)
-      return fail(
-        "Use a self-closing StorageCalculator with initialGB and monthlyGB between 0 and 1,000,000 (up to three decimal places).",
+    if (children.length) return fail("Use a self-closing StorageCalculator.");
+    function amount(key: "initialGB" | "monthlyGB") {
+      return (
+        parseGB(values.get(key) ?? "") ??
+        fail(
+          `StorageCalculator requires ${key} from 0 to 1,000,000 GB with up to three decimal places.`,
+        )
       );
-    return { kind: "calculator", title, initial, monthly };
+    }
+    return {
+      kind: "calculator",
+      title,
+      initial: amount("initialGB"),
+      monthly: amount("monthlyGB"),
+    };
   }
   const [child] = children;
   if (node.name === "Demo") {
