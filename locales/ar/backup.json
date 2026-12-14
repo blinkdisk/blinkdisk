@@ -7,6 +7,10 @@
     },
     "item": {
       "files_one": "{{formatted}} ملف",
+      "files_zero": "لا ملفات",
+      "files_two": "ملفان",
+      "files_few": "{{formatted}} ملفات",
+      "files_many": "{{formatted}} ملفًا",
       "files_other": "{{formatted}} ملفًا",
       "dropdown": {
         "browse": "تصفّح الملفات",

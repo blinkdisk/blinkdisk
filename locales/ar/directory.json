@@ -44,6 +44,10 @@
     "restore": {
       "folder": "استعد المجلد",
       "selected_one": "استعد {{count}} عنصرًا",
+      "selected_zero": "استعد {{count}} عنصر",
+      "selected_two": "استعد عنصرين",
+      "selected_few": "استعد {{count}} عناصر",
+      "selected_many": "استعد {{count}} عنصرًا",
       "selected_other": "استعد {{count}} عنصرًا",
       "single": {
         "dialog": {
@@ -93,8 +97,16 @@
     "title": "الاستعادة جارية",
     "description": {
       "files_one": "جارٍ استعادة {{files}} ملف",
+      "files_zero": "جارٍ استعادة {{files}} ملف",
+      "files_two": "جارٍ استعادة ملفين",
+      "files_few": "جارٍ استعادة {{files}} ملفات",
+      "files_many": "جارٍ استعادة {{files}} ملفًا",
       "files_other": "جارٍ استعادة {{files}} ملفًا",
       "directories_one": "جارٍ استعادة {{directories}} مجلد",
+      "directories_zero": "جارٍ استعادة {{directories}} مجلد",
+      "directories_two": "جارٍ استعادة مجلدين",
+      "directories_few": "جارٍ استعادة {{directories}} مجلدات",
+      "directories_many": "جارٍ استعادة {{directories}} مجلدًا",
       "directories_other": "جارٍ استعادة {{directories}} مجلدًا",
       "both": "جارٍ استعادة {{files}} ملف و{{directories}} مجلد"
     },
