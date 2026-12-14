@@ -1,0 +1,510 @@
+{
+  "noVaults": {
+    "title": "أنشئ خزنتك",
+    "description": "لم تُنشئ أي خزنة بعد. ابدأ بالضغط على الزر أدناه.",
+    "refresh": "أعد تحميل الخزائن",
+    "add": "أضف خزنة"
+  },
+  "home": {
+    "title": "الخزائن",
+    "createVault": "أنشئ خزنة",
+    "count_one": "عُثر على {{count}} خزنة",
+    "count_other": "عُثر على {{count}} خزنة"
+  },
+  "createDialog": {
+    "title": {
+      "default": "أنشئ خزنة جديدة",
+      "first": "أنشئ خزنتك الأولى"
+    },
+    "description": "أنشئ خزنة جديدة.",
+    "variant": {
+      "cloudblink": {
+        "readMore": "اعرف المزيد",
+        "features": {
+          "trialStorage": "{{trialStorage}} مجانًا لمدة {{trialDays}} يومًا",
+          "noSetup": "دون حاجة إلى إعداد",
+          "cheaper": "أرخص من S3 بنسبة 80%"
+        },
+        "continue": "متابعة",
+        "signIn": "سجّل الدخول",
+        "selectAccount": "اختر حسابًا"
+      },
+      "custom": {
+        "title": "مزوّد تخزين مخصص",
+        "features": {
+          "noFreeStorage": "لا تخزين مجاني",
+          "manualSetup": "يتطلب إعدادًا يدويًا"
+        },
+        "button": "أعدّ"
+      }
+    },
+    "providers": {
+      "search": {
+        "placeholder": "ابحث في المزوّدين..."
+      }
+    },
+    "config": {
+      "submit": "متابعة",
+      "validationError": {
+        "title": "تعذّر التحقق من إعدادات التخزين",
+        "rcloneRemoteNotConfigured": "الوجهة البعيدة '{{remote}}' في rclone غير معدّة على هذا الحاسوب. تحقق من اسم الوجهة في إعدادات rclone وحاول مرة أخرى."
+      },
+      "existsError": {
+        "title": "الخزنة موجودة بالفعل",
+        "description": "هذه الخزنة متصلة بحسابك بالفعل باسم \"{{name}}\"."
+      }
+    },
+    "details": {
+      "name": {
+        "label": "اسم الخزنة",
+        "placeholder": "أدخل اسم الخزنة"
+      },
+      "password": {
+        "label": "كلمة مرور التشفير",
+        "placeholder": "أدخل كلمة مرور تشفير الخزنة"
+      },
+      "confirmPassword": {
+        "label": "أكّد كلمة مرور التشفير",
+        "placeholder": "أكّد كلمة مرور تشفير الخزنة"
+      },
+      "warning": {
+        "title": "لا تنسَ كلمة المرور هذه أبدًا",
+        "description": "لا نحفظ كلمة المرور هذه على خوادمنا ولا توجد طريقة لاستعادتها. وإذا فقدتها، فقد لا تتمكن من استعادة نسخك الاحتياطية."
+      },
+      "storage": {
+        "description": "تدير BlinkDisk التخزين السحابي لهذه الخزنة.",
+        "change": "غيّر التخزين"
+      },
+      "submit": "أنشئ الخزنة"
+    }
+  },
+  "setup": {
+    "title": "أعدّ الخزنة",
+    "description": "تحتاج إلى إعداد هذه الخزنة قبل استخدامها.",
+    "password": {
+      "label": "كلمة مرور التشفير",
+      "placeholder": "أدخل كلمة مرور تشفير الخزنة"
+    },
+    "submit": "متابعة"
+  },
+  "starting": {
+    "title": "جارٍ بدء الخزنة",
+    "description": "جارٍ تهيئة خزنتك. ويستغرق ذلك عادةً بضع ثوانٍ."
+  },
+  "failed": {
+    "retry": "إعادة المحاولة"
+  },
+  "status": {
+    "RUNNING": "نشطة",
+    "SETUP": "تحتاج إلى إعداد",
+    "STARTING": "جارٍ البدء",
+    "FAILED": "تعذّر البدء"
+  },
+  "providers": {
+    "CLOUDBLINK": {
+      "name": "CloudBlink",
+      "shortName": "CloudBlink"
+    },
+    "INTERNAL_DRIVE": {
+      "name": "هذا الحاسوب",
+      "shortName": "هذا الحاسوب",
+      "description": "احفظ في مجلد على هذا الحاسوب",
+      "fields": {
+        "path": {
+          "label": "مجلد وجهة النسخ الاحتياطي",
+          "placeholder": "اختر مجلد الوجهة",
+          "dialogTitle": "اختر مجلد وجهة النسخ الاحتياطي"
+        }
+      }
+    },
+    "EXTERNAL_DRIVE": {
+      "name": "قرص خارجي",
+      "shortName": "قرص خارجي",
+      "description": "احفظ على قرص خارجي",
+      "fields": {
+        "path": {
+          "label": "مجلد القرص الخارجي",
+          "placeholder": "اختر مجلد القرص الخارجي",
+          "dialogTitle": "اختر مجلد القرص الخارجي"
+        }
+      }
+    },
+    "NETWORK_DRIVE": {
+      "name": "قرص شبكة",
+      "shortName": "قرص شبكة",
+      "description": "احفظ على قرص شبكة",
+      "fields": {
+        "path": {
+          "label": "مجلد قرص الشبكة",
+          "placeholder": "اختر مجلد قرص الشبكة",
+          "dialogTitle": "اختر مجلد قرص الشبكة"
+        }
+      }
+    },
+    "FILESYSTEM": {
+      "name": "هذا الحاسوب",
+      "shortName": "هذا الحاسوب",
+      "description": "احفظ في مجلد على هذا الحاسوب",
+      "fields": {
+        "path": {
+          "label": "مجلد وجهة النسخ الاحتياطي",
+          "placeholder": "اختر مجلد الوجهة",
+          "dialogTitle": "اختر مجلد وجهة النسخ الاحتياطي"
+        }
+      }
+    },
+    "NETWORK_ATTACHED_STORAGE": {
+      "name": "قرص شبكة",
+      "shortName": "قرص شبكة",
+      "description": "احفظ على قرص شبكة",
+      "fields": {
+        "path": {
+          "label": "مجلد قرص الشبكة",
+          "placeholder": "اختر مجلد قرص الشبكة",
+          "dialogTitle": "اختر مجلد قرص الشبكة"
+        }
+      }
+    },
+    "AMAZON_S3": {
+      "name": "Amazon S3",
+      "shortName": "S3",
+      "description": "احفظ على Amazon S3",
+      "fields": {
+        "bucket": {
+          "label": "اسم الحاوية",
+          "placeholder": "أدخل اسم حاوية S3"
+        },
+        "endpoint": {
+          "label": "عنوان نقطة الاتصال",
+          "placeholder": "https://s3.amazonaws.com"
+        },
+        "region": {
+          "label": "المنطقة",
+          "placeholder": "us-east-1"
+        },
+        "accessKeyId": {
+          "label": "معرّف مفتاح الوصول",
+          "placeholder": "أدخل معرّف مفتاح الوصول في AWS"
+        },
+        "accessKeySecret": {
+          "label": "مفتاح الوصول السري",
+          "placeholder": "أدخل مفتاح الوصول السري في AWS"
+        },
+        "sessionToken": {
+          "label": "رمز الجلسة",
+          "placeholder": "أدخل رمز الجلسة"
+        },
+        "prefix": {
+          "label": "بادئة المفتاح",
+          "placeholder": "backup/"
+        }
+      }
+    },
+    "S3_COMPATIBLE": {
+      "name": "متوافق مع S3",
+      "shortName": "S3",
+      "description": "استخدم أي تخزين متوافق مع S3",
+      "fields": {
+        "bucket": {
+          "label": "اسم الحاوية",
+          "placeholder": "أدخل اسم حاويتك المتوافقة مع S3"
+        },
+        "endpoint": {
+          "label": "عنوان نقطة الاتصال",
+          "placeholder": "your-s3-compatible-endpoint.com"
+        },
+        "region": {
+          "label": "المنطقة",
+          "placeholder": "us-east-1"
+        },
+        "accessKeyId": {
+          "label": "معرّف مفتاح الوصول",
+          "placeholder": "أدخل معرّف مفتاح الوصول"
+        },
+        "accessKeySecret": {
+          "label": "مفتاح الوصول السري",
+          "placeholder": "أدخل مفتاح الوصول السري"
+        },
+        "sessionToken": {
+          "label": "رمز الجلسة",
+          "placeholder": "أدخل رمز الجلسة"
+        },
+        "prefix": {
+          "label": "بادئة المفتاح",
+          "placeholder": "backup/"
+        },
+        "disableTls": {
+          "label": "استخدم اتصال HTTP غير آمن"
+        },
+        "disableTlsVerification": {
+          "label": "عطّل التحقق من شهادة TLS"
+        }
+      }
+    },
+    "GOOGLE_CLOUD_STORAGE": {
+      "name": "Google Cloud Storage",
+      "shortName": "GCS",
+      "description": "احفظ على Google Cloud",
+      "fields": {
+        "bucket": {
+          "label": "اسم الحاوية",
+          "placeholder": "أدخل اسم حاوية GCS"
+        },
+        "prefix": {
+          "label": "بادئة المفتاح",
+          "placeholder": "backup/"
+        },
+        "credentials": {
+          "label": "بيانات الاعتماد JSON",
+          "placeholder": "ألصق محتوى JSON لحساب الخدمة"
+        }
+      }
+    },
+    "BACKBLAZE": {
+      "name": "Backblaze B2",
+      "shortName": "B2",
+      "description": "احفظ على Backblaze B2",
+      "fields": {
+        "bucket": {
+          "label": "اسم الحاوية",
+          "placeholder": "أدخل اسم حاوية B2"
+        },
+        "keyId": {
+          "label": "معرّف مفتاح التطبيق",
+          "placeholder": "أدخل معرّف مفتاح تطبيق B2"
+        },
+        "keySecret": {
+          "label": "مفتاح التطبيق",
+          "placeholder": "أدخل مفتاح تطبيق B2"
+        },
+        "prefix": {
+          "label": "بادئة المفتاح",
+          "placeholder": "backup/"
+        }
+      }
+    },
+    "AZURE_BLOB_STORAGE": {
+      "name": "Azure Blob Storage",
+      "shortName": "Azure",
+      "description": "احفظ على Azure Blob Storage",
+      "fields": {
+        "container": {
+          "label": "اسم الحاوية",
+          "placeholder": "أدخل اسم حاوية Azure blob"
+        },
+        "account": {
+          "label": "حساب التخزين",
+          "placeholder": "أدخل اسم حساب Azure"
+        },
+        "key": {
+          "label": "مفتاح التخزين",
+          "placeholder": "أدخل مفتاح حساب Azure"
+        },
+        "domain": {
+          "label": "نطاق التخزين",
+          "placeholder": "blob.core.windows.net"
+        },
+        "prefix": {
+          "label": "بادئة المفتاح",
+          "placeholder": "backup/"
+        },
+        "sasToken": {
+          "label": "رمز SAS",
+          "placeholder": "أدخل رمز SAS"
+        }
+      }
+    },
+    "SFTP": {
+      "name": "SFTP",
+      "shortName": "SFTP",
+      "description": "اتصل عبر SFTP",
+      "fields": {
+        "host": {
+          "label": "المضيف",
+          "placeholder": "أدخل اسم خادم SFTP أو عنوان IP"
+        },
+        "user": {
+          "label": "اسم المستخدم",
+          "placeholder": "أدخل اسم مستخدم SFTP"
+        },
+        "port": {
+          "label": "المنفذ",
+          "placeholder": "22"
+        },
+        "path": {
+          "label": "المسار البعيد",
+          "placeholder": "أدخل مسار المجلد البعيد"
+        },
+        "password": {
+          "label": "كلمة المرور",
+          "placeholder": "أدخل كلمة مرور SFTP"
+        },
+        "privateKey": {
+          "label": "بيانات المفتاح الخاص",
+          "placeholder": "ألصق محتوى المفتاح الخاص"
+        },
+        "knownHosts": {
+          "label": "مدخل المضيفين المعروفين",
+          "placeholder": "ألصق محتوى known_hosts",
+          "scan": {
+            "button": "افحص واملأ",
+            "error": {
+              "KEYSCAN_NOT_INSTALLED": {
+                "title": "ssh-keyscan غير مثبّت",
+                "description": "يُرجى ملء حقل المضيفين المعروفين يدويًا."
+              },
+              "SCAN_FAILED": {
+                "title": "تعذّر الفحص بـssh-keyscan",
+                "description": "يُرجى التحقق من المضيف والمنفذ المحددين."
+              }
+            }
+          }
+        }
+      }
+    },
+    "RCLONE": {
+      "name": "وجهة Rclone بعيدة",
+      "shortName": "Rclone",
+      "description": "اتصل بأي وجهة Rclone بعيدة",
+      "fields": {
+        "remotePath": {
+          "label": "المسار البعيد",
+          "placeholder": "myremote:backups",
+          "description": "استخدم اسم وجهة من إعدادات rclone، متبوعًا بـ : ومجلد اختياري (مثلًا myremote:backups)."
+        },
+        "rclonePath": {
+          "label": "مسار ملف rclone التنفيذي",
+          "placeholder": "مسار ملف rclone التنفيذي"
+        }
+      }
+    },
+    "WEBDAV": {
+      "name": "WebDAV",
+      "shortName": "WebDAV",
+      "description": "اتصل عبر WebDAV",
+      "fields": {
+        "url": {
+          "label": "عنوان WebDAV",
+          "placeholder": "https://your-webdav-server.com/path"
+        },
+        "user": {
+          "label": "اسم المستخدم",
+          "placeholder": "أدخل اسم مستخدم WebDAV"
+        },
+        "password": {
+          "label": "كلمة المرور",
+          "placeholder": "أدخل كلمة مرور WebDAV"
+        }
+      }
+    }
+  },
+  "overview": {
+    "title": "الرئيسية",
+    "vault": "الخزنة",
+    "settings": "الإعدادات",
+    "upgrade": "ارتقِ بالتخزين",
+    "currentProfile": {
+      "title": "الملف الحالي"
+    },
+    "otherProfiles": {
+      "title": "ملفات أخرى",
+      "select": {
+        "all": "كل الملفات",
+        "clear": "امسح تصفية الملف",
+        "device": {
+          "all": "كل الأجهزة",
+          "clear": "امسح تصفية الجهاز",
+          "empty": "اختر جهازًا"
+        },
+        "user": {
+          "all": "كل المستخدمين",
+          "clear": "امسح تصفية المستخدم",
+          "empty": "اختر مستخدمًا"
+        }
+      },
+      "empty": {
+        "title": "لم يُعثر على ملفات أو مجلدات",
+        "description": "لا توجد ملفات أو مجلدات منسوخة احتياطيًا في هذا الملف."
+      }
+    },
+    "sources": {
+      "title": "الملفات/المجلدات",
+      "count_one": "{{count}} ملف/مجلد محمي",
+      "count_other": "{{count}} ملف/مجلد محمي",
+      "addSource": "أضف ملفًا/مجلدًا",
+      "backupAll": "انسخ الكل احتياطيًا",
+      "empty": {
+        "title": "لم تُضف ملفات أو مجلدات",
+        "description": "لم تُضف أي ملفات أو مجلدات بعد. أضف واحدًا بالضغط على الزر أدناه."
+      }
+    },
+    "stats": {
+      "totalSize": "البيانات المحمية",
+      "files": "الملفات المحمية",
+      "directories": "المجلدات المحمية"
+    },
+    "score": {
+      "empty": {
+        "category": "لا خزائن بعد",
+        "description": "أنشئ خزنتك الأولى لبدء نسخ ملفاتك احتياطيًا."
+      },
+      "excellent": {
+        "category": "ممتاز",
+        "description": "إعداد النسخ الاحتياطي لديك مضبوط بشكل صحيح."
+      },
+      "localOnly": {
+        "category": "لا نسخ احتياطي سحابي",
+        "description": "أضف خزنة سحابية للحماية من تعطل القرص أو فقده."
+      },
+      "unavailable": {
+        "category": "الحالة غير متاحة",
+        "description": "تعذّر التحقق من بعض حالات النسخ الاحتياطي. تأكد من اتصال خزائنك وحاول مرة أخرى."
+      },
+      "backupErrors": {
+        "category": "يحتاج إلى انتباه",
+        "description_one": "واجه {{count}} نسخ احتياطي مشكلات. افتح قائمة خزائنك لترى ما حدث.",
+        "description_other": "واجهت {{count}} عمليات نسخ احتياطي مشكلات. افتح قائمة خزائنك لترى ما حدث."
+      }
+    },
+    "usedStorage": {
+      "title": "استخدام CloudBlink",
+      "amount": "استُخدم {{used}} من {{capacity}}"
+    }
+  },
+  "remoteTooltip": {
+    "title": "ملف مختلف",
+    "description": "أنت تعرض ملفًا مختلفًا. ولا يمكنك تنفيذ هذا الإجراء."
+  },
+  "moveDialog": {
+    "title": "انقل الخزائن",
+    "description": "انقل الخزائن المحددة إلى حساب آخر.",
+    "vaults": "اختر الخزائن",
+    "from": "من حساب",
+    "to": "إلى حساب",
+    "selectAccount": "اختر حسابًا",
+    "changeAccount": "تغيير",
+    "submit": "انقل الخزائن"
+  },
+  "deleteDialog": {
+    "title": "احذف الخزنة",
+    "description": "هل أنت متأكد أنك تريد حذف هذه الخزنة؟ لا يمكن التراجع عن هذا الإجراء.",
+    "confirm": {
+      "label": "للتأكيد، اكتب \"{{vaultName}}\" أدناه:",
+      "placeholder": "أدخل اسم الخزنة",
+      "error": {
+        "empty": "يُرجى كتابة \"{{vaultName}}\" لتأكيد الحذف.",
+        "mismatch": "اسم الخزنة الذي أدخلته غير مطابق."
+      }
+    },
+    "storageAlert": {
+      "title": "لن تُحذف ملفات النسخ الاحتياطي",
+      "description": "ستُزال خزنتك من BlinkDisk، لكن ملفات نسخك الاحتياطي ستبقى في تخزينك المخصص."
+    },
+    "cancel": "إلغاء",
+    "continue": "احذف الخزنة"
+  },
+  "syncedToast": {
+    "title": "زُومنت الخزائن بنجاح",
+    "description": "زُومنت خزائنك بنجاح."
+  }
+}

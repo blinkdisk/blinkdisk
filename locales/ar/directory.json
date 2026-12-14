@@ -1,0 +1,103 @@
+{
+  "table": {
+    "name": "الاسم",
+    "size": "الحجم",
+    "modified": "آخر تعديل",
+    "mode": "النمط",
+    "uid": "UID",
+    "gid": "GID",
+    "symlink": {
+      "tooltip": "رابط رمزي"
+    },
+    "search": {
+      "placeholder": "ابحث عن ملفات أو مجلدات..."
+    },
+    "columns": {
+      "button": "الأعمدة"
+    },
+    "empty": {
+      "title": "مجلد فارغ",
+      "description": "كان هذا المجلد فارغًا وقت إنشاء النسخة الاحتياطية. أضف الملفات الناقصة إلى المجلد وأنشئ نسخة احتياطية جديدة."
+    },
+    "emptySearch": {
+      "title": "لم يُعثر على ملفات",
+      "description": "لا ملفات أو مجلدات تطابق بحثك. جرّب بحثًا آخر أو أضف الملفات الناقصة إلى المجلد."
+    },
+    "mount": {
+      "active": {
+        "title": "نسخة احتياطية موصولة حاليًا",
+        "description": "موصولة على {{path}}"
+      },
+      "open": {
+        "windows": "افتح في المستكشف",
+        "macos": "افتح في Finder",
+        "other": "افتح في الملفات"
+      },
+      "stop": {
+        "button": "أوقف الوصل",
+        "error": {
+          "title": "تعذّر إيقاف الوصل",
+          "description": "قد يكون الوصل قيد الاستخدام. حاول إغلاق التطبيقات التي تستخدمه."
+        }
+      }
+    },
+    "restore": {
+      "folder": "استعد المجلد",
+      "selected_one": "استعد {{count}} عنصرًا",
+      "selected_other": "استعد {{count}} عنصرًا",
+      "single": {
+        "dialog": {
+          "title": "اختر مجلد وجهة الاستعادة"
+        }
+      },
+      "multiple": {
+        "dialog": {
+          "title": "اختر مجلد وجهة الاستعادة"
+        }
+      }
+    }
+  },
+  "restoreDialog": {
+    "title": "استعد المجلد",
+    "description": "استعد مجلدًا من نسخة احتياطية.",
+    "type": {
+      "label": "نوع الاستعادة",
+      "items": {
+        "ZIP": "أرشيف ZIP",
+        "UNPACKED": "ملفات غير مضغوطة"
+      }
+    },
+    "filePath": {
+      "label": "مسار ملف ZIP",
+      "placeholder": "اختر مسار ملف الوجهة",
+      "defaultFileName": "{{directory}}-{{date}}-Restore.zip"
+    },
+    "directoryPath": {
+      "label": "مسار مجلد الوجهة",
+      "placeholder": "اختر مسار مجلد الوجهة"
+    },
+    "compress": {
+      "label": "اضغط ملف ZIP",
+      "description": "يقلل الحجم، لكنه يبطئ الاستعادة"
+    },
+    "warning": {
+      "title": "قد تُستبدل الملفات",
+      "description": "المجلد المحدد ليس فارغًا. وقد تُستبدل الملفات والمجلدات الموجودة بالملفات المستعادة. فكّر في إنشاء مجلد فارغ جديد بدلًا من ذلك."
+    },
+    "confirmed": {
+      "label": "أفهم أن الملفات قد تُستبدل"
+    },
+    "submit": "استعد"
+  },
+  "restore": {
+    "title": "الاستعادة جارية",
+    "description": {
+      "files_one": "جارٍ استعادة {{files}} ملف",
+      "files_other": "جارٍ استعادة {{files}} ملفًا",
+      "directories_one": "جارٍ استعادة {{directories}} مجلد",
+      "directories_other": "جارٍ استعادة {{directories}} مجلدًا",
+      "both": "جارٍ استعادة {{files}} ملف و{{directories}} مجلد"
+    },
+    "openFolder": "افتح المجلد"
+  }
+}

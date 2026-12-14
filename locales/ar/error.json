@@ -1,0 +1,82 @@
+{
+  "pages": {
+    "default": {
+      "title": "حدث خطأ ما",
+      "description": "وقع خطأ غير متوقع. يُرجى المحاولة لاحقًا. وإذا استمر هذا الخطأ، يُرجى التواصل مع <0>support@blinkdisk.com</o>.",
+      "button": "رجوع إلى الرئيسية"
+    },
+    "not-found": {
+      "title": "404",
+      "description": "الصفحة التي تبحث عنها غير موجودة. وإذا استمر هذا الخطأ، يُرجى التواصل مع <0>support@blinkdisk.com</0>.",
+      "button": "رجوع إلى الرئيسية"
+    }
+  },
+  "fallback": {
+    "title": "حدث خطأ ما",
+    "description": "إذا استمر هذا الخطأ، يُرجى التواصل مع support@blinkdisk.com"
+  },
+  "INTERNAL_SERVER_ERROR": {
+    "title": "حدث خطأ ما",
+    "description": "وقع خطأ غير متوقع. وإذا استمر هذا الخطأ، يُرجى التواصل مع support@blinkdisk.com."
+  },
+  "UNAUTHORIZED": {
+    "title": "غير مسموح لك بهذا",
+    "description": "يُرجى محاولة تسجيل الدخول مرة أخرى."
+  },
+  "USER_ALREADY_EXISTS": {
+    "title": "يوجد مستخدم بهذا البريد الإلكتروني بالفعل",
+    "description": "يُرجى محاولة تسجيل الدخول بدلًا من ذلك."
+  },
+  "INVALID_EMAIL_OR_PASSWORD": {
+    "title": "بريد إلكتروني أو كلمة مرور غير صحيحة",
+    "description": "يُرجى التحقق من بريدك الإلكتروني وكلمة المرور."
+  },
+  "INVALID_TOKEN": {
+    "title": "رمز غير صالح أو منتهي الصلاحية",
+    "description": "يُرجى طلب رمز جديد بتسجيل الدخول مرة أخرى."
+  },
+  "EMAIL_NOT_VERIFIED": {
+    "title": "لم يُتحقق من البريد الإلكتروني بعد",
+    "description": "يُرجى إدخال رمز التحقق الذي أُرسل إلى بريدك الإلكتروني أدناه."
+  },
+  "SUBSCRIPTION_EXISTS": {
+    "title": "لديك اشتراك نشط بالفعل",
+    "description": "يُرجى محاولة ترقية اشتراكك بدلًا من ذلك."
+  },
+  "VAULT_ALREADY_EXISTS": {
+    "title": "الخزنة موجودة بالفعل",
+    "description": "هذه الخزنة موجودة بالفعل في حسابك."
+  },
+  "VAULT_NOT_FOUND": "الخزنة غير موجودة",
+  "FOLDER_NOT_FOUND": "المجلد غير موجود",
+  "PROVIDER_NOT_FOUND": "المزوّد غير موجود",
+  "SPACE_NOT_FOUND": "المساحة غير موجودة",
+  "PRICE_NOT_FOUND": "السعر غير موجود",
+  "SUBSCRIPTION_NOT_FOUND": "الاشتراك غير موجود",
+  "NO_STORAGE": "لا تخزين CloudBlink متاح",
+  "NOT_ALLOWED": "غير مسموح لك بهذا",
+  "MISSING_REQUIRED_VALUE": {
+    "title": "معلومات مطلوبة ناقصة",
+    "description": "يُرجى المحاولة مرة أخرى أو إعادة تشغيل التطبيق."
+  },
+  "INVALID_PASSWORD": {
+    "title": "كلمة مرور تشفير غير صحيحة",
+    "description": "كلمة مرور التشفير التي أدخلتها غير صحيحة."
+  },
+  "INCORRECT_VAULT": {
+    "title": "وُجدت خزنة مختلفة",
+    "description": "أشارت إعداداتك إلى خزنة مختلفة. يُرجى التحقق من إعداداتك."
+  },
+  "STORAGE_UNREACHABLE": {
+    "title": "تعذّر الوصول إلى تخزينك",
+    "description": "تعذّر على BlinkDisk الوصول إلى موقع التخزين. يُرجى التحقق من توفر المسار أو الخادم ومن صحة إعداداتك."
+  },
+  "VAULT_SERVER_UNAVAILABLE": {
+    "title": "لم يبدأ محرك النسخ الاحتياطي",
+    "description": "لم يبدأ محرك النسخ الاحتياطي في الوقت المتوقع. يُرجى المحاولة مرة أخرى أو إعادة تشغيل التطبيق."
+  },
+  "ACCOUNT_SYNC_FAILED": {
+    "title": "تعذّرت مزامنة حسابك",
+    "description": "يُرجى المحاولة مرة أخرى. وإذا تكرر ذلك، تواصل مع support@blinkdisk.com."
+  }
+}

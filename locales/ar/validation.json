@@ -1,0 +1,15 @@
+{
+  "optional": "اختياري",
+  "string_too_small": "يجب أن يكون {{field}} {{minimum}} حرفًا على الأقل",
+  "string_too_big": "يجب ألا يزيد {{field}} عن {{maximum}} حرفًا",
+  "number_too_small": "يجب أن يكون {{field}} {{minimum}} على الأقل",
+  "number_too_big": "يجب ألا يزيد {{field}} عن {{maximum}}",
+  "email_invalid_format": "يجب أن يكون {{field}} بريدًا إلكترونيًا صالحًا",
+  "url_invalid_format": "يجب أن يكون {{field}} عنوان URL صالحًا",
+  "emoji_invalid_format": "يجب أن يكون {{field}} رمزًا تعبيريًا",
+  "custom_password_mismatch": "كلمتا المرور غير متطابقتين",
+  "custom_terms_required": "يجب أن توافق على شروط الخدمة وسياسة الخصوصية",
+  "custom_plan_change": "يجب أن تؤكد هذا",
+  "custom_invalid_zip_extension": "يجب أن ينتهي {{field}} بـ .zip",
+  "custom_restore_confirmation": "يُرجى تأكيد فهمك للمخاطر"
+}

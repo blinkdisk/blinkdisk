@@ -1,0 +1,80 @@
+{
+  "placeholders": {
+    "period": "اختر فترة"
+  },
+  "component": {
+    "everyText": "كل",
+    "emptyMonths": "كل شهر",
+    "emptyMonthDays": "كل يوم من الشهر",
+    "emptyMonthDaysShort": "يوم من الشهر",
+    "emptyWeekDays": "كل يوم من الأسبوع",
+    "emptyWeekDaysShort": "يوم من الأسبوع",
+    "emptyHours": "كل ساعة",
+    "emptyMinutes": "كل دقيقة",
+    "emptyMinutesForHourPeriod": "كل",
+    "yearOption": "سنة",
+    "monthOption": "شهر",
+    "weekOption": "أسبوع",
+    "dayOption": "يوم",
+    "hourOption": "ساعة",
+    "minuteOption": "دقيقة",
+    "rebootOption": "إعادة التشغيل",
+    "prefixPeriod": "كل",
+    "prefixMonths": "في",
+    "prefixMonthDays": "في",
+    "prefixWeekDays": "في",
+    "prefixWeekDaysForMonthAndYearPeriod": "و",
+    "prefixHours": "عند",
+    "prefixMinutes": ":",
+    "prefixMinutesForHourPeriod": "عند",
+    "suffixMinutesForHourPeriod": "دقيقة",
+    "errorInvalidCron": "تعبير cron غير صالح",
+    "clearButtonText": "مسح",
+    "weekDays": [
+      "الأحد",
+      "الاثنين",
+      "الثلاثاء",
+      "الأربعاء",
+      "الخميس",
+      "الجمعة",
+      "السبت"
+    ],
+    "months": [
+      "يناير",
+      "فبراير",
+      "مارس",
+      "أبريل",
+      "مايو",
+      "يونيو",
+      "يوليو",
+      "أغسطس",
+      "سبتمبر",
+      "أكتوبر",
+      "نوفمبر",
+      "ديسمبر"
+    ],
+    "altWeekDays": [
+      "أحد",
+      "اثن",
+      "ثلا",
+      "أرب",
+      "خمي",
+      "جمع",
+      "سبت"
+    ],
+    "altMonths": [
+      "ينا",
+      "فبر",
+      "مار",
+      "أبر",
+      "ماي",
+      "يون",
+      "يول",
+      "أغس",
+      "سبت",
+      "أكت",
+      "نوف",
+      "ديس"
+    ]
+  }
+}

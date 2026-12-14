@@ -1,0 +1,56 @@
+{
+  "page": {
+    "title": "CloudBlink",
+    "contactUs": "تواصل معنا",
+    "learnMore": "اعرف المزيد",
+    "storage": {
+      "title": "استخدام التخزين",
+      "usedSuffix": "مستخدم",
+      "ofCapacity": "من {{capacity}}",
+      "full": {
+        "title": "تخزينك السحابي ممتلئ",
+        "description": "ارتقِ بخطتك أدناه لمواصلة نسخ ملفاتك احتياطيًا."
+      }
+    },
+    "plan": {
+      "title": "الخطة الحالية",
+      "current": "{{storageGB}} GB – {{period}}",
+      "amount": {
+        "monthly": "{{amount}} تُفوتر شهريًا",
+        "yearly": "{{amount}} تُفوتر سنويًا"
+      },
+      "period": {
+        "monthly": "شهري",
+        "yearly": "سنوي"
+      },
+      "status": {
+        "TRIALING": "في التجربة",
+        "ACTIVE": "نشط",
+        "PAST_DUE": "متأخر السداد",
+        "CANCELED": "ملغى"
+      },
+      "trial": {
+        "title": "تجربة مجانية",
+        "description": "{{capacity}} من التخزين السحابي مشمولة في تجربتك.",
+        "endsIn": "تنتهي {{trialEndsIn}}"
+      },
+      "none": {
+        "title": "لا خطة نشطة",
+        "description": "اختر خطة أدناه لمواصلة استخدام CloudBlink."
+      }
+    },
+    "billing": {
+      "portal": {
+        "button": "افتح بوابة الفوترة"
+      }
+    },
+    "plans": {
+      "title": "غيّر الخطة"
+    },
+    "empty": {
+      "title": "ابدأ تجربتك المجانية في CloudBlink",
+      "description": "أنشئ أول خزنة CloudBlink لتحصل على {{storage}} من التخزين السحابي مجانًا لمدة {{days}} يومًا.",
+      "button": "أنشئ خزنة CloudBlink"
+    }
+  }
+}

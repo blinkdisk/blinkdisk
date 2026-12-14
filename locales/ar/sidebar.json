@@ -1,0 +1,67 @@
+{
+  "addFolder": "أضف ملفًا/مجلدًا",
+  "selectVault": {
+    "empty": "اختر خزنة",
+    "createVault": "أنشئ خزنة",
+    "refresh": "أعد تحميل الخزائن",
+    "refreshing": "جارٍ التحديث..."
+  },
+  "vaultMenu": {
+    "createVault": "أنشئ خزنة"
+  },
+  "accountListMenu": {
+    "addAccount": "أضف حسابًا"
+  },
+  "links": {
+    "home": "الرئيسية",
+    "cloudblink": "CloudBlink",
+    "account": "الحساب",
+    "overview": "نظرة عامة",
+    "settings": "الإعدادات",
+    "backToAccount": "رجوع إلى الرئيسية",
+    "policies": "السياسات"
+  },
+  "storageAlert": {
+    "high": {
+      "title": "التخزين على وشك النفاد",
+      "description": "يُرجى ترقية تخزينك لتجنب فشل النسخ الاحتياطي."
+    },
+    "full": {
+      "title": "التخزين السحابي ممتلئ",
+      "description": "يُرجى ترقية تخزينك لمواصلة استخدام BlinkDisk."
+    },
+    "button": "ارتقِ بالتخزين"
+  },
+  "trialAlert": {
+    "active": {
+      "title": "تجربة CloudBlink نشطة",
+      "description": "{{capacity}} متاحة حتى انتهاء تجربتك {{trialEndsIn}}."
+    },
+    "warning": {
+      "title": "التجربة تنتهي قريبًا",
+      "description": "تنتهي تجربة CloudBlink {{trialEndsIn}}. ارتقِ لمواصلة النسخ الاحتياطي."
+    },
+    "button": "ارتقِ بالتخزين"
+  },
+  "updateAlert": {
+    "title": "تحديث متاح",
+    "description": "يتوفر إصدار جديد.",
+    "button": "حدّث"
+  },
+  "offlineAlert": {
+    "title": "أنت غير متصل",
+    "description": "قد لا تعمل بعض الميزات ما دام جهازك غير متصل."
+  },
+  "localOnlyAlert": {
+    "title": "لا نسخ احتياطي سحابي",
+    "description": "أضف خزنة سحابية للحماية من تعطل القرص أو فقده.",
+    "button": "أنشئ خزنة سحابية",
+    "dismiss": "تجاهل"
+  },
+  "reviewAlert": {
+    "title": "هل يعجبك BlinkDisk؟",
+    "description": "ساعد الآخرين على إيجادنا بترك إعجاب على AlternativeTo.",
+    "button": "أعجبني على AlternativeTo",
+    "dismiss": "تجاهل"
+  }
+}
