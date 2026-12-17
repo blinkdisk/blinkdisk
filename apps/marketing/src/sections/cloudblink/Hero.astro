@@ -1,0 +1,265 @@
+---
+import { TRIAL_DAYS } from "@blinkdisk/constants/space";
+import ArrowDownIcon from "@lucide/astro/icons/arrow-down";
+import ArrowRightIcon from "@lucide/astro/icons/arrow-right";
+import HeartIcon from "@lucide/astro/icons/heart";
+import CloudBlink from "@marketing/components/icons/CloudBlink.astro";
+import { trialStorage } from "@marketing/data/cloudblink";
+---
+
+<section aria-labelledby="headline">
+  <div class="intro">
+    <div class="wordmark">
+      <span class="sr-only">CloudBlink</span>
+      <CloudBlink class="w-full h-auto" />
+    </div>
+    <h1 id="headline">
+      A second home
+      <br />
+      for your files
+    </h1>
+    <p>
+      Keep an encrypted backup in the cloud, right from BlinkDisk. Use it on its
+      own or alongside your backup drive.
+    </p>
+    <div class="actions">
+      <a class="action primary-action" href="/download" data-cloud-start="hero">
+        Try CloudBlink free <ArrowRightIcon size={18} />
+      </a>
+      <a class="action secondary-action" href="#pricing">
+        See pricing <ArrowDownIcon size={17} />
+      </a>
+    </div>
+    <small>
+      {trialStorage} for {TRIAL_DAYS} days <span>·</span> No credit card
+      required
+    </small>
+  </div>
+  <div class="sky">
+    <div class="painting">
+      <button type="button" aria-label="Pet Milo" hidden>
+        <HeartIcon fill="currentColor" stroke-width={0} aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const milo = document.querySelector<HTMLButtonElement>(".painting button")!;
+  milo.hidden = false;
+  milo.addEventListener("click", () => {
+    milo.classList.add("happy");
+    setTimeout(() => milo.classList.remove("happy"), 950);
+  });
+</script>
+
+<style>
+  section {
+    position: relative;
+    isolation: isolate;
+    padding-top: var(--nav-height);
+  }
+  .sky {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background: linear-gradient(var(--sky), transparent);
+  }
+  .painting {
+    position: absolute;
+    bottom: 0;
+    width: min(106%, 118rem);
+    height: min(52vw, calc(100% - var(--nav-height) * 0.75));
+    left: 50%;
+    transform: translateX(-50%);
+    background: url("../../assets/cloudblink/home-day.webp") center / 100% 100%
+      no-repeat;
+    mask-image: linear-gradient(
+      transparent,
+      #0006 13%,
+      black 27% 75%,
+      #000a 87%,
+      transparent
+    );
+  }
+  :global(.dark) .painting {
+    background-image: url("../../assets/cloudblink/home-night.webp");
+  }
+  @media (min-width: 55.01rem) {
+    .painting::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        ellipse 32% 26% at 25% 73%,
+        #fff8f1ba,
+        transparent
+      );
+    }
+    :global(.dark) .painting::before {
+      background: radial-gradient(
+        ellipse 32% 26% at 25% 73%,
+        #161121d9,
+        transparent
+      );
+    }
+  }
+  .painting button {
+    position: absolute;
+    left: 62.4%;
+    top: 56%;
+    width: 5.5%;
+    height: 11.5%;
+    cursor: pointer;
+    border-radius: 45%;
+    color: #ff6a74;
+  }
+  .painting button :global(svg) {
+    position: absolute;
+    width: 40%;
+    height: auto;
+    bottom: 92%;
+    right: -10%;
+    opacity: 0;
+    filter: drop-shadow(0 1px 3px #71422080);
+    transition: opacity 200ms;
+  }
+  .painting button:is(:hover, :focus-visible, .happy) :global(svg) {
+    opacity: 1;
+  }
+  .painting button.happy :global(svg) {
+    animation: heart 950ms ease-out;
+  }
+  @keyframes heart {
+    25% {
+      transform: translateY(-30%) scale(1.35) rotate(12deg);
+    }
+    100% {
+      transform: translateY(-180%) scale(0.65) rotate(-8deg);
+      opacity: 0;
+    }
+  }
+  .intro {
+    width: min(88%, 74rem);
+    margin-inline: auto;
+    padding-block: clamp(5rem, 6.5vw, 8rem) clamp(8.5rem, 11vw, 14rem);
+    pointer-events: none;
+  }
+  .intro > * {
+    width: fit-content;
+    pointer-events: auto;
+  }
+  .intro .wordmark {
+    --cloud-color: var(--link);
+    color: color-mix(in srgb, var(--foreground) 88%, var(--link));
+    width: clamp(10rem, 13vw, 12.5rem);
+    margin-bottom: 1.65rem;
+  }
+  h1 {
+    font-size: clamp(3.2rem, 6vw, 5.5rem);
+    font-weight: 600;
+    line-height: 1.025;
+    letter-spacing: -0.063em;
+  }
+  p {
+    margin-top: 1.5rem;
+    color: var(--muted-foreground);
+    font-size: clamp(1.0625rem, 1.48vw, 1.32rem);
+    line-height: 1.55;
+    letter-spacing: -0.025em;
+    max-width: min(41vw, 23em);
+    text-wrap: balance;
+  }
+  .actions {
+    display: flex;
+    gap: 0.8rem;
+    margin-top: 2rem;
+  }
+  small {
+    display: block;
+    margin-top: 1.2rem;
+    color: color-mix(in srgb, var(--muted-foreground) 70%, var(--foreground));
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  small span {
+    margin-inline: 0.25rem;
+  }
+  @media (min-width: 111rem) {
+    .painting {
+      mask-image:
+        linear-gradient(transparent, #0007 12%, black 25% 77%, transparent),
+        linear-gradient(to right, transparent, black 10% 90%, transparent);
+      mask-composite: intersect;
+    }
+  }
+  @media (max-width: 73rem) {
+    .intro {
+      width: 90%;
+      padding-block: 4.5rem 9rem;
+    }
+    .actions .action {
+      padding-inline: 1.1rem;
+    }
+  }
+  @media (max-width: 55rem) {
+    .intro {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-block: 3rem 82vw;
+    }
+    .intro .wordmark {
+      margin-bottom: 1.3rem;
+    }
+    h1 {
+      font-size: clamp(2.4rem, 11vw, 4.5rem);
+    }
+    p {
+      max-width: 25em;
+      margin-top: 1.1rem;
+    }
+    .actions {
+      margin-top: 1.4rem;
+    }
+    small {
+      margin-top: 0.9rem;
+    }
+    .painting {
+      transform: translateX(-73%);
+      width: 187vw;
+      height: 85vw;
+      mask-image: linear-gradient(transparent, black 27% 76%, transparent);
+    }
+  }
+  @media (max-width: 34rem) {
+    .intro {
+      padding-top: 2rem;
+    }
+    .intro .wordmark {
+      width: 9.5rem;
+    }
+    .actions {
+      gap: 0.625rem;
+    }
+    .actions .action {
+      padding-inline: 0.875rem;
+    }
+    small {
+      font-size: 0.8rem;
+    }
+  }
+  @media (max-width: 23rem) {
+    .actions .action {
+      padding-inline: 0.75rem;
+    }
+    .secondary-action :global(svg) {
+      display: none;
+    }
+    small {
+      font-size: 0.75rem;
+    }
+  }
+</style>

@@ -3,7 +3,7 @@ import type { ProviderConfig } from "@blinkdisk/schemas/providers";
 import { Store, useStore } from "@tanstack/react-store";
 import { useCallback } from "react";
 
-export type CreateVaultStep =
+type CreateVaultStep =
   | "VARIANT"
   | "PROVIDER"
   | "CLOUD_ACCOUNTS"
@@ -83,6 +83,14 @@ export function useCreateVaultDialog() {
     [],
   );
 
+  const openCloudBlinkVault = useCallback(() => {
+    openCreateVault({
+      step: "DETAILS",
+      provider: "CLOUDBLINK",
+      autoSelectedProvider: true,
+    });
+  }, [openCreateVault]);
+
   const openImportVault = useCallback(() => {
     openCreateVault({ step: "PROVIDER", importOrigin: "direct" });
   }, [openCreateVault]);
@@ -99,6 +107,7 @@ export function useCreateVaultDialog() {
     options,
     setIsOpen,
     openCreateVault,
+    openCloudBlinkVault,
     openImportVault,
     setOptions,
     resetOptions,

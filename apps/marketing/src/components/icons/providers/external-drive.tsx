@@ -5,25 +5,51 @@ export type ExternalDriveIconProps = {
 export function ExternalDriveIcon({ className }: ExternalDriveIconProps) {
   return (
     <svg
-      width="100"
-      height="100"
-      viewBox="0 0 100 100"
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
       <title>External drive</title>
+      <defs>
+        <linearGradient id="drive-case" x2="0.35" y2="1">
+          <stop stopColor="#f4f8ff" />
+          <stop offset=".65" stopColor="#bcc7d6" />
+          <stop offset="1" stopColor="#e9f1fb" />
+        </linearGradient>
+        <linearGradient id="drive-panel" x2="0" y2="1">
+          <stop stopColor="#606c80" />
+          <stop offset="1" stopColor="#242e42" />
+        </linearGradient>
+      </defs>
       <path
-        d="M94.7571 50.0585H5.2431M5.95403 48.0965C5.32678 49.348 5.00012 50.7286 5.00003 52.1285V77C5.00003 79.3869 5.94824 81.6761 7.63607 83.3639C9.3239 85.0518 11.6131 86 14 86H86C88.387 86 90.6761 85.0518 92.364 83.3639C94.0518 81.6761 95 79.3869 95 77V52.1285C94.9999 50.7286 94.6733 49.348 94.046 48.0965L79.475 18.995C78.7299 17.4956 77.5813 16.2337 76.1583 15.3513C74.7353 14.4689 73.0944 14.0009 71.42 14H28.58C26.9056 14.0009 25.2647 14.4689 23.8417 15.3513C22.4187 16.2337 21.2701 17.4956 20.525 18.995L5.95403 48.0965Z"
-        stroke="currentColor"
-        strokeWidth="9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d="M2 19 5.5 7.5C6 6 7 5 9 5h14c2 0 3 1 3.5 2.5L30 19v4a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z"
+        fill="url(#drive-case)"
+        stroke="#94a2b8"
       />
-      <path
-        d="M93 85H7V51H93V85ZM23 63.5C20.5147 63.5 18.5 65.5147 18.5 68C18.5 70.4853 20.5147 72.5 23 72.5H23.0449C25.5302 72.5 27.5449 70.4853 27.5449 68C27.5449 65.5147 25.5302 63.5 23.0449 63.5H23ZM41 63.5C38.5147 63.5 36.5 65.5147 36.5 68C36.5 70.4853 38.5147 72.5 41 72.5H41.0449C43.5302 72.5 45.5449 70.4853 45.5449 68C45.5449 65.5147 43.5302 63.5 41.0449 63.5H41Z"
-        fill="currentColor"
+      <path d="M8 6.5h16" stroke="white" strokeLinecap="round" />
+      <rect
+        x="2"
+        y="17"
+        width="28"
+        height="10"
+        rx="3.5"
+        fill="url(#drive-panel)"
       />
+      <rect
+        x="5.5"
+        y="20.5"
+        width="10"
+        height="3.5"
+        rx="1.75"
+        fill="#121a28"
+        stroke="#738095"
+        strokeWidth=".8"
+      />
+      <circle cx="25" cy="22" r="2.7" fill="#24eda4" opacity=".18" />
+      <circle cx="25" cy="22" r="1.55" fill="#63ffb4" />
     </svg>
   );
 }

@@ -41,6 +41,23 @@ it("directs people to Policies if all their backups are paused there", () => {
   expect(html).not.toContain("local");
 });
 
+it("shows a pause without suggesting a policy or timer for manually paused sources", () => {
+  const summary = summarizeBackupHealth([
+    {
+      data: getVaultHealth([{ ...paused, policyPaused: false }], profile),
+      isPending: false,
+      isError: false,
+    },
+  ]);
+  const html = renderToStaticMarkup(
+    <BackupStatus localOnly summary={summary} />,
+  );
+  expect(html).toContain("paused.category");
+  expect(html).toContain("paused.description");
+  expect(html).not.toContain("policyPaused");
+  expect(html).not.toContain("settings:backupPause");
+});
+
 it("distinguishes a timed or indefinite device pause from a policy pause", () => {
   const indefinite = renderStatus("indefinite");
   expect(indefinite).toContain("settings:backupPause.homeIndefinite");

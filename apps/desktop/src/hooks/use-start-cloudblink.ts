@@ -8,7 +8,7 @@ import { useAuth } from "@desktop/hooks/use-auth";
 export function useStartCloudBlink() {
   const { isOnlineAccount } = useAccountId();
   const { accounts } = useAccountList();
-  const { openCreateVault } = useCreateVaultDialog();
+  const { openCloudBlinkVault } = useCreateVaultDialog();
   const { openAuthDialog } = useAuthDialog();
   const { openSelectAccountDialog } = useSelectAccountDialog();
   const { selectAccount } = useAuth();
@@ -16,11 +16,7 @@ export function useStartCloudBlink() {
 
   function startCloudBlink() {
     if (isOnlineAccount) {
-      openCreateVault({
-        step: "DETAILS",
-        provider: "CLOUDBLINK",
-        autoSelectedProvider: true,
-      });
+      openCloudBlinkVault();
     } else if (hasAccounts) {
       openSelectAccountDialog({
         onSelect: (accountId) =>

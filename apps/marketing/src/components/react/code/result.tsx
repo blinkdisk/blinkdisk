@@ -149,79 +149,94 @@ export function CodeStatsResult({
 
   return (
     <>
-      <div className="sm:w-130 flex w-[80vw] flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <Button
-            variant="ghost"
-            onClick={() => reset()}
-            size={mobile ? "sm" : "default"}
-          >
-            <ArrowLeftIcon /> Back
-          </Button>
-          <div className="flex items-center gap-2">
+      <h1 className="page-title mb-10">Project statistics</h1>
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1.3fr_1fr]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap gap-y-3 items-center justify-between">
             <Button
-              variant={"share" in navigator ? "outline" : "default"}
-              onClick={download}
-              loading={downloadLoading}
+              variant="ghost"
+              onClick={() => reset()}
               size={mobile ? "sm" : "default"}
             >
-              <DownloadIcon />
-              Download
+              <ArrowLeftIcon /> Back
             </Button>
-            {"share" in navigator ? (
+            <div className="flex items-center gap-2">
               <Button
-                onClick={share}
-                loading={shareLoading}
+                variant={"share" in navigator ? "outline" : "default"}
+                onClick={download}
+                loading={downloadLoading}
                 size={mobile ? "sm" : "default"}
               >
-                <ShareIcon />
-                Share
+                <DownloadIcon />
+                Download
               </Button>
-            ) : null}
-          </div>
-        </div>
-        <div className="w-full overflow-hidden rounded-3xl border">
-          <Card stats={stats} repository={repository} responsive />
-        </div>
-        <div className="fixed size-0 overflow-hidden">
-          <div className="w-130">
-            <Card ref={ref} stats={stats} repository={repository} />
-          </div>
-        </div>
-      </div>
-      <div className="sm:w-100 mt-24 flex max-w-[80vw] flex-col">
-        <p className="text-center text-2xl font-bold sm:text-3xl">
-          Included Languages
-        </p>
-        <p className="text-muted-foreground text-center text-sm sm:text-base">
-          Select all languages you want to include.
-        </p>
-        <div className="mt-8 flex flex-col gap-2">
-          {languages.map(({ language, lines }) => (
-            <div
-              key={language}
-              className="flex items-center justify-between gap-2"
-            >
-              <label htmlFor={language} className="select-none">
-                {language}{" "}
-                <span className="text-muted-foreground">
-                  ({lines.toLocaleString()} Lines)
-                </span>
-              </label>
-              <Switch
-                id={language}
-                name={language}
-                checked={!excludedLanguages.includes(language)}
-                onCheckedChange={(to) =>
-                  setExcludedLanguages((languages) =>
-                    to
-                      ? languages.filter((l) => l !== language)
-                      : [...languages, language],
-                  )
-                }
-              />
+              {"share" in navigator ? (
+                <Button
+                  onClick={share}
+                  loading={shareLoading}
+                  size={mobile ? "sm" : "default"}
+                >
+                  <ShareIcon />
+                  Share
+                </Button>
+              ) : null}
             </div>
-          ))}
+          </div>
+          <div className="panel w-full overflow-hidden">
+            <Card stats={stats} repository={repository} responsive />
+          </div>
+          <div className="fixed size-0 overflow-hidden">
+            <div className="w-130">
+              <Card ref={ref} stats={stats} repository={repository} />
+            </div>
+          </div>
+        </div>
+        <div className="panel flex min-w-0 flex-col p-5 sm:p-8">
+          <p className="text-2xl font-semibold tracking-tight">Languages</p>
+          <p className="text-muted-foreground mt-2 text-sm">
+            Choose which languages count toward your totals.
+          </p>
+          <div className="mt-6 flex flex-col gap-5">
+            {languages.map(({ language, lines }) => (
+              <div
+                key={language}
+                className="flex items-center justify-between gap-2"
+              >
+                <label
+                  htmlFor={language}
+                  className="min-w-0 flex-1 cursor-pointer select-none"
+                >
+                  {language}{" "}
+                  <span className="text-muted-foreground">
+                    ({lines.toLocaleString()} {lines === 1 ? "line" : "lines"})
+                  </span>
+                  <span className="mt-2 block h-1 w-full rounded-full bg-secondary">
+                    <span
+                      className="block h-full rounded-full bg-primary transition-opacity"
+                      style={{
+                        width: `${(lines / (languages[0]?.lines || 1)) * 100}%`,
+                        opacity: excludedLanguages.includes(language)
+                          ? 0.18
+                          : 1,
+                      }}
+                    />
+                  </span>
+                </label>
+                <Switch
+                  id={language}
+                  name={language}
+                  checked={!excludedLanguages.includes(language)}
+                  onCheckedChange={(to) =>
+                    setExcludedLanguages((languages) =>
+                      to
+                        ? languages.filter((l) => l !== language)
+                        : [...languages, language],
+                    )
+                  }
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </>
@@ -256,7 +271,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
                 <path d="M95.876 39.4759L95.7947 39.2321L82.3907 2.94607C82.1631 2.36527 81.7648 1.86916 81.249 1.52182C80.7326 1.18158 80.1293 0.996626 79.5121 0.989043C78.8948 0.98146 78.2873 1.15168 77.7626 1.47895C77.2435 1.8154 76.8301 2.29341 76.5711 2.85813L67.4125 26.2133H32.5874L23.4289 2.85813C23.1764 2.28928 22.7648 1.80687 22.2458 1.46777C21.7211 1.14049 21.1137 0.970277 20.4964 0.977861C19.8791 0.985447 19.2758 1.1704 18.7594 1.51064C18.2446 1.86056 17.8465 2.3568 17.6176 2.93731L4.20489 39.2189L4.12351 39.4627C2.41987 44.0916 2.0842 49.1272 3.15852 53.9497C4.23284 58.7723 6.66979 63.1728 10.167 66.6384L10.2047 66.6739L10.2951 66.7529L32.3152 83.5776L43.2256 92.0062L49.9269 97.1759C50.5612 97.6631 51.3285 97.9254 52.1178 97.9254C52.9071 97.9254 53.6743 97.6631 54.3087 97.1759L61.01 92.0062L71.9204 83.5776L89.7866 66.6871L89.8324 66.6384C93.3238 63.176 95.7572 58.7818 96.8321 53.966C97.907 49.1503 97.5756 44.1211 95.876 39.4959V39.4759Z" />
               </svg>
             )}
-            <p className="text-lg">
+            <p className="text-lg wrap-anywhere">
               {repository.owner} <span className="opacity-50">/</span>{" "}
               {repository.name}
             </p>
@@ -326,11 +341,11 @@ type StatProps = {
 
 function Stat({ icon, title, description, value, className }: StatProps) {
   return (
-    <div className={cn("bg-card rounded-xl border p-6", className)}>
+    <div className={cn("min-w-0 bg-card rounded-2xl border p-5", className)}>
       <p className="text-lg leading-none tracking-tight [&>svg]:mr-1 [&>svg]:inline-block [&>svg]:size-4">
         {icon} {title}
       </p>
-      <p className="mt-2 font-mono text-4xl font-bold tracking-tighter">
+      <p className="mt-3 text-3xl font-semibold tabular-nums tracking-tight wrap-anywhere">
         {value}
       </p>
       {description && (

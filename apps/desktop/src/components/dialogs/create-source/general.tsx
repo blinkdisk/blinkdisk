@@ -133,6 +133,7 @@ export function CreateSourceGeneral({
         <SourceIconPicker
           type={values.type}
           emoji={values.emoji}
+          disabled={saving}
           onChange={(value) => form.setFieldValue("emoji", value)}
         />
         <form.AppField name="name">

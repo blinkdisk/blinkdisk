@@ -33,9 +33,15 @@ function renderExit() {
   return exit;
 }
 
+const record = {
+  startedAt: "2026-01-01",
+  vaultId: "drive",
+  failedPaths: ["/pending"],
+};
+
 beforeEach(() => {
   vi.resetAllMocks();
-  vi.stubGlobal("window", { electron: { store: { set } } });
+  vi.stubGlobal("window", { electron: { store: { get: () => record, set } } });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -58,7 +64,11 @@ it.each([
   const first = exit(details);
   await expect(exit(outcome)).resolves.toBe(false);
   await expect(first).resolves.toBe(true);
-  expect(set).toHaveBeenCalledWith("onboarding.failedPaths", []);
+  expect(set).toHaveBeenCalledWith("onboarding", {
+    ...record,
+    completedAt: expect.any(String),
+    failedPaths: [],
+  });
   expect(navigate).toHaveBeenCalledOnce();
   expect(reset).toHaveBeenCalledOnce();
   expect(capture.mock.calls).toEqual(
@@ -73,7 +83,11 @@ it("opens the imported vault instead of starting a first backup or reporting the
   await expect(
     exit({ outcome: "imported", vaultId: "imported-id" }),
   ).resolves.toBe(true);
-  expect(set).toHaveBeenCalledWith("onboarding.failedPaths", []);
+  expect(set).toHaveBeenCalledWith("onboarding", {
+    ...record,
+    completedAt: expect.any(String),
+    failedPaths: [],
+  });
   expect(set).toHaveBeenCalledWith("hasSkippedAuth", true);
   expect(set).toHaveBeenCalledWith("currentAccountId", "local");
   expect(navigate).toHaveBeenCalledExactlyOnceWith({
@@ -91,6 +105,12 @@ it("keeps the existing setup retryable after a failed exit", async () => {
   const exit = renderExit();
   set.mockRejectedValueOnce(new Error("Cannot write preferences"));
   await expect(exit(completed)).resolves.toBe(false);
+  expect(set).toHaveBeenCalledExactlyOnceWith("onboarding", {
+    ...record,
+    completedAt: expect.any(String),
+    failedPaths: [],
+  });
+  expect(record.failedPaths).toEqual(["/pending"]);
   expect(showError).toHaveBeenCalledOnce();
   expect(navigate).not.toHaveBeenCalled();
   expect(reset).not.toHaveBeenCalled();

@@ -53,6 +53,7 @@ import type {
   getVault,
   getVaultStatus,
   retryVault,
+  rollbackVaultImport,
 } from "@electron/vault/manage";
 import type { validateVaultConfig } from "@electron/vault/validate";
 import {
@@ -205,6 +206,10 @@ const api = {
     connect: (payload: Parameters<typeof connectVault>[0]) =>
       ipcRenderer.invoke("vault.connect", payload) as Promise<
         Awaited<ReturnType<typeof connectVault>>
+      >,
+    rollbackImport: (id: string) =>
+      ipcRenderer.invoke("vault.rollbackImport", id) as ReturnType<
+        typeof rollbackVaultImport
       >,
     status: (payload: Parameters<typeof getVault>[0]) =>
       ipcRenderer.invoke("vault.status", payload) as Promise<

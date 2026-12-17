@@ -25,9 +25,25 @@ vi.mock("posthog-js/react", () => ({
 }));
 
 import { useSync } from "@desktop/hooks/mutations/use-sync";
+import { syncAccount } from "@desktop/lib/sync-account";
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("shares an in-flight refresh with the background account sync", async () => {
+  const account = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("window", { electron: { sync: { account } } });
+  useSync();
+  const { mutationFn } = mocks.useMutation.mock.calls[0]?.[0] as {
+    mutationFn: () => Promise<void>;
+  };
+  await Promise.all([syncAccount("acct_1"), mutationFn()]);
+  expect(account).toHaveBeenCalledExactlyOnceWith("acct_1");
+  await mutationFn();
+  expect(account).toHaveBeenCalledTimes(2);
 });
 
 it("captures an unknown manual failure and forwards a safe code to the toast", () => {

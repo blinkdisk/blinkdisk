@@ -24,7 +24,7 @@ export function linuxStartup() {
     },
     async enable() {
       const executable = process.env.APPIMAGE || process.execPath;
-      if (!executable.startsWith("/") || /[\r\n]/.test(executable))
+      if (!executable.startsWith("/") || /[=\r\n]/.test(executable))
         throw new Error("Invalid startup executable");
       const quoted = executable
         .replace(/(["`$\\])/g, "\\$1")

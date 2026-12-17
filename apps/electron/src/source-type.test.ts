@@ -21,14 +21,16 @@ describe("local backup sources", () => {
     });
   }
 
-  it.each([
-    "directory",
-    "file",
-    "symlink",
-  ])("accepts a readable %s", async (kind) => {
+  it.each(["directory", "file"])("accepts a readable %s", async (kind) => {
     mockType(kind);
     expect(await sourceType(path)).toBe(kind);
     expect(fs.access).toHaveBeenCalledWith(path, 4);
+  });
+
+  it("checks a symlink without requiring access to its target", async () => {
+    mockType("symlink");
+    expect(await sourceType(path)).toBe("symlink");
+    expect(fs.access).not.toHaveBeenCalled();
   });
 
   it("rejects a relative path before touching the filesystem", async () => {

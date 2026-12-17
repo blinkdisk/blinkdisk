@@ -22,12 +22,12 @@ export function useBackupHealth(vaults?: ZVaultType[], { watch = true } = {}) {
 
         const { data } = await vaultApi(vault.id).get<{
           sources: RawSource[];
-          localHost: string;
-          localUsername: string;
+          localHost?: string;
+          localUsername?: string;
         }>("/api/v1/sources");
         const profile = profileFromParts({
-          hostName: data.localHost,
-          userName: data.localUsername,
+          hostName: data.localHost || window.electron.os.hostName(vault.id),
+          userName: data.localUsername || window.electron.os.userName(vault.id),
         });
         return getVaultHealth(data.sources, profile);
       },

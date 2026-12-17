@@ -1,0 +1,118 @@
+---
+const benefits = [
+  {
+    icon: "pack",
+    title: "Leave the drive at home",
+    text: "Scheduled backups run wherever you have internet, even when your external drive is unplugged.",
+  },
+  {
+    icon: "plane",
+    title: "Built into BlinkDisk",
+    text: "Choose CloudBlink and sign in. We handle the storage, so you can skip the servers, API keys, and upkeep.",
+  },
+  {
+    icon: "key",
+    title: "Only you hold the key",
+    text: "BlinkDisk encrypts your files before they leave your computer. Even we can’t read your backups.",
+  },
+];
+---
+
+<section id="benefits" class="wrap" aria-label="Why CloudBlink">
+  {benefits.map(({ icon, title, text }) => (
+    <article>
+      <div class:list={["art", icon]} aria-hidden="true"></div>
+      <h2>{title}</h2>
+      <p>{text}</p>
+    </article>
+  ))}
+</section>
+
+<style>
+  section {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(2rem, 4vw, 4rem);
+    text-align: center;
+    margin-top: clamp(3rem, 5vw, 6rem);
+  }
+  .art {
+    width: clamp(7rem, 10.25vw, 9.5rem);
+    aspect-ratio: 1;
+    margin: 0 auto 1.4rem;
+    background: url("../../assets/cloudblink/benefits.webp") left / 300% 100%
+      no-repeat;
+  }
+  .plane {
+    background-position: center;
+  }
+  .key {
+    background-position: right;
+  }
+  article h2 {
+    font-size: clamp(1.25rem, 2vw, 1.55rem);
+    letter-spacing: -0.042em;
+    line-height: 1.25;
+  }
+  p {
+    margin: 0.6rem auto 0;
+    line-height: 1.65;
+    max-width: 22rem;
+    color: var(--muted-foreground);
+    text-wrap: pretty;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pack {
+      transform-origin: 50% 95%;
+    }
+    article:is(:hover, :active) .pack {
+      animation: settle 580ms ease;
+    }
+    article:is(:hover, :active) .plane {
+      animation: glide 720ms ease;
+    }
+    article:is(:hover, :active) .key {
+      animation: twist 670ms ease;
+    }
+  }
+  @keyframes settle {
+    28% {
+      transform: translateY(-8%) rotate(-6deg);
+    }
+    55% {
+      transform: scale(1.05, 0.95) rotate(4deg);
+    }
+    78% {
+      transform: rotate(-2deg);
+    }
+  }
+  @keyframes glide {
+    35% {
+      transform: translate(7%, -11%) rotate(-6deg);
+    }
+    72% {
+      transform: translate(3%, 2%) rotate(2deg);
+    }
+  }
+  @keyframes twist {
+    38% {
+      transform: rotate(13deg) scale(1.07);
+      filter: brightness(1.22);
+    }
+    72% {
+      transform: rotate(-5deg);
+    }
+  }
+  @media (max-width: 49rem) {
+    section {
+      grid-template-columns: 1fr;
+      gap: 2.75rem;
+    }
+    .art {
+      margin-bottom: 0.875rem;
+    }
+    article h2 {
+      font-size: 1.45rem;
+    }
+  }
+</style>

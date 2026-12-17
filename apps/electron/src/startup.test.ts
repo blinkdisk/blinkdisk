@@ -90,6 +90,21 @@ it("quotes persistent AppImage paths and escapes desktop field codes", async () 
   );
 });
 
+it.each([
+  "=",
+  "\n",
+  "\r",
+])("rejects %j in a Linux startup executable before creating an entry", async (character) => {
+  vi.stubEnv("APPIMAGE", `/opt/BlinkDisk${character}beta.AppImage`);
+  await expect(setStartAtLogin(true)).rejects.toThrow(
+    /^Could not change the startup setting$/,
+  );
+  expect(await getStartAtLogin()).toBe(false);
+  await expect(
+    readFile(join(directory, "autostart", "blinkdisk.desktop")),
+  ).rejects.toMatchObject({ code: "ENOENT" });
+});
+
 it("does not register an executable in development, even after toggling", async () => {
   mocks.app.isPackaged = false;
   await initializeStartup();

@@ -104,14 +104,14 @@ export function useHomeBackup(vaults: ZVaultType[], queries: HomeQueries) {
       if (results.includes("unavailable") || results.includes("partial")) {
         if (started) toast.warning(t("partial"));
         else toast.error(t("failed"));
-      } else if (
-        results.includes("paused") ||
-        (!started && results.includes("policyPaused"))
-      ) {
+        return;
+      }
+      if (started) return;
+      if (results.includes("paused") || results.includes("policyPaused")) {
         toast.info(t("error:BACKUPS_PAUSED.title"));
       } else if (results.includes("busy")) {
         toast.info(t("busy"));
-      } else if (!started) {
+      } else {
         toast.info(t("noLocalSources"));
       }
     },

@@ -71,6 +71,11 @@ it.each([
   expect(markup).toContain("createDialog.config.import.submit");
   if (provider.endsWith("_DRIVE")) {
     expect(markup).toContain("vault:createDialog.config.import.label");
+    const label = markup.match(
+      /<label[^>]*for="path"[^>]*>(.*?)<\/label>/,
+    )?.[1];
+    expect(label).toContain('aria-hidden="true">*</span>');
+    expect(label).toMatch(/class="sr-only">\s*requiredLabel/);
     expect(markup).toContain("vault:createDialog.config.import.placeholder");
     expect(markup).not.toContain("vault:createDialog.config.folder");
   }
@@ -88,6 +93,7 @@ it("defaults to the ordinary create flow", () => {
   );
   expect(markup).toContain("createDialog.config.submit");
   expect(markup).toContain("vault:createDialog.config.folder");
+  expect(markup).toContain("requiredLabel");
   expect(markup).not.toContain("config.import");
 });
 

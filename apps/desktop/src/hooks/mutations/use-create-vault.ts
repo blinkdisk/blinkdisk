@@ -30,7 +30,6 @@ import { getConfigCollection, getVaultCollection } from "@desktop/lib/db";
 import { convertPolicyToCore, defaultVaultPolicy } from "@desktop/lib/policy";
 import { telemetryErrorCode } from "@desktop/lib/telemetry-error";
 import { createTrpcClient, getAccountIdFromHash } from "@desktop/lib/trpc";
-import { vaultApi } from "@desktop/lib/vault";
 import {
   useIsMutating,
   useMutation,
@@ -119,15 +118,16 @@ async function importVault(
   values: VaultValues,
   provider: Provider,
   accountId: string,
-  expectedUniqueID: string,
+  repoId: string,
   currentAccount: () => boolean,
 ) {
   if (provider.type === "CLOUDBLINK") throw new CustomError("NOT_ALLOWED");
   let coreId: string;
+  let expectedUniqueID: string;
   try {
-    if (!expectedUniqueID || btoa(atob(expectedUniqueID)) !== expectedUniqueID)
-      throw new Error();
-    coreId = vaultCoreId(expectedUniqueID);
+    coreId = vaultCoreId(repoId);
+    // Go expects padded Base64, even if the original probe omitted padding.
+    expectedUniqueID = btoa(atob(repoId));
   } catch {
     throw new CustomError("INCORRECT_VAULT");
   }
@@ -161,7 +161,7 @@ async function importVault(
     });
     if (validation?.error || validation?.code || !validation?.uniqueID)
       throw importError(validation);
-    if (validation.uniqueID !== expectedUniqueID)
+    if (!matchesVaultCoreId(coreId, validation.uniqueID))
       throw new CustomError("INCORRECT_VAULT");
 
     const vaultId = generateId("Vault");
@@ -185,7 +185,7 @@ async function importVault(
       // Older Electron/Core builds can return before the connection is ready.
       if (result.connected !== true || !result.uniqueID)
         throw new CustomError("VAULT_SERVER_UNAVAILABLE");
-      if (result.uniqueID !== expectedUniqueID)
+      if (!matchesVaultCoreId(coreId, result.uniqueID))
         throw new CustomError("INCORRECT_VAULT");
       checkAvailable();
       await window.electron.vault.password.set({
@@ -195,8 +195,7 @@ async function importVault(
       checkAvailable();
       vaults.insert(record);
     } catch (error) {
-      // Disconnect only the unpublished local client. Never delete repository data.
-      await tryCatch(vaultApi(vaultId).post("/api/v1/repo/disconnect"));
+      await tryCatch(() => window.electron.vault.rollbackImport(vaultId));
       throw error;
     }
     configs.insert(config);

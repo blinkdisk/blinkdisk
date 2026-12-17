@@ -9,26 +9,29 @@ import { useContext } from "react";
 type SourceIconPickerProps = {
   type: SourceType;
   emoji?: string;
+  disabled?: boolean;
   onChange: (emoji?: string) => void;
 };
 
 export function SourceIconPicker({
   type,
   emoji,
+  disabled,
   onChange,
 }: SourceIconPickerProps) {
   const { t } = useAppTranslation("folder.createDialog.emoji");
-  const disabled = useContext(FormDisabledContext);
+  const formDisabled = useContext(FormDisabledContext);
+  const locked = disabled || formDisabled;
 
   return (
     <EmojiPicker
       clearLabel={t("clear")}
-      onEmojiClear={emoji ? () => onChange(undefined) : undefined}
-      onEmojiSelect={onChange}
+      onEmojiClear={emoji && !locked ? () => onChange(undefined) : undefined}
+      onEmojiSelect={locked ? undefined : onChange}
     >
       <button
         type="button"
-        disabled={disabled}
+        disabled={locked}
         title={t("change")}
         aria-label={t("change")}
         className="ph-no-capture ph-mask group focus-visible:ring-ring relative shrink-0 rounded-xl p-1 outline-none focus-visible:ring-2"

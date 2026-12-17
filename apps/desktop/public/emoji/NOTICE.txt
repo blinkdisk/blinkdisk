@@ -7,6 +7,11 @@ default glyphs and the metadata used by Frimousse, with a few extra search
 terms for common backup folders. Platform compatibility groups use Unicode
 character ages and recognisable emoji sequences. No emoji images are bundled.
 
+English search annotations, including shorthand such as "143" and "ily":
+https://github.com/unicode-org/cldr/blob/main/common/annotations/en.xml
+Source data used for the picker:
+https://gitlab.gnome.org/GNOME/gtk/-/tree/4.24.1/gtk/emoji
+
 UNICODE LICENSE V3
 
 COPYRIGHT AND PERMISSION NOTICE

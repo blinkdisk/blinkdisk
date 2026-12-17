@@ -1,5 +1,8 @@
+import { systemErrorCodes } from "@blinkdisk/utils/error";
+
 // Provider and IPC error codes can be arbitrary strings, including file names.
 const allowedCodes = new Set([
+  ...systemErrorCodes,
   "ACCESS_DENIED",
   "ACCOUNT_SYNC_FAILED",
   "ALREADY_CONNECTED",

@@ -4,6 +4,10 @@ import { getBackupStartCoordinator } from "@desktop/lib/backup-start-latch";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const mutate = vi.hoisted(() => vi.fn());
+const pause = vi.hoisted(() => vi.fn());
+vi.mock("@desktop/hooks/use-backup-pause", () => ({
+  useBackupPause: pause,
+}));
 vi.mock("@desktop/hooks/mutations/core/use-start-backup", () => ({
   useStartBackup: () => ({ mutate, isPending: false }),
 }));
@@ -40,7 +44,8 @@ function renderFeedback(options: Parameters<typeof useBackupStartFeedback>[0]) {
 
 afterEach(() => {
   coordinator.release();
-  mutate.mockClear();
+  mutate.mockReset();
+  pause.mockReset();
 });
 
 it("blocks individual starts from the source list or history, even with stale status", () => {
@@ -59,6 +64,8 @@ it("omits paused sources from the vault’s start guard while allowing other bac
   action.startBackup({ path: paused.source.path });
   expect(mutate).not.toHaveBeenCalled();
   action.startBackup({});
+  const secondControl = renderFeedback({ sources: [active, paused] });
+  secondControl.startBackup({});
   expect(mutate).toHaveBeenCalledExactlyOnceWith({});
   coordinator.settle();
   expect(coordinator.get()).toBe(true);
@@ -66,7 +73,16 @@ it("omits paused sources from the vault’s start guard while allowing other bac
   expect(coordinator.get()).toBe(false);
 });
 
-it("blocks bulk starts for an entirely paused vault or a device pause", () => {
+it("blocks bulk starts when the device is paused even though the source is idle", () => {
+  pause.mockReturnValue({ data: { until: "indefinite" }, loading: false });
+  const action = renderFeedback({ sources: [active] });
+  expect(action.canStartBackup).toBe(false);
+  action.startBackup({});
+  expect(mutate).not.toHaveBeenCalled();
+  expect(coordinator.get()).toBe(false);
+});
+
+it("blocks bulk starts for an entirely paused vault or a manually paused source", () => {
   for (const sources of [
     [paused],
     [active, { ...paused, policyPaused: false }],

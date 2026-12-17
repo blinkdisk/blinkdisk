@@ -3,7 +3,11 @@ import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { resetOnboarding } from "@desktop/hooks/state/use-onboarding";
 import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
-import type { BackupView, OnboardingView } from "@desktop/lib/onboarding";
+import type {
+  BackupView,
+  OnboardingRecord,
+  OnboardingView,
+} from "@desktop/lib/onboarding";
 import { useNavigate } from "@tanstack/react-router";
 import { usePostHog } from "posthog-js/react";
 import { useCallback, useRef } from "react";
@@ -14,11 +18,14 @@ type Exit =
   | { outcome: "skipped"; step: OnboardingView };
 
 export async function completeOnboarding() {
-  await window.electron.store.set("onboarding.failedPaths", []);
-  await window.electron.store.set(
-    "onboarding.completedAt",
-    new Date().toISOString(),
-  );
+  const record = window.electron.store.get("onboarding") as
+    | OnboardingRecord
+    | undefined;
+  await window.electron.store.set("onboarding", {
+    ...record,
+    completedAt: new Date().toISOString(),
+    failedPaths: [],
+  });
 }
 
 export function useOnboardingExit() {

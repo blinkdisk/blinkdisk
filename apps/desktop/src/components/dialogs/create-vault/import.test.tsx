@@ -6,12 +6,15 @@ import {
   hasVaultSetupDraft,
   useCreateVaultDialog,
 } from "@desktop/hooks/state/use-create-vault-dialog";
+import {
+  resetOnboarding,
+  useOnboarding,
+} from "@desktop/hooks/state/use-onboarding";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import vaultTranslations from "../../../../../../locales/en/vault.json";
 
-const { submitConfig, exitOnboarding, create, session } = vi.hoisted(() => ({
-  submitConfig: vi.fn(),
+const { exitOnboarding, create, session } = vi.hoisted(() => ({
   exitOnboarding: vi.fn(),
   create: vi.fn(),
   session: {
@@ -25,6 +28,7 @@ const { submitConfig, exitOnboarding, create, session } = vi.hoisted(() => ({
 
 let configStep: CreateVaultConfigProps;
 let dialog: ReturnType<typeof useCreateVaultDialog>;
+let onboarding: ReturnType<typeof useOnboarding>;
 
 vi.mock("@blinkdisk/hooks/use-app-translation", () => ({
   useAppTranslation: () => ({
@@ -85,9 +89,6 @@ vi.mock("@desktop/components/onboarding/step", () => ({
   OnboardingHeading: () => null,
   OnboardingSection: "section",
 }));
-vi.mock("@desktop/hooks/state/use-onboarding", () => ({
-  useOnboarding: () => ({ provider: "INTERNAL_DRIVE", submitConfig }),
-}));
 vi.mock("@desktop/hooks/use-onboarding-exit", () => ({
   useOnboardingExit: () => ({ exitOnboarding }),
 }));
@@ -95,6 +96,7 @@ vi.mock("@desktop/hooks/use-onboarding-exit", () => ({
 function renderDialog() {
   function Probe() {
     dialog = useCreateVaultDialog();
+    onboarding = useOnboarding();
     return dialog.isOpen ? <CreateVaultDialog /> : null;
   }
   return renderToStaticMarkup(<Probe />);
@@ -117,6 +119,7 @@ beforeEach(() => {
   renderDialog();
 });
 afterEach(() => {
+  resetOnboarding();
   dialog.setIsOpen(false);
   dialog.resetOptions();
 });
@@ -255,16 +258,23 @@ it("still opens the new vault form for empty storage during creation", () => {
 });
 
 it("does not apply previously selected onboarding folders to a discovered repository", () => {
+  const folder = "/selected-before-import";
+  onboarding.addFolder(folder);
+  onboarding.selectProvider("INTERNAL_DRIVE");
   renderToStaticMarkup(<OnboardingConfig />);
   configStep.onSubmit(config, repoId);
   expect(renderDialog()).toContain("selection");
-  expect(dialog.options).toMatchObject({
+  expect(onboarding.selection[folder]).toBe(true);
+  expect(onboarding.customPaths).toEqual([folder]);
+  expect(onboarding.view).toBe("config");
+  expect(onboarding.config).toBeUndefined();
+  expect(dialog.options).toEqual({
     step: "UNLOCK",
     provider: "INTERNAL_DRIVE",
     config,
     importRepoId: repoId,
+    importOrigin: "onboardingConfig",
   });
   expect(create).not.toHaveBeenCalled();
-  expect(submitConfig).not.toHaveBeenCalled();
   expect(exitOnboarding).not.toHaveBeenCalled();
 });

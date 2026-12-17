@@ -205,13 +205,42 @@ describe("Directus blog service", () => {
         ],
       }),
     );
-    expect((await h.service.list()).map((item) => item.slug)).toEqual([
-      "newer",
-      "older",
-    ]);
+    const summaries = await h.service.list();
+    const url = new URL(String(h.fetcher.mock.calls[0]?.[0]));
+    expect(url.searchParams.get("fields")?.split(",")).toContain("content");
+    expect(summaries[0]).not.toHaveProperty("content");
+    expect(summaries.map((item) => item.slug)).toEqual(["newer", "older"]);
     h.advance(300_001);
     h.fetcher.mockResolvedValue(Response.json({ data: [] }));
     expect(await h.service.list()).toEqual([]);
+  });
+  it("omits invalid bodies from listings and continues past a full page of rejected rows", async () => {
+    const h = harness();
+    h.fetcher.mockImplementation(async (request) => {
+      const params = new URL(String(request)).searchParams;
+      const limit = Number(params.get("limit"));
+      if (params.get("offset") === "0") {
+        return Response.json({
+          data: Array.from({ length: limit }, (_, i) => ({
+            ...post,
+            content: i === 0 ? "x".repeat(500_001) : "",
+          })),
+        });
+      }
+      return Response.json({
+        data: [
+          { ...post, content: "private listing body" },
+          { ...post, slug: "at-limit", content: "x".repeat(500_000) },
+        ],
+      });
+    });
+    const summaries = await h.service.list();
+    expect(summaries.map((item) => item.slug)).toEqual(["at-limit", post.slug]);
+    expect(h.fetcher).toHaveBeenCalledTimes(2);
+    for (const response of h.records.values())
+      expect(await response.clone().text()).not.toContain(
+        "private listing body",
+      );
   });
   it("rejects invalid article content and reports cold CMS failures", async () => {
     const h = harness();
@@ -239,6 +268,32 @@ describe("Directus blog service", () => {
     expect(url.pathname).toBe(`/items/blog_posts/${post.id}`);
     expect(url.searchParams.get("version")).toBe("revision");
     expect(h.records.size).toBe(0);
+  });
+  it("keeps new demo revisions private and publishes or removes them with the post", async () => {
+    const h = harness();
+    const content =
+      '<Demo title="Restore" fallback="Keep both copies">\n\n```js\npostMessage("draft only")\n```\n\n</Demo>';
+    const updated = { ...post, content };
+    const published = () => h.service.post(post.slug);
+    const original = await published();
+    h.fetcher
+      .mockResolvedValueOnce(Response.json({ data: [post] }))
+      .mockResolvedValueOnce(Response.json({ data: updated }));
+    const draft = await h.service.preview(post.id, "revision");
+    expect(draft?.content.nodes[0]?.experience).toMatchObject({
+      kind: "demo",
+      source: 'postMessage("draft only")',
+    });
+    expect(await published()).toEqual(original);
+    for (const response of h.records.values())
+      expect(await response.clone().text()).not.toContain("draft only");
+
+    h.advance(300_001);
+    h.fetcher.mockResolvedValueOnce(Response.json({ data: [updated] }));
+    expect(await published()).toEqual(draft);
+    h.advance(300_001);
+    h.fetcher.mockResolvedValueOnce(Response.json({ data: [post] }));
+    expect(await published()).toEqual(original);
   });
   it("rejects a mismatched slug and reuses valid cached content when a later edit cannot render", async () => {
     const h = harness();

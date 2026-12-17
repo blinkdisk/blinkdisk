@@ -41,7 +41,10 @@ export function usePolicyTree() {
       queryKeys.policy.tree(vaultId),
       queryKeys.policy.targets(vaultId),
     ]) {
-      void client.invalidateQueries({ queryKey }, { cancelRefetch: false });
+      // Invalidation alone can reuse the first in-flight request if no data is cached yet.
+      void client
+        .cancelQueries({ queryKey })
+        .then(() => client.invalidateQueries({ queryKey }));
     }
   }, [client, pausedIds, queryKeys, vaultId]);
 

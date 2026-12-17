@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { ZCreateSourceForm } from "@blinkdisk/schemas/source";
+import { SourceCard } from "@desktop/components/sources/card";
 import { SourceIconPicker } from "@desktop/components/sources/icon-picker";
 import type { PropsWithChildren, ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -41,6 +42,31 @@ function renderPicker() {
 }
 
 describe("private folder emoji picker", () => {
+  it.each([
+    ["☺️", 40],
+    ["🙂‍↔️", 44],
+    ["🩷", 347],
+  ] as const)("uses the local Unicode hue for %s", (emoji, hue) => {
+    const markup = renderToStaticMarkup(<SourceCard emoji={emoji} size={2} />);
+    expect(markup).toContain(`color:hsl(${hue} 62% 55%)`);
+    expect(markup).not.toContain("<img");
+  });
+
+  it("ignores an open picker's selection if the source is being saved", () => {
+    const onChange = vi.fn();
+    const markup = renderToStaticMarkup(
+      <SourceIconPicker
+        emoji="🦦"
+        type="directory"
+        onChange={onChange}
+        disabled
+      />,
+    );
+    options.onEmojiSelect({ emoji: "👩‍💻" });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(markup).not.toContain('aria-label="clear"');
+  });
+
   it("masks the trigger and portal and renders native glyphs without image requests", () => {
     const { markup, onChange } = renderPicker();
     expect(markup).toMatch(/<button[^>]*ph-no-capture ph-mask/);

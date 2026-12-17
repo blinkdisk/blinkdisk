@@ -26,7 +26,11 @@ export function BackupNotifications() {
       window.electron.backupNotifications.set(key, enabled),
     networkMode: "always",
     retry: false,
-    onSuccess: (saved) => {
+    onSuccess: async (saved) => {
+      await client.cancelQueries({
+        queryKey: notificationSettingsKey,
+        exact: true,
+      });
       client.setQueryData(notificationSettingsKey, saved);
     },
     onError: () =>

@@ -48,8 +48,8 @@ export function CreateVaultProviders({
           onChange={(event) => setSearch(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-            if (showCloudBlink) {
-              if (!filteredProviders.length) cloudBlink.onSelect?.();
+            if (showCloudBlink && !filteredProviders.length) {
+              cloudBlink.onSelect?.();
             } else if (filteredProviders.length === 1) {
               const provider = filteredProviders[0];
               if (provider) selectProvider(provider.type);

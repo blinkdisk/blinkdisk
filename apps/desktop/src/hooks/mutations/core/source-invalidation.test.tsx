@@ -1,3 +1,4 @@
+import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { useActivateSourceDraftPolicy } from "@desktop/hooks/mutations/core/use-activate-source-draft-policy";
 import { useCancelBackup } from "@desktop/hooks/mutations/core/use-cancel-backup";
 import { useCancelTask } from "@desktop/hooks/mutations/core/use-cancel-task";
@@ -9,6 +10,7 @@ import { useStartBackup } from "@desktop/hooks/mutations/core/use-start-backup";
 import { useUpdatePolicy } from "@desktop/hooks/mutations/core/use-update-policy";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { convertPolicyToCore, emptyPolicy } from "@desktop/lib/policy";
+import type { PolicyTreePolicy } from "@desktop/lib/policy-target";
 import {
   QueryClient,
   QueryClientProvider,
@@ -142,6 +144,18 @@ describe("source cache updates", () => {
       ).toBe(expected);
   }
 
+  function observeTree(policies: PolicyTreePolicy[]) {
+    const queryFn = vi.fn(async () => policies);
+    const observer = new QueryObserver(client, {
+      queryKey: writes.keys.policy.tree("drive"),
+      queryFn,
+      staleTime: Infinity,
+      retry: false,
+    });
+    onTestFinished(observer.subscribe(() => {}));
+    return queryFn;
+  }
+
   it.each([
     "start",
     "cancel",
@@ -164,6 +178,16 @@ describe("source cache updates", () => {
     await writes[action]();
     expectInvalidated([...lists, ...policies], true);
     expectInvalidated(untouched, false);
+  });
+
+  it.each([
+    "create",
+    "createDraft",
+  ] as const)("preserves actionable errors for %s", async (action) => {
+    const error = new Error("This drive is read-only");
+    core.post.mockRejectedValueOnce(error);
+    await expect(writes[action]()).rejects.toBe(error);
+    expect(showErrorToast).toHaveBeenCalledExactlyOnceWith(error);
   });
 
   it("creates and edits only a draft without registering a source or writing a normal policy", async () => {
@@ -209,7 +233,10 @@ describe("source cache updates", () => {
   });
 
   it("only discards the draft, even if an active source has the same path", async () => {
-    client.setQueryData(writes.keys.policy.tree("drive"), [{ target: params }]);
+    const treeKey = writes.keys.policy.tree("drive");
+    const active = { target: params };
+    client.setQueryData(treeKey, [active, { target: params, draft: true }]);
+    const refresh = observeTree([active]);
     await writes.discard();
     expect(core.delete).toHaveBeenCalledExactlyOnceWith(
       "/api/v1/policy/draft",
@@ -217,7 +244,12 @@ describe("source cache updates", () => {
         params,
       },
     );
-    expectInvalidated([...lists, ...policies], true);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(client.getQueryData(treeKey)).toEqual([active]);
+    expectInvalidated(
+      [...lists, writes.keys.policy.target("drive", "GLOBAL")],
+      true,
+    );
     expectInvalidated(untouched, false);
   });
 
@@ -225,6 +257,7 @@ describe("source cache updates", () => {
     "discard",
     "activate",
   ] as const)("keeps the editor mounted until navigation after %s", async (action) => {
+    observeTree([]);
     const queryKey = writes.keys.policy.target(
       "drive",
       "DRAFT_SOURCE:pc:alex:/notes",
@@ -247,12 +280,22 @@ describe("source cache updates", () => {
   });
 
   it("does not report success when the policy list still contains the draft", async () => {
-    client.setQueryData(writes.keys.policy.tree("drive"), [
-      {
-        target: params,
-        draft: true,
-      },
-    ]);
+    observeTree([{ target: params, draft: true }]);
+    await expect(writes.discard()).rejects.toMatchObject({
+      code: "DRAFT_DISCARD_UNCONFIRMED",
+    });
+  });
+
+  it.each([
+    "missing",
+    "inactive",
+    "failed",
+  ])("does not confirm a discard against a %s policy tree", async (state) => {
+    const queryKey = writes.keys.policy.tree("drive");
+    if (state === "missing") client.removeQueries({ queryKey });
+    if (state === "failed")
+      observeTree([]).mockRejectedValueOnce(new Error("offline"));
+
     await expect(writes.discard()).rejects.toMatchObject({
       code: "DRAFT_DISCARD_UNCONFIRMED",
     });

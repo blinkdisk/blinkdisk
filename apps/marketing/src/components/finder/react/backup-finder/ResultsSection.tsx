@@ -23,11 +23,11 @@ export function ResultsSection({
   return (
     <section>
       <div className="mb-6 hidden items-center justify-between md:flex">
-        <p className="text-muted-foreground text-sm">
+        <p aria-live="polite" className="text-muted-foreground text-sm">
           Showing{" "}
           <span className="text-foreground font-medium">{results.length}</span>{" "}
           {results.length === 1 ? "tool" : "tools"}
-          {activeCount > 0 && <> matching your requirements</>}
+          {activeCount > 0 && " matching your criteria"}
         </p>
         {activeCount > 0 && (
           <button
@@ -51,8 +51,7 @@ export function ResultsSection({
               No tools match every requirement
             </h3>
             <p className="text-muted-foreground mt-1 max-w-md text-sm">
-              Try loosening your filters. Your current selection is too
-              restrictive - no single backup tool ticks every box.
+              Try another name or remove a filter to see more results.
             </p>
           </div>
           <Button size="sm" onClick={onResetAll}>

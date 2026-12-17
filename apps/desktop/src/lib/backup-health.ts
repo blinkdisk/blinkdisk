@@ -35,7 +35,9 @@ const availableStatuses = new Set([
 function getLocalPause(sources: BackupStartSource[]) {
   if (!sources.length) return null;
   if (sources.every((source) => source.policyPaused)) return "policy";
-  return sources.every((source) => source.status === "PAUSED")
+  return sources.every(
+    (source) => source.policyPaused || source.status === "PAUSED",
+  )
     ? "manual"
     : null;
 }
@@ -142,17 +144,33 @@ type HealthQuery = {
   isError: boolean;
 };
 
-function allLocalSourcesPaused(queries: HealthQuery[]) {
-  let foundLocalSource = false;
+export function getLocalBackupActivity(query: HealthQuery) {
+  const { data } = query;
+  if (
+    query.isPending ||
+    query.isError ||
+    !data ||
+    data.isUnavailable ||
+    (data.sourceCount && !data.localProfile)
+  )
+    return "unknown";
+  return data.localSources.some((source) => !source.policyPaused)
+    ? "active"
+    : "inactive";
+}
+
+function getHomePause(queries: HealthQuery[]) {
+  let state: "policyPaused" | "paused" | null = null;
   for (const { data, isPending, isError } of queries) {
-    if (isPending || isError || !data) return false;
+    if (isPending || isError || !data) return null;
     if (!data.sourceCount) continue;
-    if (!data.localProfile) return false;
+    if (!data.localProfile) return null;
     if (!data.localSources.length) continue;
-    if (data.localPause !== "policy") return false;
-    foundLocalSource = true;
+    if (!data.localPause) return null;
+    if (data.localPause === "manual") state = "paused";
+    else state ??= "policyPaused";
   }
-  return foundLocalSource;
+  return state;
 }
 
 export function summarizeBackupHealth(queries: HealthQuery[]) {
@@ -181,8 +199,9 @@ export function summarizeBackupHealth(queries: HealthQuery[]) {
     if (isUnavailable) return "unavailable";
     if (sourcesRunning) return "running";
     if (queries.some(({ data }) => data?.hasIncomplete)) return "incomplete";
+    const pause = getHomePause(queries);
+    if (pause) return pause;
     if (queries.some(({ data }) => data?.hasPending)) return "pending";
-    if (allLocalSourcesPaused(queries)) return "policyPaused";
     return latest ? "excellent" : "empty";
   }
 

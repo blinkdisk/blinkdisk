@@ -25,3 +25,7 @@ export function getPasswordCache({ vaultId }: { vaultId: string }) {
   if (!encrypted) return null;
   return decryptString(encrypted, null);
 }
+
+export function clearPasswordCache(vaultId: string) {
+  store.delete(`passwords.${vaultId}`);
+}

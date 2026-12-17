@@ -23,16 +23,41 @@
       }
     }
 
-    const theme = localStorage.getItem(STORAGE_KEY) || "system";
-    applyTheme(theme);
+    try {
+      applyTheme(localStorage.getItem(STORAGE_KEY) || "system");
+    } catch {
+      applyTheme("system");
+    }
+
+    function toggleTheme() {
+      const next = document.documentElement.classList.contains("dark")
+        ? "light"
+        : "dark";
+      applyTheme(next);
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        // The current page can still switch themes when storage is disabled.
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+      document
+        .querySelector("[data-theme-toggle]")
+        ?.addEventListener("click", function () {
+          if (
+            document.startViewTransition &&
+            window.matchMedia("(prefers-reduced-motion: no-preference)").matches
+          ) {
+            document.startViewTransition(toggleTheme);
+          } else {
+            toggleTheme();
+          }
+        });
+    });
 
     document.addEventListener("keydown", function (e) {
-      if (e.ctrlKey && e.key === "y") {
-        const current = localStorage.getItem(STORAGE_KEY) || "system";
-        const next = isDark(current) ? "light" : "dark";
-        localStorage.setItem(STORAGE_KEY, next);
-        applyTheme(next);
-      }
+      if (e.ctrlKey && e.key === "y") toggleTheme();
     });
   })();
 </script>

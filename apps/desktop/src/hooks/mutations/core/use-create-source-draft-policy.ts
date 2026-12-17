@@ -1,9 +1,5 @@
 import type { ZCreateSourceFormType } from "@blinkdisk/schemas/source";
-import {
-  CustomError,
-  getErrorCode,
-  mapCoreErrorCode,
-} from "@blinkdisk/utils/error";
+import { CustomError } from "@blinkdisk/utils/error";
 import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
@@ -69,10 +65,7 @@ export function useCreateSourceDraftPolicy({
       return { target };
     },
     onError: (error) => {
-      if (isCurrent())
-        showErrorToast({
-          code: mapCoreErrorCode(error) ?? getErrorCode(error),
-        });
+      if (isCurrent()) showErrorToast(error);
     },
     onSuccess: async (result) => {
       if (!result) return;

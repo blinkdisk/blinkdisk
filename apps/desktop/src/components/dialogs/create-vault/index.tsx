@@ -44,6 +44,7 @@ export function CreateVaultDialog({ onOpenVault }: CreateVaultDialogProps) {
     setOptions,
     resetOptions,
     openCreateVault,
+    openCloudBlinkVault,
   } = useCreateVaultDialog();
   const {
     step,
@@ -91,11 +92,7 @@ export function CreateVaultDialog({ onOpenVault }: CreateVaultDialogProps) {
   function goBack() {
     if (importOrigin === "onboardingConfig") return setIsOpen(false);
     if (step === "PROVIDER" && importOrigin === "cloud") {
-      return openCreateVault({
-        step: "DETAILS",
-        provider: "CLOUDBLINK",
-        autoSelectedProvider: true,
-      });
+      return openCloudBlinkVault();
     }
     if (
       step === "PROVIDER" ||

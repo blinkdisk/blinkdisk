@@ -123,6 +123,23 @@ describe("internal vault protocol", () => {
     expect(fetchVaultRaw).not.toHaveBeenCalled();
   });
 
+  it("rejects a stopped vault before consuming the upload body", async () => {
+    vi.mocked(getVault).mockImplementationOnce(() => {
+      throw vaultUnavailable();
+    });
+    const handler = vi.mocked(protocol.handle).mock.calls[0]?.[1];
+    if (!handler) throw new Error("Missing protocol handler");
+    const request = new Request("app://vault/api/v1/sources", {
+      headers: { "vault-id": "stopped" },
+      method: "POST",
+      body: "payload",
+    });
+    const response = await handler(request);
+    expect(response.status).toBe(404);
+    expect(request.bodyUsed).toBe(false);
+    expect(fetchVaultRaw).not.toHaveBeenCalled();
+  });
+
   it("identifies a mid-request worker disconnect without exposing a local socket address", async () => {
     vi.mocked(fetchVaultRaw).mockRejectedValueOnce(
       Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:123"), {

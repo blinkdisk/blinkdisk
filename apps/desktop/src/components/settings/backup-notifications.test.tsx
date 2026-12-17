@@ -80,7 +80,10 @@ it("distinguishes muted alerts from one-time notifications", () => {
 it("keeps the previous saved setting on a write failure", async () => {
   mocks.set.mockRejectedValueOnce(new Error("/private/file"));
   render();
-  mocks.switches.mock.calls[0]?.[0].onCheckedChange(false);
+  const toggle = mocks.switches.mock.calls[0]?.[0].onCheckedChange;
+  expect(toggle).toBeTypeOf("function");
+  toggle(false);
   await vi.waitFor(() => expect(client.isMutating()).toBe(0));
+  expect(mocks.set).toHaveBeenCalledExactlyOnceWith("failed", false);
   expect(client.getQueryData(key)).toEqual(defaults);
 });

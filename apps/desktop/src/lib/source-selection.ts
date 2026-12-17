@@ -1,15 +1,10 @@
 import type { SourceType } from "@blinkdisk/schemas/source";
-import type { RawSource } from "@desktop/lib/source";
+import { type RawSource, sourcePathKey } from "@desktop/lib/source";
 import { vaultApi } from "@desktop/lib/vault";
 
 export type SourceSelection = { path: string; type: SourceType; name: string };
 type SelectionError = "unreadable" | "unavailable" | "duplicate" | "draft";
 type Selection = SourceSelection | { error: SelectionError };
-
-function comparablePath(path: string, windows: boolean) {
-  const normalized = windows ? path.replaceAll("\\", "/").toLowerCase() : path;
-  return normalized.replace(/\/+$/, "");
-}
 
 async function inspectPath(path: string): Promise<Selection> {
   if (!path) return { error: "unreadable" };
@@ -41,11 +36,11 @@ async function existingLocations(vaultId: string) {
   const locations = new Map<string, "duplicate" | "draft">();
   for (const draft of data.drafts ?? []) {
     if (draft.host === host && draft.userName === user)
-      locations.set(comparablePath(draft.path, windows), "draft");
+      locations.set(sourcePathKey(draft.path, windows), "draft");
   }
   for (const { source } of data.sources) {
     if (source.host === host && source.userName === user)
-      locations.set(comparablePath(source.path, windows), "duplicate");
+      locations.set(sourcePathKey(source.path, windows), "duplicate");
   }
   return { locations, windows };
 }
@@ -60,9 +55,7 @@ export async function inspectSource(
   try {
     const existing = await existingLocations(vaultId);
     if (!existing) return { error: "unavailable" };
-    const error = existing.locations.get(
-      comparablePath(path, existing.windows),
-    );
+    const error = existing.locations.get(sourcePathKey(path, existing.windows));
     return error ? { error } : selection;
   } catch {
     return { error: "unavailable" };
@@ -98,7 +91,7 @@ export async function inspectDrop(
       reason ??= "unreadable";
       continue;
     }
-    const key = comparablePath(path, windows);
+    const key = sourcePathKey(path, windows);
     const conflict = locations.get(key);
     if (conflict) {
       reason ??= conflict;

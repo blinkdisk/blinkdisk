@@ -132,6 +132,18 @@ describe("desktop analytics privacy", () => {
     ).toMatchObject({ source: "manual", reason: "ACCOUNT_SYNC_FAILED" });
   });
 
+  it("keeps known system codes but never sends messages or paths with them", () => {
+    for (const reason of ["EACCES", "ENOENT", "ENOSPC", "ECONNRESET"]) {
+      expect(send("account_sync_failed", { reason })?.properties.reason).toBe(
+        reason,
+      );
+      expect(
+        send("account_sync_failed", { reason: `${reason}: ${path}` })
+          ?.properties.reason,
+      ).toBe("UNKNOWN");
+    }
+  });
+
   it("keeps geometry, timing and app layout but scrubs the full tree and attributes", () => {
     const result = replay(
       {

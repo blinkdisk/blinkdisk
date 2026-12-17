@@ -39,6 +39,7 @@ export function useAuth() {
   const { openAuthDialog } = useAuthDialog();
   const {
     openCreateVault,
+    openCloudBlinkVault,
     openImportVault,
     setIsOpen: showCreate,
     resetOptions,
@@ -89,11 +90,7 @@ export function useAuth() {
       showUpgrade(false);
       if (options.importCloudBlink) return true;
       if (prompt) {
-        openCreateVault({
-          step: "DETAILS",
-          provider: "CLOUDBLINK",
-          autoSelectedProvider: true,
-        });
+        openCloudBlinkVault();
       } else {
         showCreate(false);
         resetOptions();
@@ -104,7 +101,7 @@ export function useAuth() {
       queryClient,
       queryKeys,
       posthog,
-      openCreateVault,
+      openCloudBlinkVault,
       showCreate,
       resetOptions,
       showMove,

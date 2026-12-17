@@ -34,6 +34,7 @@ export function LocalFilesystemForm(props: LocalFilesystemFormProps) {
         {(field) => (
           <field.Path
             label={{
+              required: true,
               title: t(
                 importing
                   ? "vault:createDialog.config.import.label"

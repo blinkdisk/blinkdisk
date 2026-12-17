@@ -327,6 +327,35 @@ describe("restore history", () => {
     expect(await listRestores(scope)).toEqual([]);
   });
 
+  it.each([
+    1, 2,
+  ])("preserves both old and new restores after %i failed history reads", async (failures) => {
+    await restoreSingle({ ...selection, item: file });
+    await vi.advanceTimersByTimeAsync(1);
+    const [existing] = await listRestores(scope);
+    await restart();
+    disk.write.mockClear();
+    for (let i = 0; i < failures; i++) {
+      disk.read.mockImplementationOnce(() => {
+        throw new Error("/private/path");
+      });
+    }
+    await restoreSingle({ ...selection, item: { ...file, name: "new.txt" } });
+    await vi.advanceTimersByTimeAsync(1);
+    if (failures === 2) {
+      expect(disk.write).not.toHaveBeenCalled();
+      expect(await listRestores(scope)).toHaveLength(2);
+    }
+    expect(disk.write).toHaveBeenCalledOnce();
+    expect(
+      JSON.stringify([...disk.warn.mock.calls, ...disk.write.mock.calls]),
+    ).not.toMatch(/private|sample|\.txt/);
+    await restart();
+    const [latest, previous] = await listRestores(scope);
+    expect(latest).toMatchObject({ label: "new.txt", status: "COMPLETE" });
+    expect(previous).toEqual(existing);
+  });
+
   it("keeps activity isolated across account switches even for a moved vault", async () => {
     vi.mocked(fetchVault).mockResolvedValue({ ...task, status: "SUCCESS" });
     await restoreDirectory(zip);

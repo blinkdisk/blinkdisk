@@ -2,7 +2,6 @@ import type { ZVaultType } from "@blinkdisk/schemas/vault";
 import { useCancelBackup } from "@desktop/hooks/mutations/core/use-cancel-backup";
 import { useStartBackup } from "@desktop/hooks/mutations/core/use-start-backup";
 import { usePolicy } from "@desktop/hooks/queries/core/use-policy";
-import { usePolicyTree } from "@desktop/hooks/queries/core/use-policy-tree";
 import { useSourceList } from "@desktop/hooks/queries/core/use-source-list";
 import { useBackupHealth } from "@desktop/hooks/queries/use-backup-health";
 import { useVaultStatus } from "@desktop/hooks/queries/use-vault-status";
@@ -31,7 +30,6 @@ function useLocalBackup() {
     status: useVaultStatus(),
     health: useBackupHealth([{ id: "drive" } as ZVaultType]),
     sources: useSourceList({ profile }),
-    tree: usePolicyTree(),
     draft: usePolicy({
       kind: "DRAFT_SOURCE",
       hostName: profile.deviceName,
@@ -51,7 +49,10 @@ describe("local backups without an internet connection", () => {
   beforeEach(() => {
     onlineManager.setOnline(false);
     vi.stubGlobal("window", {
-      electron: { vault: { status: async () => ({ status: "RUNNING" }) } },
+      electron: {
+        vault: { status: async () => ({ status: "RUNNING" }) },
+        os: { hostName: () => "laptop", userName: () => "alex" },
+      },
     });
     vi.clearAllMocks();
     core.get.mockResolvedValue({ data: { sources: [] } });
@@ -82,14 +83,7 @@ describe("local backups without an internet connection", () => {
     expect(core.get).toHaveBeenCalledTimes(2);
   });
 
-  it("requests drafts only for the policy tree and never treats them as sources", async () => {
-    const draft = { target: params, draft: true };
-    core.get.mockResolvedValueOnce({ data: { policies: [draft] } });
-    expect((await backup.tree.refetch()).data).toEqual([draft]);
-    expect(core.get).toHaveBeenCalledWith("/api/v1/policies", {
-      params: { includeDrafts: true },
-    });
-
+  it("never treats drafts as backup sources", async () => {
     core.get.mockResolvedValueOnce({ data: { sources: [], drafts: [params] } });
     expect((await backup.sources.refetch()).data).toEqual([]);
     expect(core.get).toHaveBeenLastCalledWith("/api/v1/sources", {

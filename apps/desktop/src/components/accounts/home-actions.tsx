@@ -22,10 +22,17 @@ type Props = {
   vaults: ZVaultType[];
   queries: ReturnType<typeof useBackupHealth>["queries"];
   localOnly: boolean;
+  network: boolean;
   paused?: boolean;
 };
 
-export function HomeActions({ vaults, queries, localOnly, paused }: Props) {
+export function HomeActions({
+  vaults,
+  queries,
+  localOnly,
+  network,
+  paused,
+}: Props) {
   const { t } = useAppTranslation("vault");
   const navigate = useNavigate({ from: "/$accountId" });
   const { hasSources, isBusy, backUpAll } = useHomeBackup(vaults, queries);
@@ -88,7 +95,7 @@ export function HomeActions({ vaults, queries, localOnly, paused }: Props) {
         add
       )}
       {paused ? (
-        <ResumeBackups className="h-10 compact:px-3" />
+        <ResumeBackups className="h-10 compact:px-3" network={network} />
       ) : showBackup ? (
         <BackupAllButton
           onClick={backUpAll}

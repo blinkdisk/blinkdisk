@@ -68,7 +68,7 @@ export function SettingsRow({
       )}
     >
       <div className="min-w-0">
-        {title ? (
+        {title != null ? (
           <p className={titleClassName || "text-sm font-medium"}>{title}</p>
         ) : null}
         {description ? (

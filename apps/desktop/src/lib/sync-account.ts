@@ -1,6 +1,6 @@
 const inFlight = new Map<string, Promise<void>>();
 
-// Switching accounts can mount the background listener and the vault picker together.
+// Manual refresh, background sync and CloudBlink import can all overlap.
 export function syncAccount(accountId: string) {
   const pending = inFlight.get(accountId);
   if (pending) return pending;

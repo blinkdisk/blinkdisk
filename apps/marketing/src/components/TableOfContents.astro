@@ -1,96 +1,141 @@
 ---
-type Heading = {
-  depth: number;
-  slug: string;
-  text: string;
-};
+import ChevronDownIcon from "@lucide/astro/icons/chevron-down";
 
-type Props = {
-  headings: Heading[];
-};
-
+type Heading = { depth: number; slug: string; text: string };
+type Props = { headings: Heading[] };
 const { headings } = Astro.props;
-
-const filteredHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const sections = headings.filter(({ depth }) => depth === 2 || depth === 3);
 ---
 
-{
-  filteredHeadings.length > 0 && (
-    <nav class="toc sticky top-32">
-      <h2 class="text-foreground/60 mb-4 text-sm font-medium">On this page</h2>
-      <ul class="space-y-2">
-        {filteredHeadings.map((heading) => (
-          <li>
-            <a
-              href={`#${heading.slug}`}
-              data-toc-link={heading.slug}
-              class:list={[
-                "toc-link text-foreground/60 hover:text-foreground block text-sm transition-colors",
-                { "pl-4": heading.depth === 3 },
-              ]}
-            >
-              {heading.text}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
-
+{sections.length > 0 && (
+  <nav aria-label="On this page" class="toc sticky">
+    <h2>On this page</h2>
+    <button type="button" aria-expanded="false" aria-controls="sections">
+      On this page <ChevronDownIcon size={18} />
+    </button>
+    <ul id="sections">
+      {sections.map(({ slug, text, depth }) => (
+        <li>
+          <a
+            href={`#${slug}`}
+            data-toc-link={slug}
+            class:list={{ sub: depth === 3 }}
+          >
+            {text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
 <style>
-  .toc-link.active {
-    color: var(--foreground);
+  .toc {
+    position: static;
+    overflow-wrap: anywhere;
+    font-size: 0.91rem;
+  }
+  h2,
+  button {
+    font-weight: 600;
+  }
+  button {
+    display: none;
+    cursor: pointer;
+    background: var(--secondary);
+    border-radius: 0.85rem;
+    padding: 1rem;
+  }
+  ul {
+    margin-top: 0.75rem;
+  }
+  a {
+    display: block;
+    color: var(--muted-foreground);
+    padding: 0.43rem 0 0.43rem 1rem;
+    border-left: 2px solid var(--border);
+  }
+  a.sub {
+    padding-left: 2rem;
+    font-size: 0.85rem;
+  }
+  a:hover,
+  a[aria-current] {
+    color: var(--link);
+  }
+  a[aria-current] {
+    border-color: var(--link);
+    font-weight: 500;
+  }
+  @media (width>=60rem) {
+    .toc {
+      position: sticky;
+      top: calc(var(--nav-height) + 1.5rem);
+      grid-column: 2;
+      max-height: calc(100dvh - var(--nav-height) - 3rem);
+      overflow: auto;
+      padding: 0.25rem 0.4rem;
+    }
+  }
+  @media (width<60rem) {
+    .ready button {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .ready h2,
+    .ready button[aria-expanded="false"] + ul {
+      display: none;
+    }
+    button[aria-expanded="true"] :global(svg) {
+      rotate: 180deg;
+    }
   }
 </style>
-
 <script>
-  function initTOC() {
-    const links =
-      document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]");
-    if (links.length === 0) return;
-
-    const slugs = Array.from(links).map((link) => link.dataset.tocLink!);
-    const headings = slugs
-      .map((slug) => document.getElementById(slug))
-      .filter((el): el is HTMLElement => el !== null);
-
-    if (headings.length === 0) return;
-
-    let currentActive: string | null = null;
-
-    function setActive(slug: string | null) {
-      if (currentActive === slug) return;
-      currentActive = slug;
-
-      links.forEach((link) => {
-        if (link.dataset.tocLink === slug) {
-          link.classList.add("active");
-        } else {
-          link.classList.remove("active");
-        }
-      });
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visibleEntries = entries.filter((e) => e.isIntersecting);
-        if (visibleEntries.length > 0) {
-          const topEntry = visibleEntries.reduce((a, b) =>
-            a.boundingClientRect.top < b.boundingClientRect.top ? a : b,
-          );
-          setActive(topEntry.target.id);
-        }
-      },
-      {
-        rootMargin: "-80px 0px -70% 0px",
-        threshold: 0,
-      },
+  const toc = document.querySelector<HTMLElement>(".toc");
+  if (toc) {
+    const button = toc.querySelector("button")!;
+    const links = [
+      ...toc.querySelectorAll<HTMLAnchorElement>("[data-toc-link]"),
+    ];
+    const targets = links.map((link) => ({
+      link,
+      heading: document.getElementById(link.dataset.tocLink!),
+    }));
+    toc.classList.add("ready");
+    button.addEventListener("click", () =>
+      button.setAttribute(
+        "aria-expanded",
+        String(button.getAttribute("aria-expanded") !== "true"),
+      ),
     );
-
-    headings.forEach((heading) => observer.observe(heading));
+    toc.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("a"))
+        button.setAttribute("aria-expanded", "false");
+    });
+    const header = document.querySelector("#landing-header");
+    let active: HTMLAnchorElement | undefined;
+    function update() {
+      const boundary = (header?.clientHeight ?? 0) + 64;
+      const current = targets.findLast(
+        ({ heading }) =>
+          heading && heading.getBoundingClientRect().top <= boundary,
+      )?.link;
+      if (current === active) return;
+      active?.removeAttribute("aria-current");
+      active = current;
+      if (!active) return;
+      active.setAttribute("aria-current", "location");
+      if (toc && toc.scrollHeight > toc.clientHeight) {
+        const offset =
+          active.getBoundingClientRect().top - toc.getBoundingClientRect().top;
+        if (offset < 0 || offset + active.offsetHeight > toc.clientHeight)
+          toc.scrollTop += offset - toc.clientHeight / 2;
+      }
+    }
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    update();
   }
-
-  initTOC();
-  document.addEventListener("astro:page-load", initTOC);
 </script>

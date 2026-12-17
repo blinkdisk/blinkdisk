@@ -122,6 +122,9 @@ it.each([
   {},
   { uniqueID: "" },
   { uniqueID: "###" },
+  { ...empty, uniqueID: "" },
+  { ...empty, uniqueID: null },
+  { ...empty, uniqueID: "###" },
   { code: "OFFLINE" },
 ])("never creates on an ambiguous probe result %j", async (result) => {
   validate.mockResolvedValue(result);

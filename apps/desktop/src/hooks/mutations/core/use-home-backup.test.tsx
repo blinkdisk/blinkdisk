@@ -1,12 +1,16 @@
+// @vitest-environment jsdom
+
 import type { ZVaultType } from "@blinkdisk/schemas/vault";
 import { useHomeBackup } from "@desktop/hooks/mutations/core/use-home-backup";
 import { useBackupHealth } from "@desktop/hooks/queries/use-backup-health";
 import { getBackupStartCoordinator } from "@desktop/lib/backup-start-latch";
+import { mount } from "@desktop/test/mount";
 import {
   onlineManager,
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
+import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const mocks = vi.hoisted(() => ({
@@ -44,6 +48,7 @@ const source = { host: "laptop", userName: "alex", path: "/documents" };
 const idle = { source, status: "IDLE" };
 const profile = { localHost: source.host, localUsername: source.userName };
 const status = vi.fn();
+const os = { hostName: vi.fn(), userName: vi.fn() };
 
 function renderHome(vaultIds = ids) {
   let action!: ReturnType<typeof useHomeBackup>;
@@ -65,9 +70,36 @@ async function settled() {
   await vi.waitFor(() => expect(client.isMutating()).toBe(0));
 }
 
+async function expectHealthUpdateToReleaseStart(id: string) {
+  const coordinator = getBackupStartCoordinator(id);
+  const vaults = [{ id }] as ZVaultType[];
+  function Probe() {
+    const { queries } = useBackupHealth(vaults, { watch: false });
+    useHomeBackup(vaults, queries);
+    return null;
+  }
+  const home = () => (
+    <QueryClientProvider client={client}>
+      <Probe />
+    </QueryClientProvider>
+  );
+  const { rerender } = await mount(home());
+  expect(coordinator.get()).toBe(true);
+  mocks.get.mockResolvedValue({
+    data: { ...profile, sources: [{ ...idle, status: "PENDING" }] },
+  });
+  await act(async () => {
+    await client.refetchQueries({ type: "active" });
+  });
+  await rerender(home());
+  expect(coordinator.get()).toBe(false);
+}
+
 beforeEach(() => {
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  vi.clearAllMocks();
+  client = new QueryClient({
+    defaultOptions: { queries: { retry: false, refetchOnMount: false } },
+  });
+  vi.resetAllMocks();
   mocks.account = "local";
   mocks.findOne.mockReturnValue({ status: "ACTIVE" });
   status.mockResolvedValue({ status: "RUNNING" });
@@ -75,14 +107,12 @@ beforeEach(() => {
   mocks.post.mockResolvedValue({
     data: { sources: { "alex@laptop:/documents": { success: true } } },
   });
-  vi.stubGlobal("window", {
-    location: { hash: "#/local" },
-    electron: {
-      vault: { status },
-      store: {
-        get: (key: string) =>
-          key === "currentAccountId" ? mocks.account : true,
-      },
+  window.location.hash = "#/local";
+  vi.stubGlobal("electron", {
+    vault: { status },
+    os,
+    store: {
+      get: (key: string) => (key === "currentAccountId" ? mocks.account : true),
     },
   });
 });
@@ -117,11 +147,8 @@ describe("Back up all from Home", () => {
     expect(mocks.toast.warning).not.toHaveBeenCalled();
     expect(mocks.toast.info).not.toHaveBeenCalled();
     expect(getBackupStartCoordinator("cloud").get()).toBe(false);
-    const coordinator = getBackupStartCoordinator("drive");
-    expect(coordinator.get()).toBe(true);
-    coordinator.observe([{ id: "alex@laptop:/documents", status: "PENDING" }]);
-    expect(coordinator.get()).toBe(false);
     expect(renderHome().hasSources).toBe(true);
+    await expectHealthUpdateToReleaseStart("drive");
   });
 
   it("never tries an upload when the last eligible source was paused in Policies", async () => {
@@ -238,6 +265,7 @@ describe("Back up all from Home", () => {
   it.each([
     "PENDING",
     "UPLOADING",
+    "PAUSED",
   ])("doesn’t enqueue another run for a newly %s source", async (state) => {
     mocks.get.mockResolvedValueOnce({
       data: { ...profile, sources: [{ ...idle, status: state }] },
@@ -246,6 +274,16 @@ describe("Back up all from Home", () => {
     await settled();
     expect(mocks.post).toHaveBeenCalledOnce();
     expect(mocks.post.mock.calls[0]?.[0]).toBe("cloud");
+    expect(mocks.toast.info).not.toHaveBeenCalled();
+  });
+
+  it("reports busy if no vault could start because all backups are running", async () => {
+    mocks.get.mockResolvedValue({
+      data: { ...profile, sources: [{ ...idle, status: "UPLOADING" }] },
+    });
+    renderHome().backUpAll();
+    await settled();
+    expect(mocks.post).not.toHaveBeenCalled();
     expect(mocks.toast.info).toHaveBeenCalledWith("busy");
   });
 
@@ -263,12 +301,39 @@ describe("Back up all from Home", () => {
     expect(mocks.post).toHaveBeenCalledOnce();
     expect(mocks.toast.warning).toHaveBeenCalledWith("partial");
     expect(mocks.toast.error).not.toHaveBeenCalled();
-    const coordinator = getBackupStartCoordinator("cloud");
-    coordinator.observe([{ id: "alex@laptop:/documents", status: "PENDING" }]);
-    expect(coordinator.get()).toBe(false);
+    await expectHealthUpdateToReleaseStart("cloud");
   });
 
-  it("never sends an unfiltered upload when the core has no local profile", async () => {
+  it("fills only missing profile fields using the matching vault's OS overrides", async () => {
+    os.hostName.mockImplementation((id) =>
+      id === "drive" ? source.host : "other",
+    );
+    os.userName.mockImplementation((id) =>
+      id === "cloud" ? source.userName : "other",
+    );
+    mocks.get.mockImplementation(async (id) => ({
+      data: {
+        ...(id === "drive"
+          ? { localUsername: source.userName }
+          : { localHost: source.host }),
+        sources: [idle],
+      },
+    }));
+    renderHome().backUpAll();
+    await settled();
+    expect(os.hostName).toHaveBeenCalledExactlyOnceWith("drive");
+    expect(os.userName).toHaveBeenCalledExactlyOnceWith("cloud");
+    expect(mocks.post.mock.calls).toEqual(
+      ids.map((id) => [
+        id,
+        "/api/v1/sources/upload",
+        {},
+        { params: { host: source.host, userName: source.userName } },
+      ]),
+    );
+  });
+
+  it("never sends an unfiltered upload when neither the core nor Electron can determine the local profile", async () => {
     mocks.get.mockResolvedValue({ data: { sources: [idle] } });
     renderHome().backUpAll();
     await settled();

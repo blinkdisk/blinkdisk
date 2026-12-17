@@ -28,6 +28,7 @@ export function VaultFailed() {
 
   return (
     <Empty
+      heading="h1"
       title={t("error:VAULT_SERVER_UNAVAILABLE.title")}
       description={t("error:VAULT_SERVER_UNAVAILABLE.description")}
       icon={<Artwork name="lantern" className="size-22" />}

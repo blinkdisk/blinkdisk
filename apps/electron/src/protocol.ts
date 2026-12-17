@@ -89,8 +89,8 @@ export function listenProtocol() {
     } else if (host === PROTOCOL_VAULT_NS) {
       const vaultId = req.headers.get("vault-id") || "";
       try {
-        const data = req.body ? await new Response(req.body).text() : undefined;
         const vault = getVault(vaultId);
+        const data = req.body ? await new Response(req.body).text() : undefined;
         const res = await fetchVaultRaw(vault, {
           method: req.method as "GET" | "POST" | "PUT" | "DELETE",
           path: `${pathname}${search}`,

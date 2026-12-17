@@ -112,6 +112,31 @@ describe("CloudBlink storage summary", () => {
     expect(renderSetup()).toContain("start-trial");
   });
 
+  it("blocks setup when existing storage has zero capacity", () => {
+    state.space = { capacity: 0, used: 0 };
+    const markup = renderSetup(vi.fn());
+    expect(markup).not.toContain("<form");
+    expect(markup).toContain("noSpace");
+    expect(markup).toContain("viewPlan");
+    state.subscription = { status: "PAST_DUE" };
+    expect(renderSetup()).toContain("pastDue.title");
+    expect(renderSetup()).not.toContain("<form");
+  });
+
+  it("does not trust stale space when a subscription is invalid or failed to refresh", () => {
+    state.space = { capacity: 1000, used: 400 };
+    state.subscription = { status: "CANCELED" };
+    expect(renderSetup()).toContain("loadError");
+    expect(renderSetup()).not.toContain("<form");
+    state.subscription = null;
+    state.subscriptionError = new Error("offline");
+    expect(renderSetup()).toContain("loadError");
+    expect(renderSetup()).not.toContain("<form");
+    expect(renderNote(true, state.space)).toBe("managed");
+    state.subscriptionError = null;
+    expect(renderSetup()).toContain("use-storage");
+  });
+
   it("only offers a trial to new accounts", () => {
     const trial = `${TRIAL_DAYS} ${formatSize(TRIAL_STORAGE)}`;
     expect(renderNote(false)).toBe(`newAccountTrial ${trial}`);

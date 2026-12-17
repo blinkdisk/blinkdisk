@@ -13,8 +13,7 @@ export default function CodeStatsClient() {
   const [files, setFiles] = useState<CodeStatsFile[]>([]);
 
   return (
-    <div className="py-page flex min-h-screen flex-col items-center">
-      <div className="mt-auto"></div>
+    <div className="wrap py-page">
       {!files.length ? (
         <CodeStatsForm setFiles={setFiles} setRepository={setRepository} />
       ) : (
@@ -27,7 +26,6 @@ export default function CodeStatsClient() {
           }}
         />
       )}
-      <div className="mb-auto"></div>
     </div>
   );
 }

@@ -51,8 +51,10 @@ export function useDeletePolicy({
       if (target.kind === "DRAFT_SOURCE") {
         const tree = queryClient.getQueryState<PolicyTreePolicy[]>(treeKey);
         if (
-          tree?.status === "error" ||
-          tree?.data?.some((policy) =>
+          tree?.status !== "success" ||
+          tree.isInvalidated ||
+          !Array.isArray(tree.data) ||
+          tree.data.some((policy) =>
             isPolicyTargetEqual(
               parseKopiaPolicyTarget(policy.target, policy.draft),
               target,

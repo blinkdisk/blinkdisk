@@ -19,6 +19,8 @@ const site = "https://blinkdisk.com";
 export default defineConfig({
   site,
   output: "static",
+  // Keep word boundaries around inline links when templates wrap across lines.
+  compressHTML: true,
   prefetch: true,
   trailingSlash: "never",
   markdown: {
@@ -166,6 +168,24 @@ export default defineConfig({
     },
   },
   vite: {
+    // Builds and type checks otherwise replace the running dev worker's dependencies.
+    cacheDir:
+      process.env.NODE_ENV === "development"
+        ? "node_modules/.vite-dev"
+        : "node_modules/.vite",
+    environments: {
+      // Node prerendering must share Astro's dev manifest with the dev server.
+      prerender: { optimizeDeps: { noDiscovery: true } },
+      ssr: {
+        optimizeDeps: {
+          include: [
+            "astro/app/manifest",
+            "astro/logger/console",
+            "astro/logger/json",
+          ],
+        },
+      },
+    },
     build: {
       target: "esnext",
       sourcemap: "hidden",

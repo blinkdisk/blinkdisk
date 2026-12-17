@@ -221,12 +221,15 @@ describe("backup issue details", () => {
     });
   });
 
-  it("shows retained errors after a newer successful snapshot was deleted", () => {
+  it.each([
+    "2026-10-24T10:00:59Z",
+    "2026-10-25T10:00:00Z",
+  ])("shows retained errors after a deleted success that started at %s", (startTime) => {
     const partial = partialSource();
     partial.lastBackupOutcome = {
       id: "removed-success",
       status: "SUCCESS",
-      startTime: "2026-10-25T10:00:00Z",
+      startTime,
       endTime: "2026-10-25T10:02:00Z",
     };
     expect(getBackupIssue(partial)?.kind).toBe("partial");

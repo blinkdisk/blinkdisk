@@ -141,11 +141,17 @@ export function BackupAllButton({
   );
 }
 
-export function ResumeBackups({ className }: { className?: string }) {
+export function ResumeBackups({
+  className,
+  network = true,
+}: {
+  className?: string;
+  network?: boolean;
+}) {
   const { t } = useAppTranslation("settings.backupPause");
   const pause = useBackupPause();
   if (!pause?.data?.until) return null;
-  const { battery, metered } = scheduledHolds(pause.data, true);
+  const { battery, metered } = scheduledHolds(pause.data, network);
 
   return (
     <Button
@@ -226,7 +232,7 @@ export function BackupPauseNotice({
           {t("retry")}
         </Button>
       ) : (
-        <ResumeBackups />
+        <ResumeBackups network={network} />
       )}
     </div>
   );

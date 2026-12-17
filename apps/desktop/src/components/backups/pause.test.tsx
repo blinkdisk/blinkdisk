@@ -88,6 +88,16 @@ const start = (
   <BackupAllButton busy={false} onClick={vi.fn()} icon={<span />} />
 );
 
+function renderEnabledStart() {
+  mocks.buttons.mockClear();
+  const menu = render(start);
+  expect(menu).toContain("overview.sources.backupAll");
+  expect(mocks.buttons).toHaveBeenCalledWith(
+    expect.objectContaining({ onClick: start.props.onClick, disabled: false }),
+  );
+  return menu;
+}
+
 it.each([
   15, 60, 240,
 ])("can stop a running backup for %i minutes, including offline", async (minutes) => {
@@ -124,10 +134,7 @@ it("clears only the timer on resume, showing the automatic hold that remains", a
   await vi.waitFor(() => expect(client.isMutating()).toBe(0));
   expect(mocks.set).toHaveBeenCalledWith({ until: null });
   expect(render(notice)).toContain("battery.active");
-  const menu = render(start);
-  expect(menu).toContain("overview.sources.backupAll");
-  expect(menu).toContain("explanationOverlap");
-  expect(mocks.buttons.mock.calls[1]?.[0].disabled).toBe(false);
+  expect(renderEnabledStart()).toContain("explanationOverlap");
 });
 
 it("offers an indefinite pause in both menus and resumes without rendering a time", async () => {
@@ -185,8 +192,23 @@ it("shows network holds only for affected destinations and keeps manual backup a
       pauseOnBattery: true,
     }),
   ).toContain("both");
-  expect(render(start)).toContain("overview.sources.backupAll");
-  expect(mocks.buttons.mock.calls[0]?.[0].disabled).toBe(false);
+  renderEnabledStart();
+});
+
+it.each([
+  [Date.now() + 60_000, "endTimer"],
+  ["indefinite", "endManual"],
+] as const)("keeps a local resume action independent of a metered hold during %s", (until, overlap) => {
+  const local = render(<BackupPauseNotice network={false} />, {
+    until,
+    pauseOnMetered: true,
+    metered: true,
+  });
+  expect(local).toContain("resume");
+  expect(local).not.toContain("overlap");
+  expect(local).not.toContain(overlap);
+  expect(render(<BackupPauseNotice network />)).toContain(overlap);
+  expect(render(<BackupPauses />)).toContain(overlap);
 });
 
 it("saves only the changed preference and identifies unavailable OS information", async () => {

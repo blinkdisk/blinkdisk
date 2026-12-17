@@ -2,17 +2,8 @@ import { useCreateVaultDialog } from "@desktop/hooks/state/use-create-vault-dial
 import { useAccountId } from "@desktop/hooks/use-account-id";
 
 export function useNewVault() {
-  const { openCreateVault } = useCreateVaultDialog();
+  const { openCreateVault, openCloudBlinkVault } = useCreateVaultDialog();
   const { isOnlineAccount } = useAccountId();
 
-  return () =>
-    openCreateVault(
-      isOnlineAccount
-        ? {
-            step: "DETAILS",
-            provider: "CLOUDBLINK",
-            autoSelectedProvider: true,
-          }
-        : undefined,
-    );
+  return () => (isOnlineAccount ? openCloudBlinkVault() : openCreateVault());
 }

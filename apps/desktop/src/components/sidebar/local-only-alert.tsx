@@ -12,7 +12,11 @@ export function SidebarLocalOnlyAlert() {
   );
 
   return (
-    <div className="surface relative rounded-[14px] p-3.5 compact:p-3">
+    <div
+      role="note"
+      aria-label={t("sidebar:links.cloudblink")}
+      className="surface relative rounded-[14px] p-3.5 compact:p-3"
+    >
       <Button
         variant="ghost"
         size="icon-xs"

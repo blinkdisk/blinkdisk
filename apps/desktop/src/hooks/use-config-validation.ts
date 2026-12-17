@@ -96,7 +96,7 @@ export function useConfigValidation<T extends ProviderConfig>(
         probeOnly: true,
       });
       if (!current()) return;
-      if (result.code === "NOT_INITIALIZED" && !result.uniqueID) {
+      if (result.code === "NOT_INITIALIZED" && result.uniqueID === undefined) {
         if (action === "IMPORT") {
           setIssue({ code: "VAULT_NOT_FOUND" });
           return;

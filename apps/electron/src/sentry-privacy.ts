@@ -3,6 +3,7 @@ import {
   extractErrorMessage,
   getErrorCode,
   mapCoreErrorCode,
+  systemErrorCodes,
 } from "@blinkdisk/utils/error";
 import type {
   Breadcrumb,
@@ -33,18 +34,7 @@ const diagnosticCodes = new Set([
   "ACCOUNT_SYNC_FAILED",
   "NO_STORAGE",
   "SPACE_NOT_FOUND",
-  "ENOENT",
-  "EACCES",
-  "EPERM",
-  "ENOSPC",
-  "EIO",
-  "EBUSY",
-  "EEXIST",
-  "ECONNREFUSED",
-  "ECONNRESET",
-  "EPIPE",
-  "ENOTFOUND",
-  "ETIMEDOUT",
+  ...systemErrorCodes,
 ]);
 
 export function diagnosticCode(error: unknown) {

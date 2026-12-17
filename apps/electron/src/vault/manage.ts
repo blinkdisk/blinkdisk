@@ -6,6 +6,7 @@ import type { ZVaultOptionsType } from "@blinkdisk/schemas/vault";
 import { getAccountCache } from "@electron/cache";
 import { collections } from "@electron/db";
 import { log } from "@electron/log";
+import { clearPasswordCache } from "@electron/password";
 import { getHostName, getUserName } from "@electron/profile";
 import {
   getVaultPauseMode,
@@ -34,6 +35,8 @@ type RepoResponse = {
 };
 const launches = new Map<string, Promise<RepoResponse>>();
 const configuring = new Set<VaultInstance>();
+// The worker can exit before the renderer asks us to discard its saved password.
+const unpublishedImports = new Set<string>();
 let generation = 0;
 
 function stopWorker(vault: VaultInstance) {
@@ -47,6 +50,7 @@ function withVault(
   id: string,
   provider: StorageProviderType,
   configure?: (vault: VaultInstance) => Promise<unknown>,
+  importing = false,
 ) {
   const startedIn = generation;
   async function run(): Promise<RepoResponse> {
@@ -78,6 +82,8 @@ function withVault(
       if (existing || response.error || response.code) return response;
 
       vaults[id] = vault;
+      if (importing) unpublishedImports.add(id);
+      else unpublishedImports.delete(id);
       vaultStartupStates.delete(id);
       child.once("exit", () => {
         if (vaults[id] !== vault) return;
@@ -181,42 +187,63 @@ export async function connectVault({
   token?: string | null;
   expectedUniqueID?: string;
 }) {
-  try {
-    return await withVault(id, provider, async (vault) => {
-      const response = (await fetchVault(vault, {
-        method: "POST",
-        path: "/api/v1/repo/connect",
-        data: {
-          ...(expectedUniqueID !== undefined && { expectedUniqueID }),
-          clientOptions: {
-            description: name,
-            username: getUserName(id),
-            hostname: getHostName(id),
-          },
-          storage: {
-            type: mapProviderType(provider),
-            config: mapConfigFields(provider, config, version, token),
-          },
-          password,
+  async function connect(vault: VaultInstance) {
+    const response = (await fetchVault(vault, {
+      method: "POST",
+      path: "/api/v1/repo/connect",
+      data: {
+        ...(expectedUniqueID !== undefined && { expectedUniqueID }),
+        clientOptions: {
+          description: name,
+          username: getUserName(id),
+          hostname: getHostName(id),
         },
-      })) as RepoResponse;
-      if (
-        expectedUniqueID !== undefined &&
-        !response?.error &&
-        !response?.code
-      ) {
-        if (response?.connected !== true) throw vaultUnavailable();
-        if (!expectedUniqueID || response.uniqueID !== expectedUniqueID)
-          return {
-            error: "The selected repository has changed",
-            code: "REPOSITORY_ID_MISMATCH",
-          };
-      }
-      return response;
-    });
+        storage: {
+          type: mapProviderType(provider),
+          config: mapConfigFields(provider, config, version, token),
+        },
+        password,
+      },
+    })) as RepoResponse;
+    if (expectedUniqueID !== undefined && !response?.error && !response?.code) {
+      if (response?.connected !== true) throw vaultUnavailable();
+      if (!expectedUniqueID || response.uniqueID !== expectedUniqueID)
+        return {
+          error: "The selected repository has changed",
+          code: "REPOSITORY_ID_MISMATCH",
+        };
+    }
+    return response;
+  }
+  try {
+    return await withVault(
+      id,
+      provider,
+      connect,
+      expectedUniqueID !== undefined,
+    );
   } catch (e) {
     const error = asVaultError(e);
     return { error: error.message, code: error.code };
+  }
+}
+
+export async function rollbackVaultImport(id: string) {
+  if (!unpublishedImports.delete(id) || getActiveVaults().has(id)) return;
+  const vault = vaults[id];
+
+  // Only release this import's local connection. The repository belongs to the user.
+  try {
+    if (!vault) return;
+    await fetchVault(vault, {
+      method: "POST",
+      path: "/api/v1/repo/disconnect",
+    });
+  } catch {
+    log.warn("Could not disconnect the unpublished vault");
+  } finally {
+    if (vault && vaults[id] === vault) stopVault(id);
+    if (!vaults[id] && !getActiveVaults().has(id)) clearPasswordCache(id);
   }
 }
 
@@ -255,6 +282,7 @@ function getActiveVaults() {
 
 async function reconcileVaults(startedIn: number, vaultId?: string) {
   const active = getActiveVaults();
+  for (const id of active.keys()) unpublishedImports.delete(id);
 
   // Prune before awaiting launches. A newly connected vault may be added
   // while a different engine is starting and won't be in this snapshot.
@@ -288,6 +316,7 @@ export function stopAllVaults() {
   cancelPendingVaultStarts();
   for (const vault of configuring) stopWorker(vault);
   configuring.clear();
+  unpublishedImports.clear();
   Object.keys(vaults).forEach(stopVault);
   vaultStartupStates.clear();
   stopValidationVault();

@@ -2,6 +2,7 @@
 import { getCollection } from "astro:content";
 import { MARKETING_URL } from "astro:env/server";
 import ArrowRightIcon from "@lucide/astro/icons/arrow-right";
+import SearchIcon from "@lucide/astro/icons/search";
 import { getGlossaryIndexStructuredData } from "@marketing/data/glossary";
 import DefaultLayout from "@marketing/layouts/DefaultLayout.astro";
 
@@ -13,14 +14,13 @@ const sortedTerms = terms.sort((a, b) =>
   a.data.term.localeCompare(b.data.term),
 );
 
-const termsWithLetterMarkers = sortedTerms.map((term, index) => {
-  const firstLetter = term.data.term[0].toUpperCase();
-  const prevLetter =
-    index > 0 ? sortedTerms[index - 1].data.term[0].toUpperCase() : null;
-  const isNewLetter = firstLetter !== prevLetter;
-  return { ...term, firstLetter, isNewLetter };
-});
-
+const groups = new Map<string, typeof terms>();
+for (const entry of sortedTerms) {
+  const letter = entry.data.term[0].toUpperCase();
+  const group = groups.get(letter) ?? [];
+  group.push(entry);
+  groups.set(letter, group);
+}
 const siteUrl = MARKETING_URL ?? "https://blinkdisk.com";
 const structuredData = getGlossaryIndexStructuredData(
   sortedTerms.map((t) => ({
@@ -38,70 +38,204 @@ const structuredData = getGlossaryIndexStructuredData(
   description="A comprehensive glossary of backup, storage, security, and data protection terms. Learn what terms like offsite backup, deduplication, and end-to-end encryption mean."
   structuredData={structuredData}
 >
-  <section class="pt-page pb-page w-content mx-auto">
-    <header class="mb-16 text-center">
-      <h1
-        class="text-primary mb-4 inline-block text-xs font-semibold uppercase tracking-widest sm:text-sm sm:tracking-[0.2rem]"
-      >
-        Backup Glossary
-      </h1>
-      <p class="text-foreground mb-4 text-4xl font-bold md:text-5xl">
-        Terms & Definitions
-      </p>
-      <p class="text-muted-foreground mx-auto max-w-lg text-lg">
-        Learn the key concepts behind backup, storage, security, and data
-        protection.
-      </p>
+  <div class="wrap py-page">
+    <header class="masthead">
+      <div class="souvenir books" aria-hidden="true"></div>
+      <div>
+        <h1 class="page-title">Backup glossary</h1>
+        <p class="page-lead">
+          A guide to the words you’ll see when backing up, storing and restoring
+          your files.
+        </p>
+      </div>
     </header>
-
-    {
-      sortedTerms.length > 0 ? (
-        <div class="relative mx-auto max-w-2xl">
-          <div class="bg-primary/40 absolute bottom-0 left-0 top-0 hidden w-px md:block" />
-
-          <div class="space-y-1">
-            {termsWithLetterMarkers.map(
-              ({ data, firstLetter, isNewLetter }) => (
-                <>
-                  {isNewLetter && (
-                    <div class="flex items-center gap-4 pb-4 pt-8 first:pt-0">
-                      <div class="bg-card border-primary/20 relative flex size-12 items-center justify-center rounded-xl border md:-ml-6">
-                        <span class="text-primary text-xl font-bold">
-                          {firstLetter}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-                  <a
-                    href={`/glossary/${data.slug}`}
-                    class="hover:border-border hover:bg-card/80 group relative flex items-center gap-4 rounded-xl border border-transparent bg-transparent p-4 transition-all hover:shadow-sm md:ml-4"
-                    data-astro-prefetch
-                  >
-                    <div class="min-w-0 flex-1">
-                      <h3 class="text-foreground text-lg font-semibold">
-                        {data.term}
-                      </h3>
-                      <p class="text-muted-foreground mt-1 line-clamp-1 text-sm sm:line-clamp-2">
-                        {data.summary}
-                      </p>
-                    </div>
-                    <div class="text-muted-foreground flex flex-shrink-0 items-center gap-2">
-                      <span class="hidden text-sm sm:inline">Read more</span>
-                      <ArrowRightIcon class="size-4" />
-                    </div>
-                  </a>
-                </>
-              ),
-            )}
+    <div id="lookup" hidden>
+      <label>
+        <SearchIcon size={20} aria-hidden="true" />
+        <input
+          type="search"
+          aria-label="Search terms and definitions"
+          placeholder="Search terms and definitions"
+        />
+        <output aria-live="polite"></output>
+      </label>
+      <div id="empty" hidden>
+        No matching terms. <button class="text-link">Clear search</button>
+      </div>
+    </div>
+    <nav aria-label="Jump to a letter">
+      {[...groups.keys()].map((letter) => (
+        <a href={`#letter-${letter}`}>{letter}</a>
+      ))}
+    </nav>
+    <div class="dictionary">
+      {[...groups].map(([letter, entries]) => (
+        <section id={`letter-${letter}`}>
+          <h2>{letter}</h2>
+          <div>
+            {entries.map(({ data }) => (
+              <a class="entry" href={`/glossary/${data.slug}`}>
+                <div>
+                  <h3>{data.term}</h3>
+                  <p>{data.summary}</p>
+                </div>
+                <ArrowRightIcon size={20} />
+              </a>
+            ))}
           </div>
-        </div>
-      ) : (
-        <div class="py-16 text-center">
-          <p class="text-muted-foreground text-lg">
-            No glossary terms yet. Check back soon!
-          </p>
-        </div>
-      )
-    }
-  </section>
+        </section>
+      ))}
+      {!terms.length && <p>No glossary terms yet.</p>}
+    </div>
+  </div>
 </DefaultLayout>
+<script>
+  const lookup = document.querySelector<HTMLElement>("#lookup")!;
+  const input = lookup.querySelector("input")!;
+  const groups = [
+    ...document.querySelectorAll<HTMLElement>(".dictionary section"),
+  ].map((group) => ({
+    group,
+    letter: document.querySelector<HTMLAnchorElement>(
+      `a[href="#${CSS.escape(group.id)}"]`,
+    )!,
+    entries: [...group.querySelectorAll<HTMLAnchorElement>(".entry")],
+  }));
+  function filter() {
+    const query = input.value.toLowerCase().trim();
+    let total = 0;
+    for (const { group, letter, entries } of groups) {
+      for (const entry of entries) {
+        entry.hidden = !entry.textContent.toLowerCase().includes(query);
+        if (!entry.hidden) total++;
+      }
+      letter.hidden = group.hidden = entries.every((entry) => entry.hidden);
+    }
+    lookup.querySelector("output")!.value =
+      `${total} ${total === 1 ? "term" : "terms"}`;
+    lookup.querySelector<HTMLElement>("#empty")!.hidden = total !== 0;
+  }
+  lookup.hidden = false;
+  input.addEventListener("input", filter);
+  lookup.querySelector("button")!.addEventListener("click", () => {
+    input.value = "";
+    filter();
+    input.focus();
+  });
+  filter();
+</script>
+<style>
+  label {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 1.3rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    color: var(--muted-foreground);
+    box-shadow: 0 2px 6px #0001;
+  }
+  label:focus-within {
+    border-color: var(--link);
+  }
+  label input {
+    flex: 1;
+    min-width: 0;
+    height: 3.75rem;
+    color: var(--foreground);
+  }
+  #lookup input:focus-visible {
+    outline: none;
+  }
+  output {
+    font-size: 0.875rem;
+  }
+  #empty {
+    padding-top: 2rem;
+  }
+  nav {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin: 1.75rem 0 2.5rem;
+  }
+  nav a {
+    color: var(--link);
+    font-weight: 600;
+    min-width: 2.55rem;
+    padding: 0.5rem;
+    text-align: center;
+    border-radius: 0.75rem;
+    background: var(--secondary);
+  }
+  nav a:hover {
+    color: white;
+    background: var(--primary);
+  }
+  section:not([hidden]) {
+    display: grid;
+    grid-template-columns: clamp(3rem, 12vw, 9rem) 1fr;
+    border-top: 1px solid var(--border);
+  }
+  h2 {
+    font-size: clamp(1.75rem, 4vw, 3rem);
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    color: var(--link);
+    padding-top: 1.55rem;
+  }
+  .entry:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.65rem;
+  }
+  .entry:not([hidden]) ~ .entry {
+    border-top: 1px solid var(--border);
+  }
+  .entry :global(svg) {
+    color: var(--muted-foreground);
+    flex: none;
+    transition: transform 0.25s;
+  }
+  .entry:hover :global(svg) {
+    transform: translateX(0.3rem);
+    color: var(--link);
+  }
+  .entry:hover h3 {
+    color: var(--link);
+  }
+  h3 {
+    font-weight: 600;
+    font-size: clamp(1.22rem, 2.4vw, 1.55rem);
+    letter-spacing: -0.035em;
+    line-height: 1.25;
+  }
+  p {
+    color: var(--muted-foreground);
+    line-height: 1.6;
+    margin-top: 0.45rem;
+    max-width: 45rem;
+  }
+  @media (width<36rem) {
+    output {
+      position: absolute;
+      clip-path: inset(50%);
+    }
+    .entry:not([hidden]) {
+      gap: 0.65rem;
+    }
+    .entry p {
+      font-size: 0.94rem;
+    }
+    nav {
+      gap: 0.25rem;
+    }
+    nav a {
+      min-width: 2.25rem;
+    }
+  }
+</style>

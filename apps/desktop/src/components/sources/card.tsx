@@ -1,4 +1,3 @@
-import { getEmojiUrl } from "@blinkdisk/components/folder-card";
 import { EMOJI_TO_HUE } from "@blinkdisk/constants/emoji";
 import type { SourceType } from "@blinkdisk/schemas/source";
 import { cn } from "@blinkdisk/utils/class";
@@ -31,7 +30,10 @@ function getFolderArt(emoji?: string) {
   const key = emoji.replaceAll("\uFE0F", "");
   if (Object.hasOwn(presets, key)) return presets[key as keyof typeof presets];
 
-  const id = getEmojiUrl(emoji)?.split("/").pop()?.replace(".svg", "");
+  // The hue table keeps variation selectors only in joined emoji sequences.
+  const id = Array.from(emoji.includes("\u200D") ? emoji : key, (char) =>
+    char.codePointAt(0)?.toString(16),
+  ).join("-");
   const hue = EMOJI_TO_HUE[id as keyof typeof EMOJI_TO_HUE];
   return { color: `hsl(${hue ?? 240} 62% 55%)`, symbol: null };
 }

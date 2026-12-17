@@ -24,7 +24,7 @@ function getCurrentBackupOutcome(source: CoreSourceItem) {
   // not hide errors in the newest version that can still be restored.
   if (
     outcome.status === "SUCCESS" &&
-    Date.parse(snapshot.endTime) < Date.parse(outcome.startTime)
+    Date.parse(snapshot.endTime) <= Date.parse(outcome.startTime)
   )
     return undefined;
 

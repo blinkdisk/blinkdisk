@@ -1,0 +1,113 @@
+---
+import PlayIcon from "@lucide/astro/icons/play";
+import XIcon from "@lucide/astro/icons/x";
+import type { Experience } from "@marketing/blog/experiences";
+
+type Props = { demo: Extract<Experience, { kind: "demo" }> };
+const { demo } = Astro.props;
+---
+<blog-demo class="block" data-source={demo.source} data-title={demo.title}>
+  <p class="text-pretty text-muted-foreground">{demo.fallback}</p>
+  <div hidden class="controls">
+    <button type="button" class="action primary-action" aria-expanded="false">
+      <PlayIcon size={17} fill="currentColor" aria-hidden="true" />
+      <XIcon size={18} aria-hidden="true" />
+      <span>Try the demo</span>
+    </button>
+    <p class="text-sm text-muted-foreground" role="status">Simulation only. Your files stay untouched.</p>
+  </div>
+</blog-demo>
+<style>
+  .controls:not([hidden]) {
+    display: flex;
+    clear: both;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .85rem 1.25rem;
+    padding-top: 1.35rem;
+  }
+  .controls .action {
+    min-height: 3rem;
+    padding-inline: 1.25rem;
+    font-weight: 700;
+  }
+  button[aria-expanded="false"] :global(svg:nth-of-type(2)),
+  button[aria-expanded="true"] :global(svg:first-of-type) { display: none; }
+  .controls p { flex: 1 1 13rem; }
+</style>
+<script>
+  customElements.define("blog-demo", class extends HTMLElement {
+    private dispose?: () => void;
+
+    disconnectedCallback() {
+      this.dispose?.();
+    }
+
+    connectedCallback() {
+      const button = this.querySelector("button")!;
+      const label = button.querySelector("span")!;
+      const status = this.querySelector<HTMLElement>('[role="status"]')!;
+      const hint = status.textContent;
+      let active: HTMLIFrameElement | undefined;
+      let port: MessagePort | undefined;
+      let timeout: number;
+      const syncTheme = () => port?.postMessage(document.documentElement.classList.contains("dark"));
+      const theme = new MutationObserver(syncTheme);
+      const toggle = (open: boolean, text: string) => {
+        button.setAttribute("aria-expanded", String(open));
+        button.classList.toggle("primary-action", !open);
+        button.classList.toggle("secondary-action", open);
+        label.textContent = text;
+      };
+      const close = (failed = false) => {
+        clearTimeout(timeout);
+        theme.disconnect();
+        port?.close();
+        active?.remove();
+        active = undefined;
+        toggle(false, failed ? "Retry demo" : "Try the demo");
+        status.textContent = failed ? "The demo couldn’t load. You can keep reading." : hint;
+      };
+      this.dispose = close;
+      this.querySelector<HTMLElement>(".controls")!.hidden = false;
+      button.onclick = async () => {
+        if (active) return close();
+        const frame = document.createElement("iframe");
+        active = frame;
+        toggle(true, "Close demo");
+        status.textContent = "Loading demo…";
+        timeout = window.setTimeout(() => close(true), 8000);
+        try {
+          const { default: shell } = await import("@marketing/components/blog/demo-frame.html?raw");
+          if (active !== frame) return;
+          const channel = new MessageChannel();
+          port = channel.port1;
+          port.onmessage = ({ data }) => {
+            if (active !== frame) return;
+            if (!Number.isFinite(data)) return close(true);
+            clearTimeout(timeout);
+            frame.height = String(Math.max(100, Math.min(560, Math.ceil(data) + 2)));
+            frame.style.visibility = "visible";
+            status.textContent = hint;
+          };
+          frame.title = this.dataset.title!;
+          frame.height = "0";
+          frame.style.visibility = "hidden";
+          frame.className = "mt-6 block w-full rounded-2xl border border-border";
+          frame.sandbox.add("allow-scripts");
+          frame.referrerPolicy = "no-referrer";
+          frame.addEventListener("load", () => {
+            if (active !== frame) return;
+            frame.contentWindow?.postMessage(this.dataset.source, "*", [channel.port2]);
+            theme.observe(document.documentElement, { attributeFilter: ["class"] });
+            syncTheme();
+          }, { once: true });
+          frame.srcdoc = shell.replaceAll("FRAME_NONCE", crypto.randomUUID());
+          this.append(frame);
+        } catch {
+          if (active === frame) close(true);
+        }
+      };
+    }
+  });
+</script>

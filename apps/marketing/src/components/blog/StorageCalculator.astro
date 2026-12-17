@@ -1,0 +1,198 @@
+---
+import type { Experience } from "@marketing/blog/experiences";
+import { projection } from "@marketing/blog/storage";
+
+type Props = { calculator: Extract<Experience, { kind: "calculator" }> };
+const { initial, monthly } = Astro.props.calculator;
+const { points, total } = projection(initial, monthly);
+---
+<blog-calculator class="block clear-both">
+  <fieldset disabled>
+    {[
+      ["First backup", initial],
+      ["Added each month", monthly],
+    ].map(([label, amount]) => (
+      <label>
+        {label}
+        <span>
+          <input type="number" inputmode="decimal" min="0" max="1000000" step="0.001" required value={amount} />
+          GB
+        </span>
+      </label>
+    ))}
+  </fieldset>
+  <div class="forecast">
+    <p>Estimated storage after 12 months</p>
+    <output aria-live="polite">{total} GB</output>
+    <dl class:list={{ compact: points.some(({value}) => value.length > 7) }}>
+      {points.map(({label, value, fraction}) => (
+        <div class:list={{ zero: fraction === 0 }} style={`--size:${fraction * 100}%`}>
+          <dt>{label}</dt>
+          <dd><b>{value}</b><span class="sr-only"> GB</span></dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+  <p class="text-sm leading-relaxed text-muted-foreground">
+    <strong class="text-foreground">How we calculate it.</strong> We add 12 months of growth to your first backup.
+    Count new files and older versions after compression and duplicate removal. We assume nothing expires.
+  </p>
+</blog-calculator>
+<style>
+  fieldset {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: 1rem;
+    padding-top: .75rem;
+  }
+  label, .forecast p {
+    font-size: .95rem;
+    font-weight: 600;
+  }
+  label span {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+    margin-top: .4rem;
+    padding: 0 1rem;
+    color: var(--muted-foreground);
+    border: 1px solid var(--border);
+    border-radius: .9rem;
+    background: var(--background);
+    box-shadow: 0 2px 4px #00000008;
+  }
+  label span:focus-within {
+    border-color: var(--link);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 15%, transparent);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: .65rem 0;
+    outline: none;
+    color: var(--foreground);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -.035em;
+  }
+  .forecast {
+    margin: 1.5rem 0 1.1rem;
+    padding: clamp(1rem, 4cqi, 1.5rem);
+    border-radius: 1.2rem;
+    background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 12%, var(--panel)), color-mix(in srgb, var(--primary) 5%, var(--panel)));
+  }
+  output {
+    display: block;
+    margin-top: .3rem;
+    font-size: clamp(1.75rem, 8cqi, 3rem);
+    font-weight: 700;
+    letter-spacing: -.045em;
+    word-spacing: .04em;
+    line-height: 1.15;
+    color: var(--link);
+  }
+  output[data-invalid] {
+    font-size: 1rem;
+    line-height: 1.5;
+    letter-spacing: inherit;
+  }
+  dl:not([hidden]) {
+    display: grid;
+    margin-top: 1.25rem;
+    gap: .75rem;
+    font-size: .85rem;
+  }
+  dl div {
+    --extent: max(.32rem, var(--size));
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: .25rem;
+    padding-bottom: .95rem;
+  }
+  dt { color: var(--muted-foreground); }
+  dl div::before {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: var(--extent);
+    height: .6rem;
+    border-radius: .5rem;
+    background: color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+  b { font-variant-numeric: tabular-nums; }
+  dl div:last-child::before { background: linear-gradient(165deg, #998bff, var(--primary)); }
+  dl div:last-child b { color: var(--link); }
+  dl div.zero { --extent: .6rem; }
+  dl div.zero::before {
+    border: 2px solid var(--muted-foreground);
+    background: var(--panel);
+    border-radius: 50%;
+  }
+  @container (width >= 29rem) {
+    dl:not(.compact) {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      margin-block: 2.5rem 1.8rem;
+    }
+    dl:not(.compact) div {
+      display: block;
+      height: 6rem;
+      padding: 0;
+      text-align: center;
+    }
+    dl:not(.compact) div::before {
+      left: 50%;
+      translate: -50% 0;
+    }
+    dl:not(.compact) div:not(.zero)::before {
+      width: 76%;
+      height: var(--extent);
+      border-radius: .65rem .65rem .15rem .15rem;
+    }
+    dl:not(.compact) dt { position: absolute; inset: calc(100% + .4rem) 0 auto; }
+    dl:not(.compact) dd { position: absolute; inset: auto 0 calc(var(--extent) + .25rem); }
+    @media (prefers-reduced-motion: no-preference) {
+      dl:not(.compact) div:not(.zero)::before { transition: height .2s; }
+      dl:not(.compact) dd { transition: bottom .2s; }
+    }
+  }
+</style>
+<script>
+  import { parseGB, projection } from "@marketing/blog/storage";
+
+  customElements.define("blog-calculator", class extends HTMLElement {
+    connectedCallback() {
+      const fields = this.querySelector("fieldset")!;
+      const [initial, monthly] = Array.from(fields.querySelectorAll("input"));
+      const output = this.querySelector("output")!;
+      const bars = this.querySelector("dl")!;
+      const rows = bars.querySelectorAll("div");
+      if (!initial || !monthly) return;
+      const update = () => {
+        const first = parseGB(initial.value);
+        const growth = parseGB(monthly.value);
+        initial.setAttribute("aria-invalid", String(first === null));
+        monthly.setAttribute("aria-invalid", String(growth === null));
+        bars.hidden = first === null || growth === null;
+        output.toggleAttribute("data-invalid", bars.hidden);
+        if (first === null || growth === null) {
+          output.value = "Enter 0 to 1,000,000 GB in each field, with up to 3 decimal places.";
+          return;
+        }
+        const { total, points } = projection(first, growth);
+        output.value = total + " GB";
+        bars.classList.toggle("compact", points.some(({ value }) => value.length > 7));
+        points.forEach(({ value, fraction }, index) => {
+          const row = rows.item(index);
+          row.querySelector("b")!.textContent = value;
+          row.classList.toggle("zero", fraction === 0);
+          row.style.setProperty("--size", `${100 * fraction}%`);
+        });
+      };
+      fields.disabled = false;
+      fields.oninput = update;
+      update();
+    }
+  });
+</script>

@@ -30,15 +30,16 @@ export function useBackupProgress() {
     [localHostName, localUserName],
   );
   const sourceList = useSourceList({ profile });
+  const chosen = useMemo(
+    () => new Set(selected.map((folder) => folderPathKey(folder.path))),
+    [selected],
+  );
   const sources = useMemo(() => {
     if (restored || !sourceList.data) return sourceList.data;
-    const chosen = new Set(
-      selected.map((folder) => folderPathKey(folder.path)),
-    );
     return sourceList.data.filter((item) =>
       chosen.has(folderPathKey(item.source.path)),
     );
-  }, [restored, selected, sourceList.data]);
+  }, [restored, chosen, sourceList.data]);
   const failedPaths =
     firstBackup.status === "PENDING"
       ? []
@@ -58,7 +59,7 @@ export function useBackupProgress() {
     !restored &&
     firstBackup.status === "STARTED" &&
     !!sources &&
-    sources.length + failedPaths.length < selected.length;
+    sources.length + failedPaths.length < chosen.size;
   const view = getBackupView({
     vaultStatus: vault.status,
     firstBackupStatus: firstBackup.status,

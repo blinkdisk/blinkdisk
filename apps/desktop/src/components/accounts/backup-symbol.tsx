@@ -3,7 +3,7 @@ import { CheckIcon, Clock3Icon, UnplugIcon } from "lucide-react";
 import { useId } from "react";
 import "./backup-symbol.css";
 
-type Status = ReturnType<typeof summarizeBackupHealth>["state"] | "paused";
+type Status = ReturnType<typeof summarizeBackupHealth>["state"];
 
 function StatusGlyph({ state }: { state: Status }) {
   switch (state) {

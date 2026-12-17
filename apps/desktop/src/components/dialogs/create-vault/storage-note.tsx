@@ -19,6 +19,7 @@ export function CloudBlinkStorageNote() {
     });
   }
 
+  if (availability === "unavailable") return t("managed");
   if (!space)
     return t(subscription && space === null ? "missingStorage" : "managed");
   if (space.trialEndsAt) {
@@ -46,21 +47,20 @@ export function CloudBlinkSetup({
   onViewPlan?: () => void;
 }) {
   const { t } = useAppTranslation("cloudblink.page");
-  const {
-    isOnlineAccount,
-    availability,
-    subscription,
-    space,
-    loading,
-    retry,
-    retrying,
-  } = useCloudBlinkPlan();
+  const { isOnlineAccount, availability, space, loading, retry, retrying } =
+    useCloudBlinkPlan();
   const trial = availability === "start";
 
   // With no space the server starts a trial, even for an existing subscriber.
-  if (creating || (isOnlineAccount && (space || trial))) return children(trial);
+  const canUseSpace =
+    availability !== "unavailable" && space && space.capacity > 0;
+  if (creating || (isOnlineAccount && (canUseSpace || trial)))
+    return children(trial);
 
-  const issue = availability === "pastDue" ? "pastDue" : "storagePending";
+  const issue =
+    availability === "pastDue" || availability === "storagePending"
+      ? availability
+      : undefined;
   return (
     <div className="grid gap-4">
       {loading ? (
@@ -70,9 +70,15 @@ export function CloudBlinkSetup({
       ) : (
         <Alert variant="warn">
           <AlertTitle>
-            {t(subscription ? `${issue}.title` : "loadError")}
+            {t(
+              issue
+                ? `${issue}.title`
+                : availability === "ready"
+                  ? "vault:createDialog.variant.cloudblink.noSpace"
+                  : "loadError",
+            )}
           </AlertTitle>
-          {subscription && (
+          {issue && (
             <AlertDescription>{t(`${issue}.description`)}</AlertDescription>
           )}
         </Alert>

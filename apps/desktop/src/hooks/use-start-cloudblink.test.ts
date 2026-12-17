@@ -391,10 +391,11 @@ describe("starting CloudBlink", () => {
     await requestOnboardingCloudBlink();
     session.hasOnlineVaults = true;
     await signIn();
-    expect(session.set).toHaveBeenCalledWith(
-      "onboarding.completedAt",
-      expect.any(String),
-    );
+    expect(session.set).toHaveBeenCalledWith("onboarding", {
+      startedAt: "2026-01-01",
+      completedAt: expect.any(String),
+      failedPaths: [],
+    });
     expect(session.navigate).toHaveBeenCalledWith({
       to: "/$accountId",
       params: { accountId: "acc" },

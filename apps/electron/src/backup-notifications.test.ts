@@ -366,27 +366,115 @@ it("respects switching off while a batch is pending and keeps the alert settings
   expect(mocks.show).toHaveBeenCalledOnce();
 });
 
-it("doesn’t consume the cooldown when notification delivery fails", async () => {
+it.each([
+  true,
+  false,
+])("preserves a queued full failure when a partial event arrives (partial enabled: %s)", async (enabled) => {
+  const { handleBackupEvent, setBackupNotifications } = await import(
+    "@electron/backup-notifications"
+  );
+  setBackupNotifications("partial", enabled);
+  handleBackupEvent(failed);
+  handleBackupEvent(partial);
+  vi.advanceTimersByTime(2_000);
+  expect(mocks.show).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ title: "A backup failed" }),
+    expect.anything(),
+  );
+  expect(mocks.history[source]).toMatchObject({
+    status: "FAILED",
+    id: failed.id,
+  });
+});
+
+it.each([
+  "unsupported",
+  "throw",
+  "failed",
+])("retries a transient delivery problem (%s) without waiting for another backup", async (failure) => {
+  const { handleBackupEvent } = await import("@electron/backup-notifications");
+  if (failure === "unsupported") mocks.isSupported.mockReturnValueOnce(false);
+  if (failure === "throw")
+    mocks.show.mockImplementationOnce(() => {
+      throw new Error("/private/path");
+    });
+  const triggeredAt = Date.now();
+  handleBackupEvent(failed);
+  vi.advanceTimersByTime(2_000);
+  if (failure === "failed")
+    mocks.show.mock.calls[0]?.[1].emit("failed", {}, "/private/path");
+  mocks.show.mockClear();
+  expect(mocks.history).toEqual({});
+  vi.advanceTimersByTime(59_999);
+  expect(mocks.show).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1);
+  expect(mocks.show).toHaveBeenCalledOnce();
+  expect(mocks.history[source]).toMatchObject({ id: failed.id, triggeredAt });
+  handleBackupEvent(failed);
+  vi.runAllTimers();
+  expect(mocks.show).toHaveBeenCalledOnce();
+  expect(JSON.stringify(mocks.warn.mock.calls)).not.toContain("/private/path");
+});
+
+it("defers an already queued batch until a minute after a late delivery failure", async () => {
+  const { handleBackupEvent } = await import("@electron/backup-notifications");
+  handleBackupEvent(failed);
+  vi.advanceTimersByTime(2_000);
+  handleBackupEvent({ ...failed, source: other });
+  vi.advanceTimersByTime(30_000);
+  mocks.show.mock.calls[0]?.[1].emit("failed");
+  vi.advanceTimersByTime(59_999);
+  expect(mocks.show).toHaveBeenCalledOnce();
+  vi.advanceTimersByTime(1);
+  expect(mocks.show).toHaveBeenCalledTimes(2);
+  expect(Object.keys(mocks.history).sort()).toEqual([source, other]);
+});
+
+it("cancels retries for recovered, removed or disabled sources", async () => {
+  const { handleBackupEvent, setBackupNotifications } = await import(
+    "@electron/backup-notifications"
+  );
+  mocks.supported = false;
+  handleBackupEvent(failed);
+  handleBackupEvent({ ...failed, source: other });
+  vi.advanceTimersByTime(2_000);
+  mocks.supported = true;
+  handleBackupEvent(success);
+  handleBackupEvent({ ...success, source: other, status: "REMOVED" });
+  vi.advanceTimersByTime(60_000);
+  expect(mocks.show).not.toHaveBeenCalled();
+  mocks.supported = false;
+  handleBackupEvent(failed);
+  vi.advanceTimersByTime(2_000);
+  mocks.supported = true;
+  setBackupNotifications("failed", false);
+  vi.advanceTimersByTime(60_000);
+  expect(mocks.show).not.toHaveBeenCalled();
+  expect(mocks.history).toEqual({});
+});
+
+it("ignores a delayed failure from an incident that has already recovered", async () => {
+  const { handleBackupEvent } = await import("@electron/backup-notifications");
+  handleBackupEvent(failed);
+  vi.advanceTimersByTime(2_000);
+  handleBackupEvent(success);
+  mocks.show.mock.calls[0]?.[1].emit("failed");
+  vi.advanceTimersByTime(60_000);
+  expect(mocks.show).toHaveBeenCalledOnce();
+  expect(mocks.history).toEqual({});
+});
+
+it("bounds delivery attempts when the OS remains unsupported", async () => {
   const { handleBackupEvent } = await import("@electron/backup-notifications");
   mocks.supported = false;
   handleBackupEvent(failed);
-  vi.runAllTimers();
+  vi.advanceTimersByTime(day);
+  expect(mocks.isSupported).toHaveBeenCalledTimes(3);
   expect(mocks.history).toEqual({});
   mocks.supported = true;
-  mocks.show.mockImplementationOnce(() => {
-    throw new Error("/private/path");
-  });
-  handleBackupEvent(failed);
-  vi.runAllTimers();
-  expect(mocks.history).toEqual({});
-  handleBackupEvent(failed);
-  vi.runAllTimers();
-  mocks.show.mock.calls.at(-1)?.[1].emit("failed", {}, "/private/path");
-  expect(mocks.history).toEqual({});
-  handleBackupEvent(failed);
-  vi.runAllTimers();
-  expect(Object.keys(mocks.history)).toEqual([source]);
-  expect(JSON.stringify(mocks.warn.mock.calls)).not.toContain("/private/path");
+  handleBackupEvent({ ...failed, id: "another" });
+  vi.advanceTimersByTime(2_000);
+  expect(mocks.show).toHaveBeenCalledOnce();
 });
 
 it("rejects unexpected preference values and masks storage errors", async () => {

@@ -35,7 +35,8 @@ export function StartupPreference() {
       window.electron.app.setStartAtLogin(enabled),
     networkMode: "always",
     retry: false,
-    onSuccess: (enabled) => {
+    onSuccess: async (enabled) => {
+      await client.cancelQueries({ queryKey: startupKey, exact: true });
       client.setQueryData(startupKey, enabled);
       setConfirming(false);
     },

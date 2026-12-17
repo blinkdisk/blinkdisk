@@ -53,7 +53,12 @@ beforeEach(() => {
 it("offers the existing add dialog directly when there is just one vault and no backups", () => {
   mocks.hasSources = false;
   const html = renderToStaticMarkup(
-    <HomeActions vaults={vaults.slice(0, 1)} queries={[]} localOnly />,
+    <HomeActions
+      vaults={vaults.slice(0, 1)}
+      queries={[]}
+      localOnly
+      network={false}
+    />,
   );
   expect(html).toContain("overview.sources.addSource");
   expect(html).not.toContain("overview.sources.backupAll");
@@ -69,7 +74,7 @@ it("offers the existing add dialog directly when there is just one vault and no 
 
 it("lets people choose the destination before opening the dialog and keeps backup primary", () => {
   const html = renderToStaticMarkup(
-    <HomeActions vaults={vaults} queries={[]} localOnly={false} />,
+    <HomeActions vaults={vaults} queries={[]} localOnly={false} network />,
   );
   expect(html).toContain("lucide-plus");
   expect(html).not.toContain("lucide-chevron-down");
@@ -89,7 +94,7 @@ it("lets people choose the destination before opening the dialog and keeps backu
 it("disables the backup button while waiting for the engine", () => {
   mocks.isBusy = true;
   const html = renderToStaticMarkup(
-    <HomeActions vaults={vaults} queries={[]} localOnly={false} />,
+    <HomeActions vaults={vaults} queries={[]} localOnly={false} network />,
   );
   expect(html).toContain("overview.sources.running");
   expect(mocks.buttons.mock.calls[1]?.[0].disabled).toBe(true);

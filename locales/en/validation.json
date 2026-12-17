@@ -1,5 +1,6 @@
 {
   "required": "{{field}} is required",
+  "requiredLabel": "(required)",
   "optional": "Optional",
   "string_too_small": "{{field}} must be at least {{minimum}} characters",
   "string_too_big": "{{field}} must be at most {{maximum}} characters",

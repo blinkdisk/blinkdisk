@@ -1,0 +1,274 @@
+.interior {
+  isolation: isolate;
+  --panel: var(--background);
+  --lift: 0 2px 6px #00000006, 0 16px 46px -14px #201c401c;
+  --page-padding-top: calc(var(--nav-height) + clamp(1.75rem, 4vw, 4rem));
+  --page-padding-bottom: clamp(4rem, 8vw, 7.5rem);
+}
+.dark .interior {
+  --panel: #232325;
+  --lift: 0 3px 8px #0001, 0 20px 46px -16px #0006;
+}
+.interior main {
+  min-height: 80vh;
+  position: relative;
+}
+.interior main::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 33rem;
+  background:
+    linear-gradient(transparent, var(--background)),
+    radial-gradient(
+      ellipse at 75% -20%,
+      color-mix(in srgb, var(--primary) 12%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(ellipse at 15% 0, #efb78e1c, transparent 70%);
+  pointer-events: none;
+}
+.dark .interior main::before {
+  opacity: 0.55;
+}
+.interior .page-title {
+  font-size: clamp(2.4rem, 5.3vw, 4.5rem);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.056em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.interior .page-lead {
+  font-size: clamp(1rem, 1.4vw, 1.2rem);
+  line-height: 1.55;
+  color: var(--muted-foreground);
+  max-width: 35rem;
+  text-wrap: pretty;
+  margin-top: 1rem;
+}
+.interior .panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  box-shadow: var(--lift);
+  border-radius: clamp(1.25rem, 2.4vw, 2rem);
+}
+.interior .scene {
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(39rem, 53vw, 54rem);
+  z-index: -1;
+  mask-image: var(--valley-fade);
+  pointer-events: none;
+}
+.interior .souvenir {
+  display: block;
+  width: clamp(6.5rem, 10vw, 8.5rem);
+  aspect-ratio: 1;
+  background: url("./assets/landing/field-guide.webp") no-repeat;
+  background-size: 300% 300%;
+  filter: drop-shadow(0 0.35rem 0.3rem #321c1017);
+  transition: transform 420ms cubic-bezier(0.18, 1.6, 0.38, 1);
+}
+.interior .souvenir:hover {
+  transform: rotate(-6deg) scale(1.08);
+}
+.souvenir.map {
+  background-position: 50% 0;
+}
+.souvenir.compass {
+  background-position: 100% 0;
+}
+.souvenir.mail {
+  background-position: 0 50%;
+}
+.souvenir.camera {
+  background-position: 50% 50%;
+}
+.souvenir.books {
+  background-position: 100% 47.5%;
+}
+.souvenir.computer {
+  background-position: 0 100%;
+}
+.souvenir.scroll {
+  background-position: 50% 100%;
+}
+.interior .souvenir.lost {
+  background-position: 100% 100%;
+  background-size: 300% 288%;
+}
+.interior .section-title {
+  font-size: clamp(1.6rem, 3vw, 2.5rem);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.interior .kicker {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--link);
+}
+.interior .masthead {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2rem);
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+.interior .masthead .souvenir {
+  flex: none;
+}
+.interior .masthead .page-title {
+  font-size: clamp(2.3rem, 4.3vw, 3.8rem);
+}
+.interior .masthead .page-lead {
+  max-width: 42rem;
+  margin-top: 0.75rem;
+}
+@media (width < 44rem) {
+  .interior .masthead {
+    flex-direction: column;
+    align-items: start;
+    gap: 0.65rem;
+  }
+  .interior .masthead .souvenir {
+    width: 5.25rem;
+  }
+  .interior .scene {
+    background-size: cover;
+    background-position: 50% 0;
+  }
+}
+
+.interior .reader {
+  max-width: 65rem;
+}
+.reader > header {
+  margin-bottom: clamp(2rem, 4vw, 3.75rem);
+}
+.interior .reader .page-title {
+  font-size: clamp(2.2rem, 4.6vw, 4rem);
+  max-width: 25ch;
+  margin-top: 1.35rem;
+}
+.interior .reader .page-lead {
+  max-width: 43rem;
+}
+.reader .byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1rem;
+  margin-top: 1.4rem;
+  font-size: 0.925rem;
+  color: var(--muted-foreground);
+}
+.byline strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.reading-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 2rem;
+}
+.interior .reading-grid > .prose {
+  --tw-prose-body: color-mix(in srgb, var(--foreground) 83%, var(--background));
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-links: var(--link);
+  min-width: 0;
+  max-width: 42rem;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  line-height: 1.8;
+  letter-spacing: -0.012em;
+  overflow-wrap: anywhere;
+}
+.reading-grid .prose :where(h2, h3, h4):not(.not-prose *) {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  text-wrap: pretty;
+}
+.reading-grid .prose :where(a):not(.not-prose *) {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+.prose table:not(:where(.not-prose, .not-prose *)) {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 2rem auto;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  --tw-prose-bold: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: var(--lift);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+
+  & :is(th, td) {
+    min-width: 7rem;
+    padding: 0.875rem clamp(0.875rem, 2vw, 1.25rem);
+    vertical-align: top;
+  }
+
+  & thead {
+    background: color-mix(in srgb, var(--foreground) 7%, var(--panel));
+    border-color: var(--border);
+  }
+
+  & thead th {
+    color: var(--foreground);
+    font-weight: 700;
+    vertical-align: middle;
+  }
+
+  & tbody tr {
+    border-color: var(--border);
+  }
+
+  & tbody tr:nth-child(even) {
+    background: color-mix(in srgb, var(--foreground) 2%, transparent);
+  }
+
+  & tbody tr:hover {
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+
+  & tbody :is(th, td):first-child {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+}
+.reading-grid .prose pre {
+  max-width: 100%;
+}
+@media (width >= 60rem) {
+  .reading-grid:has(.toc) {
+    grid-template-columns: minmax(0, 42rem) minmax(13rem, 16rem);
+    justify-content: space-between;
+    gap: clamp(2rem, 6vw, 6rem);
+  }
+  .reading-grid > .prose {
+    grid-row: 1;
+    grid-column: 1;
+  }
+}
+@media (width < 60rem) {
+  .interior .reader {
+    max-width: 42rem;
+  }
+}
+
+@media (width < 48rem) {
+  html:has([data-filter-overlay]) {
+    overflow: hidden;
+  }
+}
+html:has(dialog[open]) {
+  overflow: hidden;
+}

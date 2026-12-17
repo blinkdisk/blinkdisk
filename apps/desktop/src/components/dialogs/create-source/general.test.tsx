@@ -6,9 +6,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 vi.mock("@blinkdisk/hooks/use-app-translation", () => ({
   useAppTranslation: () => ({ t: (key: string) => key }),
 }));
-vi.mock("@desktop/components/sources/icon-picker", () => ({
-  SourceIconPicker: () => null,
-}));
 vi.mock("@desktop/hooks/use-vault-id", () => ({
   useVaultId: () => ({ vaultId: "drive" }),
 }));
@@ -16,7 +13,7 @@ vi.mock("@desktop/lib/source-selection", () => ({ inspectSource: vi.fn() }));
 
 const selection = { path: "/notes", name: "notes", type: "file" } as const;
 
-function createEditor(dropped = false) {
+function createEditor(dropped = false, pending?: "source" | "draft") {
   const onSubmit = vi.fn();
   const onSubmitInvalid = vi.fn();
   let form!: ReturnType<typeof useCreateSourceForm>;
@@ -42,22 +39,33 @@ function createEditor(dropped = false) {
         form={form}
         formElement={null}
         values={form.state.values}
-        isCreatingSource={false}
-        isCreatingDraft={false}
+        isCreatingSource={pending === "source"}
+        isCreatingDraft={pending === "draft"}
       />
     );
   }
-  renderToStaticMarkup(<Editor />);
+  const markup = renderToStaticMarkup(<Editor />);
   const cleanup = [form.mount(), ...fields.map((field) => field.mount())];
   onTestFinished(() => {
     for (const unmount of cleanup.reverse()) unmount();
   });
-  return { form, onSubmit, onSubmitInvalid };
+  return { form, onSubmit, onSubmitInvalid, markup };
 }
 
 describe("add source validation", () => {
   beforeEach(() => {
     vi.mocked(inspectSource).mockReset().mockResolvedValue(selection);
+  });
+
+  it.each([
+    undefined,
+    "source",
+    "draft",
+  ] as const)("locks the emoji picker only while saving (pending %s)", (pending) => {
+    const { markup } = createEditor(true, pending);
+    const trigger = markup.match(/<button[^>]*aria-label="change"[^>]*>/)?.[0];
+    expect(trigger).toBeDefined();
+    expect(trigger?.includes(" disabled=")).toBe(pending !== undefined);
   });
 
   it("uses the detected source type and only replaces an automatic name", async () => {

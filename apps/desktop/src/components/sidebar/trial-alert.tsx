@@ -57,7 +57,7 @@ export function SidebarTrialAlert({
     <Alert
       role="status"
       variant={variant}
-      className="rounded-[14px] p-3.5 compact:p-2.5"
+      className="ph-no-capture ph-mask rounded-[14px] p-3.5 compact:p-2.5"
     >
       <AlertTitle className="text-[13px] font-semibold line-clamp-none">
         <span className="compact:hidden">{t(`${copyThreshold}.title`)}</span>
@@ -75,6 +75,7 @@ export function SidebarTrialAlert({
         <Button
           className="mt-2 w-full h-8 text-xs px-2 compact:mt-1 compact:h-7"
           size="sm"
+          variant={variant}
           onClick={openUpgradeDialog}
         >
           <CircleFadingArrowUpIcon />

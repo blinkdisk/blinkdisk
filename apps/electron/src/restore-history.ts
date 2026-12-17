@@ -41,10 +41,9 @@ export type ReportProgress = (progress: number, status?: ActiveStatus) => void;
 type Entry = Omit<Stored, "status"> & { status: ActiveStatus | RestoreResult };
 type Restore = Omit<Entry, "accountId" | "encryptedDetails"> & Partial<Details>;
 
-const entries = new Map<string, Entry>();
+let entries = new Map<string, Entry>();
 const details = new Map<string, Partial<Details>>();
 let history: Store<{ entries: Stored[] }> | undefined;
-let loaded = false;
 
 export function activeVaultIds(accountId: string) {
   if (
@@ -64,20 +63,23 @@ export function activeVaultIds(accountId: string) {
 }
 
 function load() {
-  if (loaded) return;
-  loaded = true;
+  if (history) return;
   try {
     const disk = new Store<{ entries: Stored[] }>({
       name: "restore-history",
       cwd: globalConfigDirectory(),
     });
     const saved = disk.get("entries");
+    const records = new Map<string, Entry>();
     if (Array.isArray(saved)) {
       for (const raw of saved) {
         const parsed = ZRecord.safeParse(raw);
-        if (parsed.success) entries.set(parsed.data.id, parsed.data);
+        if (parsed.success) records.set(parsed.data.id, parsed.data);
       }
     }
+    // Merge newer in-memory restores after the records already on disk.
+    for (const [id, entry] of entries) records.set(id, entry);
+    entries = records;
     history = disk;
   } catch {
     log.warn("Could not read restore history");
@@ -89,7 +91,8 @@ function active(status: Entry["status"]): status is ActiveStatus {
 }
 
 function save(dismissed?: Set<string>) {
-  if (!history) return true;
+  load();
+  if (!history) return false;
   try {
     const records: Stored[] = [];
     for (const entry of entries.values()) {
@@ -157,7 +160,6 @@ export function queueRestore(
   }: Details & Pick<Stored, "vaultId" | "files" | "directories">,
   run: (report: ReportProgress) => Promise<RestoreResult>,
 ) {
-  load();
   const id = randomUUID();
   const value = { destination, label };
   const entry: Entry = {
@@ -198,7 +200,9 @@ export async function listRestores({
 }): Promise<Restore[]> {
   const vaults = activeVaultIds(accountId);
   if (!vaults?.size) return [];
-  load();
+  // The store may have been unavailable for the entire restore.
+  if (!history && entries.size) save();
+  else load();
   const result: Restore[] = [];
   for (const entry of entries.values()) {
     if (entry.accountId !== accountId || !vaults.has(entry.vaultId)) continue;

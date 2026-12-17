@@ -57,7 +57,9 @@ type Alert = {
 };
 
 const day = 24 * 60 * 60 * 1000;
-const pending = new Map<string, Alert>();
+const batchInterval = 60_000;
+const maxRetries = 2;
+const pending = new Map<string, { alert: Alert; retries: number }>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let nextBatchAt = 0;
 let history: Store<Record<string, Alert>> | undefined;
@@ -103,10 +105,8 @@ function eligible({ status, reminded }: Alert, settings: Preferences) {
 
 export function handleBackupEvent({ source, status, id }: BackupEvent) {
   const active = activeEpisodes();
-  // Batching must not shift the next reminder past an exact daily or weekly run.
-  if (pending.get(source)?.status === status) return;
-  pending.delete(source);
   if (status === "SUCCESS" || status === "REMOVED") {
+    pending.delete(source);
     if (active[source]) {
       delete active[source];
       saveHistory();
@@ -114,8 +114,12 @@ export function handleBackupEvent({ source, status, id }: BackupEvent) {
     return;
   }
 
+  // Only an escalation may replace a queued alert before delivery.
+  const queued = pending.get(source);
+  if (queued && (queued.alert.status === "FAILED" || status === "PARTIAL"))
+    return;
+
   const previous = active[source];
-  // A partial backup never repeats or resets a full failure's cooldown.
   if (previous?.id === id || (previous && status === "PARTIAL")) return;
   const reminded = previous?.status === "FAILED";
   const now = Date.now();
@@ -132,7 +136,7 @@ export function handleBackupEvent({ source, status, id }: BackupEvent) {
     return;
   }
 
-  pending.set(source, alert);
+  pending.set(source, { alert, retries: 0 });
   scheduleBatch();
 }
 
@@ -157,6 +161,12 @@ async function showBatch() {
     }
   }
   timer = undefined;
+  // A delayed delivery error can move the deadline while this batch is
+  // queued, including while macOS is checking notification permissions.
+  if (Date.now() < nextBatchAt) {
+    scheduleBatch();
+    return;
+  }
   const active = activeEpisodes();
   const previous = new Map<string, Alert | undefined>();
   const batch = new Map(pending);
@@ -164,22 +174,32 @@ async function showBatch() {
 
   function failed() {
     log.warn("Could not show a backup notification");
-    for (const [source, old] of previous) {
-      if (active[source]?.id !== batch.get(source)?.id) continue;
-      if (old) active[source] = old;
-      else delete active[source];
+    for (const [source, { alert, retries }] of batch) {
+      if (previous.has(source)) {
+        // A delayed OS failure must not undo a recovery or a newer alert.
+        if (active[source] !== alert) continue;
+        const old = previous.get(source);
+        if (old) active[source] = old;
+        else delete active[source];
+      }
+      if (retries < maxRetries && !pending.has(source)) {
+        pending.set(source, { alert, retries: retries + 1 });
+      }
     }
-    saveHistory();
+    if (previous.size) saveHistory();
+    nextBatchAt = Date.now() + batchInterval;
+    scheduleBatch();
   }
 
   try {
-    if (!batch.size || !Notification.isSupported()) return;
+    if (!batch.size) return;
     const settings = getBackupNotifications();
-    for (const [source, event] of batch) {
-      if (!eligible(event, settings)) batch.delete(source);
+    for (const [source, { alert }] of batch) {
+      if (!eligible(alert, settings)) batch.delete(source);
     }
-    const first = batch.values().next().value;
+    const first = batch.values().next().value?.alert;
     if (!first) return;
+    if (!Notification.isSupported()) return failed();
     const notification = new Notification({
       title:
         batch.size > 1
@@ -194,11 +214,11 @@ async function showBatch() {
       else clickState = "requested";
     });
     notification.once("failed", failed);
-    for (const [source, event] of batch) {
+    for (const [source, { alert }] of batch) {
       previous.set(source, active[source]);
-      active[source] = event;
+      active[source] = alert;
     }
-    nextBatchAt = Date.now() + 60_000;
+    nextBatchAt = Date.now() + batchInterval;
     notification.show();
     saveHistory();
   } catch {

@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   getUserName: vi.fn((id: string) => `user-${id}`),
   killValidationVault: vi.fn(() => undefined),
   cancelPendingVaultStarts: vi.fn(),
+  clearPasswordCache: vi.fn(),
   logError: vi.fn((_message: unknown, _error?: unknown) => undefined),
   logWarn: vi.fn((_message: unknown) => undefined),
   mapConfigFields: vi.fn(
@@ -36,6 +37,10 @@ vi.mock("@electron/cache", () => ({
 
 vi.mock("@electron/db", () => ({
   collections: mocks.collections,
+}));
+
+vi.mock("@electron/password", () => ({
+  clearPasswordCache: mocks.clearPasswordCache,
 }));
 
 vi.mock("@electron/log", () => ({
@@ -86,6 +91,7 @@ import {
   getVaultStatus,
   initVaults,
   retryVault,
+  rollbackVaultImport,
   stopAllVaults,
   vaults,
 } from "@electron/vault/manage";
@@ -289,6 +295,105 @@ describe("vault management", () => {
       }),
     );
     expect(mocks.monitorVaultStatus).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    true,
+    false,
+  ])("cleans up an unpublished import even when disconnect fails (%s)", async (failDisconnect) => {
+    const expectedUniqueID = "AAEC/w==";
+    mocks.fetchVault.mockResolvedValueOnce({
+      connected: true,
+      uniqueID: expectedUniqueID,
+    });
+    await connectVault({ ...connection, expectedUniqueID });
+    const vault = getVault(connection.id);
+    if (failDisconnect)
+      mocks.fetchVault.mockRejectedValueOnce(new Error("offline"));
+
+    await rollbackVaultImport(connection.id);
+    await rollbackVaultImport(connection.id);
+    expect(mocks.fetchVault).toHaveBeenLastCalledWith(vault, {
+      method: "POST",
+      path: "/api/v1/repo/disconnect",
+    });
+    expect(getVaultStatus(connection.id)).toBeNull();
+    expect(vault.stopMonitoring).toHaveBeenCalledOnce();
+    expect(vault.server.process.kill).toHaveBeenCalledOnce();
+    expect(mocks.clearPasswordCache).toHaveBeenCalledExactlyOnceWith(
+      connection.id,
+    );
+  });
+
+  it("clears an unpublished import's cached password if the worker has already exited", async () => {
+    const expectedUniqueID = "AAEC/w==";
+    mocks.fetchVault.mockResolvedValueOnce({
+      connected: true,
+      uniqueID: expectedUniqueID,
+    });
+    await connectVault({ ...connection, expectedUniqueID });
+    getVault(connection.id).server.process.kill();
+    expect(vaults[connection.id]).toBeUndefined();
+    await rollbackVaultImport(connection.id);
+    await rollbackVaultImport(connection.id);
+    expect(mocks.fetchVault).toHaveBeenCalledOnce();
+    expect(mocks.clearPasswordCache).toHaveBeenCalledExactlyOnceWith(
+      connection.id,
+    );
+  });
+
+  it("does not roll back a replacement that started after an import worker exited", async () => {
+    const expectedUniqueID = "AAEC/w==";
+    mocks.fetchVault.mockResolvedValueOnce({
+      connected: true,
+      uniqueID: expectedUniqueID,
+    });
+    await connectVault({ ...connection, expectedUniqueID });
+    getVault(connection.id).server.process.kill();
+    await connectVault(connection);
+    await rollbackVaultImport(connection.id);
+    expect(getVault(connection.id).server.process.kill).not.toHaveBeenCalled();
+    expect(mocks.clearPasswordCache).not.toHaveBeenCalled();
+  });
+
+  it("keeps a replacement client and its password when the old disconnect finishes late", async () => {
+    const expectedUniqueID = "AAEC/w==";
+    mocks.fetchVault.mockResolvedValueOnce({
+      connected: true,
+      uniqueID: expectedUniqueID,
+    });
+    await connectVault({ ...connection, expectedUniqueID });
+    let finish!: () => void;
+    mocks.fetchVault.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const rollback = rollbackVaultImport(connection.id);
+    stopAllVaults();
+    await connectVault(connection);
+    finish();
+    await rollback;
+
+    expect(getVault(connection.id).server.process.kill).not.toHaveBeenCalled();
+    expect(mocks.clearPasswordCache).not.toHaveBeenCalled();
+  });
+
+  it("never rolls back a published import or a regular vault connection", async () => {
+    const expectedUniqueID = "AAEC/w==";
+    mocks.fetchVault.mockResolvedValueOnce({
+      connected: true,
+      uniqueID: expectedUniqueID,
+    });
+    await connectVault({ ...connection, expectedUniqueID });
+    mocks.collections.local = vaultCollection([connection.id]);
+    await connectVault({ ...connection, id: "another" });
+    await rollbackVaultImport(connection.id);
+    await rollbackVaultImport("another");
+    expect(mocks.fetchVault).toHaveBeenCalledTimes(2);
+    expect(mocks.clearPasswordCache).not.toHaveBeenCalled();
+    expect(getVault(connection.id).server.process.kill).not.toHaveBeenCalled();
+    expect(getVault("another").server.process.kill).not.toHaveBeenCalled();
   });
 
   it.each([

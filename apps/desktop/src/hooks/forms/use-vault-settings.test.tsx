@@ -286,7 +286,7 @@ describe("vault transfer settings", () => {
     expect(form.state.values.download.enabled).toBe(true);
   });
 
-  it("keeps an uncommitted edit while saving without submitting keystrokes", async () => {
+  it("does not submit a queued blur after typing continues during a save", async () => {
     const request = deferredRequest();
     mocks.put.mockImplementationOnce(request.request);
     mocks.get.mockResolvedValue({
@@ -296,7 +296,8 @@ describe("vault transfer settings", () => {
     upload.handleChange({ unit: "Mbps", value: 10 });
     const result = save();
     await request.started;
-    await save();
+    upload.handleChange({ unit: "Mbps", value: 30 });
+    upload.handleBlur();
     upload.handleChange({ unit: "Mbps", value: 25 });
     request.finish();
     await result;
@@ -331,6 +332,10 @@ describe("vault transfer settings", () => {
       "/api/v1/repo/throttle",
       expect.objectContaining({ maxUploadSpeedBytesPerSecond: 1_000_000 }),
     );
+    expect(upload.state.value).toEqual({ unit: "Mbps", value: 8 });
+    expect(client.getQueryData(throttleKey)).toMatchObject(initial);
+    await save();
+    expect(mocks.put).toHaveBeenCalledTimes(2);
   });
 
   it("saves valid numbers on blur and ignores unchanged values", async () => {

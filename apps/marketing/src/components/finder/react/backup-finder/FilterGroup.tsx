@@ -32,7 +32,7 @@ export function FilterGroup({
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={`filter-group-${id}`}
-        className="group flex items-start gap-2 text-left"
+        className="group cursor-pointer flex items-start gap-2 text-left"
       >
         <Icon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
         <div className="flex-1">

@@ -22,7 +22,7 @@ import {
   TriangleAlertIcon,
   XIcon,
 } from "lucide-react";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { toast } from "sonner";
 
 const warningIcon = (
@@ -181,11 +181,14 @@ export function SidebarRestores({
 }: {
   collapsed?: boolean;
 }) {
-  const { data, isError, refetch, dismiss } = useRestoreList();
   const { data: vaults } = useVaultList();
+  const { names, ids } = useMemo(() => {
+    const names = new Map(vaults?.map((vault) => [vault.id, vault.name]));
+    return { names, ids: [...names.keys()].sort() };
+  }, [vaults]);
+  const { data, isError, refetch, dismiss } = useRestoreList(ids);
   const { t } = useAppTranslation("directory.restore");
   const heading = useRef<HTMLHeadingElement>(null);
-  const names = new Map(vaults?.map((vault) => [vault.id, vault.name]));
   const restores = data?.filter((item) => names.has(item.vaultId)) ?? [];
   const active = restores.filter(isRestoring);
   const results = restores.filter((item) => !isRestoring(item));

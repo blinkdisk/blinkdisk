@@ -212,6 +212,32 @@ describe("source selection", () => {
     });
   });
 
+  it.each([
+    ["linux", "/work", "/work/../work/./"],
+    ["linux", "/tmp/../work", "/../work"],
+    ["win32", "C:\\Work", "c:/../WORK/./notes/.."],
+    ["win32", "\\\\Nas\\Work\\Photos", "//nas/work/../photos"],
+  ])("recognizes equivalent %s source and draft paths %s and %s", async (os, stored, path) => {
+    platform.mockReturnValue(os);
+    const item = { ...source, path: stored };
+    sources([item]);
+    expect(await inspectSource("vault", path)).toEqual({ error: "duplicate" });
+    sources([], [item]);
+    expect(await inspectSource("vault", path)).toEqual({ error: "draft" });
+  });
+
+  it("keeps literal backslashes on POSIX and separate Windows volumes", async () => {
+    sources([{ ...source, path: "/work\\photos" }]);
+    expect(await inspectSource("vault", "/work/photos")).toMatchObject({
+      path: "/work/photos",
+    });
+    platform.mockReturnValue("win32");
+    sources([{ ...source, path: "C:\\Work" }]);
+    expect(await inspectSource("vault", "D:\\Work")).toMatchObject({
+      path: "D:\\Work",
+    });
+  });
+
   it("distinguishes a missing source from an unavailable vault", async () => {
     sourceType.mockRejectedValueOnce(new Error("Missing file"));
     expect(await inspectSource("vault", "/work")).toEqual({

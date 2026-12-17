@@ -94,10 +94,11 @@ export async function folderSize(path: string): Promise<number> {
 export async function sourceType(path: string): Promise<SourceType> {
   if (!isAbsolute(path)) throw new Error("Expected an absolute source path");
   const stats = await fs.lstat(path);
-  if (!stats.isSymbolicLink() && !stats.isDirectory() && !stats.isFile())
+  // The backup stores the link itself. access() would follow its target.
+  if (stats.isSymbolicLink()) return "symlink";
+  if (!stats.isDirectory() && !stats.isFile())
     throw new Error("Unsupported source type");
   await fs.access(path, fs.constants.R_OK);
-  if (stats.isSymbolicLink()) return "symlink";
   if (stats.isDirectory()) return "directory";
   return "file";
 }

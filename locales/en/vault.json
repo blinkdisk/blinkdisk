@@ -556,6 +556,10 @@
         "description": "Add a file or folder from this computer to get started."
       },
       "local": "Backed up locally",
+      "paused": {
+        "category": "Backups paused",
+        "description": "All backup sources on this computer are paused. You can still restore files."
+      },
       "policyPaused": {
         "category": "Backups paused by policy",
         "description": "Open Policies in a vault to resume backups from this computer."

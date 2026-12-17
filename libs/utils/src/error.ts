@@ -21,6 +21,22 @@ export type CustomErrorCode =
   | "VAULT_SERVER_UNAVAILABLE"
   | "ACCOUNT_SYNC_FAILED";
 
+// Only exact, known system codes may be sent to diagnostics or analytics.
+export const systemErrorCodes = [
+  "ENOENT",
+  "EACCES",
+  "EPERM",
+  "ENOSPC",
+  "EIO",
+  "EBUSY",
+  "EEXIST",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "EPIPE",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+] as const;
+
 // Stable ASCII markers survive Electron IPC error wrapping so the renderer
 // can match them to translated error codes.
 export const VAULT_SERVER_UNAVAILABLE_MARKER = "VAULT_SERVER_UNAVAILABLE";

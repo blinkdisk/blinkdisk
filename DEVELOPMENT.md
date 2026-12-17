@@ -41,7 +41,7 @@ Ensure the following tools are installed on your system:
    cd ../..
    ```
 
-   Rebuild after updating the core submodule. To keep worktrees independent, you can instead build a dedicated binary with `(cd apps/core && go build -o ../../build/core .)` and set `BLINKDISK_CORE_PATH` to its absolute path for development. Packaged apps always use their bundled core.
+   Rebuild after updating the core submodule. To keep worktrees independent, you can instead build a dedicated binary with `mkdir -p build && (cd apps/core && go build -o ../../build/core .)` and set `BLINKDISK_CORE_PATH` to its absolute path for development. Packaged apps always use their bundled core.
 
 5. **Set up environment variables**
 

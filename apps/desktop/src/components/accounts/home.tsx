@@ -21,7 +21,10 @@ import { useAppStorage } from "@desktop/hooks/use-app-storage";
 import { useBackupPause } from "@desktop/hooks/use-backup-pause";
 import { useNewVault } from "@desktop/hooks/use-new-vault";
 import { useRelativeTime } from "@desktop/hooks/use-relative-time";
-import type { VaultHealth } from "@desktop/lib/backup-health";
+import {
+  getLocalBackupActivity,
+  type VaultHealth,
+} from "@desktop/lib/backup-health";
 import { formatSize } from "@desktop/lib/number";
 import { Link } from "@tanstack/react-router";
 import {
@@ -49,8 +52,12 @@ export function AccountHome() {
   const localOnly =
     !!vaults?.length &&
     vaults.every((vault) => getStorageProvider(vault.provider)?.local);
-  const activeVaults = vaults?.filter((_, index) =>
-    queries[index]?.data?.localSources.some((source) => !source.policyPaused),
+  const activity = queries.map(getLocalBackupActivity);
+  const noticeVaults = vaults?.filter(
+    (_, index) => activity[index] !== "inactive",
+  );
+  const network = !!noticeVaults?.some(({ provider }) =>
+    usesNetworkStorage(provider),
   );
 
   const vaultActions = (
@@ -126,20 +133,15 @@ export function AccountHome() {
               queries={queries}
               localOnly={localOnly}
               paused={!!pausedUntil}
+              network={network}
             />
           ) : null}
         </header>
         {!pausedUntil &&
-          (!pause || pause.error || pause.until || !!activeVaults?.length) && (
-            <BackupPauseNotice
-              network={
-                !!activeVaults?.some(({ provider }) =>
-                  usesNetworkStorage(provider),
-                )
-              }
-            />
+          (!pause || pause.error || pause.until || !!noticeVaults?.length) && (
+            <BackupPauseNotice network={network} />
           )}
-        {!dismissedAlerts && !!activeVaults?.length && (
+        {!dismissedAlerts && activity.includes("active") && (
           <NotificationAccess onDismiss={() => dismissAlerts(true)} />
         )}
         <section>

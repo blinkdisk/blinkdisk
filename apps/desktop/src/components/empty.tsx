@@ -5,6 +5,7 @@ type EmptyProps = {
   title: string;
   description: string;
   icon: ReactNode;
+  heading?: "h1" | "h2";
   containerClassName?: string;
   children?: ReactNode;
 };
@@ -13,6 +14,7 @@ export function Empty({
   title,
   description,
   icon,
+  heading: Heading = "h2",
   containerClassName,
   children,
 }: EmptyProps) {
@@ -26,7 +28,7 @@ export function Empty({
       <div className="text-muted-foreground mb-4 flex items-center justify-center [&>svg]:size-8">
         {icon}
       </div>
-      <h2 className="text-xl font-semibold">{title}</h2>
+      <Heading className="text-xl font-semibold">{title}</Heading>
       <p className="text-muted-foreground mt-2 max-w-xs text-balance text-sm leading-5">
         {description}
       </p>

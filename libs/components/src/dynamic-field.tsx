@@ -68,27 +68,31 @@ export function DynamicField({
     );
   }, [errors, name, t, title]);
 
+  const label = (
+    <FieldLabel htmlFor={name} className={cn("gap-1", labelClassName)}>
+      {title}
+      {required && (
+        <>
+          <span className="text-accent-foreground" aria-hidden="true">
+            *
+          </span>
+          <span className="sr-only"> {t("requiredLabel")}</span>
+        </>
+      )}
+    </FieldLabel>
+  );
+
   return (
     <Field className={containerClassName}>
       <div className={cn("flex flex-col gap-1", innerClassName)}>
         <div className="flex flex-col">
           {end ? (
             <div className="flex items-end">
-              <Label
-                title={title}
-                name={name}
-                required={required}
-                labelClassName={labelClassName}
-              />
+              {label}
               {end}
             </div>
           ) : (
-            <Label
-              title={title}
-              name={name}
-              required={required}
-              labelClassName={labelClassName}
-            />
+            label
           )}
           {description && (
             <FieldDescription className="mb-1">{description}</FieldDescription>
@@ -100,23 +104,5 @@ export function DynamicField({
         <FieldError errors={errorMessages.map((message) => ({ message }))} />
       ) : null}
     </Field>
-  );
-}
-
-function Label({
-  name,
-  title,
-  required,
-  labelClassName,
-}: Pick<DynamicFieldProps, "name" | "title" | "required" | "labelClassName">) {
-  return (
-    <FieldLabel htmlFor={name} className={cn("gap-1", labelClassName)}>
-      {title}
-      {required ? (
-        <span className="text-accent-foreground" aria-hidden="true">
-          *
-        </span>
-      ) : null}
-    </FieldLabel>
   );
 }

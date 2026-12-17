@@ -1,5 +1,6 @@
 import {
   chmodSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
@@ -67,7 +68,9 @@ describe("folderSize", () => {
     symlinkSync(selected, join(selected, "loop"), "junction");
     if (process.platform !== "win32") {
       symlinkSync(join(outside, "book"), join(selected, "book"));
-      symlinkSync(join(root, "missing"), join(selected, "broken"));
+      const broken = join(selected, "broken");
+      symlinkSync(join(root, "missing"), broken);
+      expect(await sourceSize(broken)).toBe(lstatSync(broken).size);
     }
 
     expect(await folderSize(selected)).toBe(5);

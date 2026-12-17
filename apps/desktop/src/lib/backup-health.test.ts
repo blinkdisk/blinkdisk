@@ -1,6 +1,7 @@
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
 import { estimateBackupFit } from "@desktop/lib/backup-fit";
 import {
+  getLocalBackupActivity,
   getVaultHealth,
   summarizeBackupHealth,
 } from "@desktop/lib/backup-health";
@@ -65,6 +66,27 @@ describe("home summary", () => {
     lastSnapshot: snapshot,
   } as CoreSourceItem;
   const localProfile = { deviceName: "Laptop", userName: "alex" };
+
+  it("distinguishes known inactive vaults from ones that may be affected by automatic holds", () => {
+    const active = { ...checked, data: getVaultHealth([source], localProfile) };
+    expect(getLocalBackupActivity(active)).toBe("active");
+    expect(getLocalBackupActivity(checked)).toBe("inactive");
+    expect(
+      getLocalBackupActivity({
+        ...checked,
+        data: getVaultHealth([{ ...source, policyPaused: true }], localProfile),
+      }),
+    ).toBe("inactive");
+    for (const query of [
+      { ...checked, isError: true },
+      { ...checked, data: null },
+      { isPending: true, isError: false },
+      { ...checked, data: getVaultHealth([source], null) },
+      { ...active, data: { ...active.data, isUnavailable: true } },
+    ]) {
+      expect(getLocalBackupActivity(query)).toBe("unknown");
+    }
+  });
 
   function summarize(sources: CoreSourceItem[]) {
     return summarizeBackupHealth([
@@ -249,9 +271,29 @@ describe("home summary", () => {
     expect(
       summarize([{ ...remote, status: "PAUSED", policyPaused: true }]).state,
     ).toBe("excellent");
-    expect(summarize([paused, { ...source, status: "PAUSED" }]).state).toBe(
-      "excellent",
+    const manual = { ...source, status: "PAUSED" as const };
+    const manualVault = {
+      ...checked,
+      data: getVaultHealth([manual], localProfile),
+    };
+    expect(summarize([manual]).state).toBe("paused");
+    expect(summarize([paused, manual]).state).toBe("paused");
+    expect(summarize([manual, source]).state).toBe("excellent");
+    expect(summarize([{ ...manual, lastSnapshot: undefined }]).state).toBe(
+      "paused",
     );
+    expect(summarizeBackupHealth([pausedVault, manualVault]).state).toBe(
+      "paused",
+    );
+    expect(summarizeBackupHealth([manualVault, pausedVault]).state).toBe(
+      "paused",
+    );
+    expect(
+      summarizeBackupHealth([
+        manualVault,
+        { ...checked, data: getVaultHealth([source], localProfile) },
+      ]).state,
+    ).toBe("excellent");
     expect(
       summarizeBackupHealth([
         pausedVault,

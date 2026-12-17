@@ -1,4 +1,4 @@
-import type { BlogPost } from "@marketing/blog/schema";
+import type { BlogSummary } from "@marketing/blog/schema";
 
 function xml(value: string) {
   return value
@@ -7,7 +7,7 @@ function xml(value: string) {
     .replaceAll('"', "&quot;");
 }
 export async function blogSitemapResponse(
-  load: () => Promise<BlogPost[]>,
+  load: () => Promise<BlogSummary[]>,
   siteUrl: string,
   reportError: (error: unknown) => void,
 ) {

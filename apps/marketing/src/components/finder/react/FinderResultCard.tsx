@@ -35,8 +35,7 @@ const pricingLabel: Record<NormalizedBackupTool["pricing"], string> = {
 
 const pricingClass: Record<NormalizedBackupTool["pricing"], string> = {
   free: "border-green-500/20 bg-green-500/10 text-green-700 dark:text-green-400",
-  freemium:
-    "border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  freemium: "border-primary/20 bg-primary/10 text-[var(--link)]",
   paid: "border-orange-500/20 bg-orange-500/10 text-orange-700 dark:text-orange-400",
 };
 
@@ -112,20 +111,27 @@ export function FinderResultCard({
   );
 
   return (
-    <div className="bg-card flex flex-col gap-4 overflow-hidden rounded-xl border p-4 transition-colors sm:flex-row sm:items-stretch sm:gap-5 sm:p-5">
-      <div className="bg-muted relative block aspect-[10/7] w-full shrink-0 overflow-hidden rounded-lg sm:aspect-auto sm:h-auto sm:w-44 md:w-56">
+    <div
+      className={cn(
+        "group flex flex-col gap-4 overflow-hidden rounded-3xl border bg-[var(--panel)] p-4 transition-colors lg:flex-row lg:items-center lg:gap-6 lg:p-5",
+        isSelectedForComparison
+          ? "border-primary ring-2 ring-primary/15"
+          : "hover:border-primary/40",
+      )}
+    >
+      <div className="bg-muted relative block aspect-[10/7] w-full shrink-0 overflow-hidden rounded-xl border lg:w-[33%]">
         <img
           src={`https://static.blinkdisk.com/compare/screenshots/${tool.slug}.jpg`}
           alt={`${tool.name} screenshot`}
           loading="lazy"
-          className="h-full w-full object-cover object-top"
+          className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
         />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h3 className="text-foreground text-xl font-semibold leading-tight">
+            <h3 className="text-foreground text-2xl font-semibold leading-tight tracking-tight">
               {tool.name}
             </h3>
             <Badge className={cn("ml-auto", pricingClass[tool.pricing])}>
@@ -135,10 +141,8 @@ export function FinderResultCard({
         </div>
 
         {supportedPlatforms.length > 0 && (
-          <div className="hidden flex-col gap-2 sm:flex">
-            <span className="text-muted-foreground text-xs font-medium uppercase tracking-[0.18em] sm:self-start">
-              Works on
-            </span>
+          <div className="flex flex-col gap-2">
+            <span className="sr-only">Works on</span>
             <div className="flex flex-wrap items-center gap-2">
               {supportedPlatforms.map(({ key, label, Icon }) => (
                 <PlatformBadge
@@ -152,8 +156,9 @@ export function FinderResultCard({
           </div>
         )}
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button
+            nativeButton={false}
             render={
               <a
                 href={tool.website}
@@ -163,7 +168,7 @@ export function FinderResultCard({
             }
             variant="secondary"
             size="sm"
-            className="h-9 w-full sm:flex-1"
+            className="bg-transparent px-1 text-muted-foreground shadow-none hover:bg-transparent hover:text-foreground"
           >
             <ExternalLinkIcon className="size-4" />
             Website
@@ -173,7 +178,7 @@ export function FinderResultCard({
             onClick={() => onToggleComparison(tool.slug)}
             variant={isSelectedForComparison ? "outline" : "default"}
             size="sm"
-            className="h-9 w-full sm:flex-1"
+            className="ml-auto h-10 rounded-xl px-4"
             aria-pressed={isSelectedForComparison}
           >
             {isSelectedForComparison ? (
@@ -209,7 +214,7 @@ function PlatformBadge({ label, state, Icon }: PlatformBadgeProps) {
     <span
       title={title}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+        "inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition-colors",
         state === "full" &&
           "border-border bg-muted/60 text-foreground dark:bg-muted/40",
         state === "partial" &&

@@ -1,13 +1,14 @@
 ---
 import Footer from "@marketing/components/Footer.astro";
-import Navigation from "@marketing/components/Navigation.astro";
+import Navigation from "@marketing/sections/LandingNav.astro";
+import "@marketing/landing.css";
+import "@marketing/interior.css";
 import BaseLayout, { type Props } from "@marketing/layouts/BaseLayout.astro";
 
-type LayoutProps = Props;
-const props = Astro.props as LayoutProps;
+const { bodyClass, ...props } = Astro.props as Props;
 ---
 
-<BaseLayout {...props}>
+<BaseLayout {...props} bodyClass={`landing interior ${bodyClass ?? ""}`.trim()}>
   <Navigation />
   <main>
     <slot />

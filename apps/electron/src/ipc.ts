@@ -46,6 +46,7 @@ import {
   createVault,
   getVaultStatus,
   retryVault,
+  rollbackVaultImport,
 } from "@electron/vault/manage";
 import { validateVaultConfig } from "@electron/vault/validate";
 import { setProgressBar, window } from "@electron/window";
@@ -94,6 +95,9 @@ ipcMain.handle("dialog.save", (_, { defaultFileName, ...options }) =>
 ipcMain.handle("vault.validate", (_, config) => validateVaultConfig(config));
 ipcMain.handle("vault.create", (_, config) => createVault(config));
 ipcMain.handle("vault.connect", (_, config) => connectVault(config));
+ipcMain.handle("vault.rollbackImport", (_, id: string) =>
+  rollbackVaultImport(id),
+);
 ipcMain.handle("vault.status", (_, payload) => getVaultStatus(payload));
 ipcMain.handle("vault.retry", (_, id: string) => retryVault(id));
 ipcMain.handle("vault.restore.single", (_, payload) => restoreSingle(payload));

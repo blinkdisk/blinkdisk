@@ -6,7 +6,7 @@ import type { GlobalStorageType } from "@blinkdisk/electron/store";
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
 import { getBackupIssue } from "@desktop/lib/backup-issue";
 
-import { getPathName } from "@desktop/lib/source";
+import { getPathName, sourcePathKey } from "@desktop/lib/source";
 
 export const ONBOARDING_STEPS = [
   "folders",
@@ -104,9 +104,7 @@ const folderPresets: Record<
 };
 
 export function folderPathKey(path: string) {
-  if (/^(?:[a-z]:[\\/]|\\\\)/i.test(path))
-    return path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
-  return path.replace(/\/+$/, "") || "/";
+  return sourcePathKey(path, /^(?:[a-z]:[\\/]|\\\\)/i.test(path));
 }
 
 export function getPendingPaths(

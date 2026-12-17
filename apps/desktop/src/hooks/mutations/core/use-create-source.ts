@@ -1,9 +1,5 @@
 import type { ZCreateSourceFormType } from "@blinkdisk/schemas/source";
-import {
-  CustomError,
-  getErrorCode,
-  mapCoreErrorCode,
-} from "@blinkdisk/utils/error";
+import { CustomError } from "@blinkdisk/utils/error";
 import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { tryCatch } from "@blinkdisk/utils/try-catch";
 import { useSpace } from "@desktop/hooks/queries/use-space";
@@ -106,7 +102,7 @@ export function useCreateSource({
 
       if (error.message === "SOURCE_TOO_LARGE") return;
 
-      showErrorToast({ code: mapCoreErrorCode(error) ?? getErrorCode(error) });
+      showErrorToast(error);
     },
     onSuccess: async (res) => {
       if (!res) return;

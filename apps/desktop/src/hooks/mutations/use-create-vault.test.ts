@@ -28,7 +28,7 @@ const client = vi.hoisted(() => ({
   encrypt: vi.fn(),
   create: vi.fn(),
   connect: vi.fn(),
-  post: vi.fn(),
+  rollbackImport: vi.fn(),
   validate: vi.fn(),
   ready: vi.fn(),
   fetchVaults: vi.fn(),
@@ -59,11 +59,6 @@ vi.mock("posthog-js/react", () => ({
 }));
 vi.mock("@blinkdisk/utils/error-toast", () => ({
   showErrorToast: client.toast,
-}));
-vi.mock("@desktop/lib/vault", () => ({
-  vaultApi: (id: string) => ({
-    post: (path: string) => client.post(id, path),
-  }),
 }));
 vi.mock("@desktop/lib/trpc", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@desktop/lib/trpc")>()),
@@ -121,7 +116,7 @@ beforeEach(() => {
     connected: true,
     uniqueID: expectedUniqueID,
   }));
-  client.post.mockResolvedValue({});
+  client.rollbackImport.mockResolvedValue(undefined);
   client.fetchVaults.mockReturnValue([]);
   client.validate.mockResolvedValue({ code: "NOT_INITIALIZED" });
   vi.stubGlobal("window", {
@@ -133,6 +128,7 @@ beforeEach(() => {
         config: { encrypt: client.encrypt },
         create: client.create,
         connect: client.connect,
+        rollbackImport: client.rollbackImport,
         password: { set: client.password },
       },
     },
@@ -263,7 +259,27 @@ describe("importing an existing vault", () => {
         data: { cipher: "cipher", salt: "salt", iv: "iv" },
       }),
     );
-    expect(client.post).not.toHaveBeenCalled();
+    expect(client.rollbackImport).not.toHaveBeenCalled();
+  });
+
+  it("accepts unpadded repository IDs and sends canonical bytes to the Core", async () => {
+    const importRepoId = values.importRepoId.replace(/=+$/, "");
+    expect(importRepoId).not.toBe(values.importRepoId);
+    client.validate.mockResolvedValue({ uniqueID: importRepoId });
+    const mutation = getMutation();
+    const first = mutation.mutationFn({ ...values, importRepoId });
+    await expect(mutation.mutationFn(values)).rejects.toMatchObject({
+      code: "VAULT_ALREADY_EXISTS",
+    });
+    await first;
+    for (const request of [client.validate, client.connect]) {
+      expect(request).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ expectedUniqueID: values.importRepoId }),
+      );
+    }
+    expect(client.insert).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ coreId: "original-core-id" }),
+    );
   });
 
   it.each([
@@ -327,7 +343,7 @@ describe("importing an existing vault", () => {
     expect(client.password).not.toHaveBeenCalled();
     expect(client.insert).not.toHaveBeenCalled();
     expect(client.saveConfig).not.toHaveBeenCalled();
-    expect(client.post).not.toHaveBeenCalled();
+    expect(client.rollbackImport).not.toHaveBeenCalled();
   });
 
   it("omits provider error details and permits retry after a failed attempt", async () => {
@@ -396,9 +412,8 @@ describe("importing an existing vault", () => {
     await expect(getMutation().mutationFn(values)).rejects.toMatchObject({
       code,
     });
-    expect(client.post).toHaveBeenCalledExactlyOnceWith(
+    expect(client.rollbackImport).toHaveBeenCalledExactlyOnceWith(
       client.connect.mock.calls[0]?.[0].id,
-      "/api/v1/repo/disconnect",
     );
     expect(client.password).not.toHaveBeenCalled();
     expect(client.insert).not.toHaveBeenCalled();
@@ -406,16 +421,31 @@ describe("importing an existing vault", () => {
 
   it("disconnects the new client if the keychain fails and keeps errors private", async () => {
     client.password.mockRejectedValueOnce(new Error("/private/keychain"));
-    client.post.mockRejectedValueOnce(new Error("/private/disconnect"));
+    client.rollbackImport.mockRejectedValueOnce(
+      new Error("/private/disconnect"),
+    );
     await expect(getMutation().mutationFn(values)).rejects.toMatchObject({
       code: "STORAGE_UNREACHABLE",
       message: "",
     });
-    expect(client.post).toHaveBeenCalledExactlyOnceWith(
+    expect(client.rollbackImport).toHaveBeenCalledExactlyOnceWith(
       client.connect.mock.calls[0]?.[0].id,
-      "/api/v1/repo/disconnect",
     );
     expect(client.insert).not.toHaveBeenCalled();
+    expect(client.saveConfig).not.toHaveBeenCalled();
+  });
+
+  it("rolls back the new client and its cached password when insertion fails", async () => {
+    client.insert.mockImplementationOnce(() => {
+      throw new Error("Vault insert failed");
+    });
+    await expect(getMutation().mutationFn(values)).rejects.toMatchObject({
+      code: "STORAGE_UNREACHABLE",
+    });
+    expect(client.password).toHaveBeenCalledBefore(client.insert);
+    expect(client.rollbackImport).toHaveBeenCalledExactlyOnceWith(
+      client.connect.mock.calls[0]?.[0].id,
+    );
     expect(client.saveConfig).not.toHaveBeenCalled();
   });
 
@@ -429,9 +459,8 @@ describe("importing an existing vault", () => {
     await expect(getMutation().mutationFn(values)).rejects.toMatchObject({
       code: "VAULT_ALREADY_EXISTS",
     });
-    expect(client.post).toHaveBeenCalledExactlyOnceWith(
+    expect(client.rollbackImport).toHaveBeenCalledExactlyOnceWith(
       client.connect.mock.calls[0]?.[0].id,
-      "/api/v1/repo/disconnect",
     );
     expect(client.password).not.toHaveBeenCalled();
     expect(client.insert).not.toHaveBeenCalled();
