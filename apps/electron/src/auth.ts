@@ -9,6 +9,7 @@ import {
   type ZUpdateAccountType,
 } from "@blinkdisk/schemas/accounts";
 import type { ZUpdatePreferencesType } from "@blinkdisk/schemas/settings";
+import { ACCOUNT_SESSION_UNAVAILABLE_MARKER } from "@blinkdisk/utils/error";
 import { tryCatch } from "@blinkdisk/utils/try-catch";
 import { initAccountCollections } from "@electron/db";
 import {
@@ -364,7 +365,7 @@ export function getAccountCookie(accountId: string) {
   if (!encrypted) return null;
 
   const decrypted = decryptString(encrypted, null);
-  if (!decrypted) return null;
+  if (!decrypted) throw new Error(ACCOUNT_SESSION_UNAVAILABLE_MARKER);
 
   return `__Secure-${ELECTRON_COOKIE_PREFIX}.session_token=${decrypted}`;
 }
@@ -377,9 +378,15 @@ function getAccountHeaders(accountId: string) {
 }
 
 export function storeToken(accountId: string, token: string) {
+  const secret = encryptString(token);
+  if (
+    secret.type === "PLAIN" &&
+    store.get(`accounts.${accountId}.secret.type`) === "ENCRYPTED"
+  )
+    throw new Error(ACCOUNT_SESSION_UNAVAILABLE_MARKER);
   const session = token.split(".")[0];
   store.set(`accounts.${accountId}.session`, session);
-  store.set(`accounts.${accountId}.secret`, encryptString(token));
+  store.set(`accounts.${accountId}.secret`, secret);
 }
 
 function parseAccount(context: SuccessContext<AuthSuccessData>) {

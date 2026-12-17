@@ -241,6 +241,16 @@ describe("electron sync manager", () => {
     expect(syncManager.sync).toHaveBeenCalledWith("acct_1/config");
   });
 
+  it("preserves the keychain recovery action across account sync IPC", async () => {
+    vi.mocked(syncManager.sync).mockRejectedValueOnce(
+      new Error("ACCOUNT_SESSION_UNAVAILABLE"),
+    );
+    await expect(syncAccount("acct_1")).rejects.toThrow(
+      "ACCOUNT_SESSION_UNAVAILABLE",
+    );
+    expect(mocks.logError).not.toHaveBeenCalled();
+  });
+
   it("logs the real cause but returns only a safe code across IPC", async () => {
     const networkCause = new Error("fetch failed");
     const cause = Object.assign(

@@ -9,6 +9,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@blinkdisk/ui/carousel";
+import { SessionRecovery } from "@desktop/components/accounts/session-recovery";
 import { StorageCard } from "@desktop/components/accounts/storage-card";
 import { SidebarLocalOnlyAlert } from "@desktop/components/sidebar/local-only-alert";
 import { SidebarOfflineAlert } from "@desktop/components/sidebar/offline-alert";
@@ -22,6 +23,7 @@ import { useVaultList } from "@desktop/hooks/queries/use-vault-list";
 import { useUpdateDialog } from "@desktop/hooks/state/use-update-dialog";
 import { useAppStorage } from "@desktop/hooks/use-app-storage";
 import { useOffline } from "@desktop/hooks/use-offline";
+import { isSessionUnavailable } from "@desktop/lib/account-query";
 import { useRouterState } from "@tanstack/react-router";
 import AutoHeight from "embla-carousel-auto-height";
 import { type ReactNode, useEffect, useState } from "react";
@@ -40,7 +42,7 @@ export function SidebarAlerts() {
       matches.at(-1)?.routeId === "/$accountId/cloudblink",
   });
   const { isOffline } = useOffline();
-  const { data: space } = useSpace();
+  const { data: space, error: spaceError } = useSpace();
   const { data: vault } = useVault();
   const { data: vaults } = useVaultList();
   const { status } = useUpdateDialog();
@@ -72,6 +74,11 @@ export function SidebarAlerts() {
       REVIEW_ALERT_VAULT_AGE_MS;
 
   const alerts: SidebarAlertSlide[] = [];
+  const reconnect = isSessionUnavailable(spaceError);
+  const showVaultAlerts = !onCloudBlink && !reconnect;
+  if (reconnect && !onCloudBlink) {
+    alerts.push({ key: "session", alert: <SessionRecovery compact /> });
+  }
 
   if (status?.available) {
     alerts.push({
@@ -87,7 +94,7 @@ export function SidebarAlerts() {
     });
   }
 
-  if (onlyLocalVaults && !cloudBackupDismissedAt && !onCloudBlink && !space) {
+  if (showVaultAlerts && onlyLocalVaults && !cloudBackupDismissedAt && !space) {
     alerts.push({
       key: "local-vaults",
       alert: <SidebarLocalOnlyAlert />,
@@ -95,7 +102,7 @@ export function SidebarAlerts() {
   }
 
   if (
-    !onCloudBlink &&
+    showVaultAlerts &&
     space?.trialStartedAt &&
     space.trialEndsAt &&
     space.capacity > 0 &&
@@ -114,7 +121,7 @@ export function SidebarAlerts() {
     });
   }
 
-  if (!onCloudBlink && storagePercentage >= STORAGE_USAGE_WARNING_THRESHOLD) {
+  if (showVaultAlerts && storagePercentage >= STORAGE_USAGE_WARNING_THRESHOLD) {
     alerts.push({
       key: "storage",
       alert: (
@@ -126,7 +133,7 @@ export function SidebarAlerts() {
     });
   }
 
-  if (showReviewAlert && !isOffline && !onCloudBlink) {
+  if (showVaultAlerts && showReviewAlert && !isOffline) {
     alerts.push({
       key: "review",
       alert: <SidebarReviewAlert />,
@@ -151,7 +158,7 @@ export function SidebarAlerts() {
     };
   }, [carouselApi]);
 
-  if (!alerts.length) return space && !onCloudBlink ? <StorageCard /> : null;
+  if (!alerts.length) return space && showVaultAlerts ? <StorageCard /> : null;
   if (alerts.length === 1) return alerts[0]?.alert;
 
   return (

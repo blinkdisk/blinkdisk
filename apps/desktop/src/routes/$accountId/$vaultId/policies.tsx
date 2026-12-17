@@ -121,7 +121,7 @@ function RouteComponent() {
   return (
     <div
       key={JSON.stringify([accountId, vaultId])}
-      className="ph-no-capture ph-mask app-page grid min-h-0 flex-1 grid-cols-[clamp(11.5rem,20vw,17rem)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-5 compact:pb-0 xl:gap-x-8"
+      className="ph-no-capture ph-mask app-page grid min-h-0 flex-1 grid-cols-[clamp(11.5rem,20vw,17rem)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-5 pb-0 xl:gap-x-8"
     >
       <PolicyTreePanel
         selectedTarget={selectedTarget}
@@ -173,7 +173,7 @@ function PolicyTreePanel({
   };
 
   return (
-    <aside className="col-start-1 row-start-2 -mr-3 -ml-1.5 min-w-0 overflow-y-auto pt-6 pr-1 pl-2.5 [scrollbar-gutter:stable] compact:py-4">
+    <aside className="col-start-1 row-start-2 -mr-3 -ml-1.5 min-w-0 overflow-y-auto py-6 pr-1 pl-2.5 [scrollbar-gutter:stable] compact:py-4">
       <section className="grid gap-3 compact:gap-2">
         <div>
           <h2 className="text-[17px] font-semibold tracking-tight compact:text-base">
@@ -798,7 +798,7 @@ const policyEditorHeaderClassName =
   "col-span-2 row-start-1 flex min-w-0 items-center gap-3 border-b pb-5 compact:pb-3";
 
 const policyEditorBodyClassName =
-  "col-start-2 row-start-2 -mr-3 grid min-w-0 content-start gap-7 overflow-y-auto pt-6 pr-3 pb-3 pl-1 compact:gap-4 compact:py-4";
+  "relative col-start-2 row-start-2 -mr-3 grid min-w-0 content-start gap-7 overflow-y-auto py-6 pr-3 pl-1 compact:gap-4 compact:py-4";
 
 function getPolicyTreeItemIcon(node: PolicyTreeNode) {
   if (node.target.kind === "SOURCE" || node.target.kind === "DRAFT_SOURCE") {

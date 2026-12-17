@@ -2,6 +2,7 @@ import {
   dismissAuth,
   getAccountCookie,
   openAuth,
+  storeToken,
   tryAuthenticateToken,
 } from "@electron/auth";
 
@@ -13,6 +14,16 @@ const mocks = vi.hoisted(() => {
   vi.stubEnv("API_URL", "https://api.example.com");
   return {
     fetch,
+    storeGet: vi.fn(),
+    safeStorage: {
+      isEncryptionAvailable: vi.fn(() => true),
+      encryptString: (value: string) => Buffer.from(`current:${value}`),
+      decryptString: (value: Buffer) => {
+        const text = value.toString();
+        if (!text.startsWith("current:")) throw new Error("Old keyring");
+        return text.slice("current:".length);
+      },
+    },
     openExternal: vi.fn(),
     sendWindow: vi.fn(() => true),
     storeSet: vi.fn(),
@@ -22,13 +33,11 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock("electron", () => ({
+  safeStorage: mocks.safeStorage,
   default: {
     app: {},
     BrowserWindow: { getAllWindows: () => [] },
-    safeStorage: {
-      isEncryptionAvailable: () => true,
-      encryptString: (value: string) => Buffer.from(value),
-    },
+    safeStorage: mocks.safeStorage,
   },
   shell: { openExternal: mocks.openExternal },
 }));
@@ -36,12 +45,10 @@ vi.mock("@electron/db", () => ({
   initAccountCollections: mocks.initAccountCollections,
 }));
 vi.mock("@electron/store", () => ({
-  store: { get: vi.fn(), set: mocks.storeSet },
+  store: { get: mocks.storeGet, set: mocks.storeSet },
 }));
 vi.mock("@electron/window", () => ({ sendWindow: mocks.sendWindow }));
-vi.mock("@electron/encryption", () => ({
-  encryptString: vi.fn(() => "encrypted"),
-}));
+vi.mock("@electron/log", () => ({ log: { warn: vi.fn() } }));
 vi.mock("@sentry/electron/main", () => ({
   captureException: mocks.captureException,
 }));
@@ -63,6 +70,8 @@ function lastBrowserCode() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.storeGet.mockReset();
+  mocks.storeSet.mockReset();
   mocks.fetch.mockImplementation(async () =>
     Response.json(
       { token: "session", user: { id: "acct_1" } },
@@ -78,6 +87,63 @@ beforeEach(() => {
 afterAll(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+});
+
+it("reconnects an account after a keyring change without dropping the old secret first", async () => {
+  const old = Buffer.from("old:unreadable").toString("base64");
+  const store = new Map<string, unknown>([
+    ["accounts.acct_1.secret", { type: "ENCRYPTED", data: old }],
+    ["auth.cookie", old],
+  ]);
+  mocks.storeGet.mockImplementation((key) => store.get(key));
+  mocks.storeSet.mockImplementation((key, value) => store.set(key, value));
+  expect(() => getAccountCookie("acct_1")).toThrow(
+    "ACCOUNT_SESSION_UNAVAILABLE",
+  );
+  expect(mocks.storeSet).not.toHaveBeenCalled();
+
+  const token = await browserCode("reconnect");
+  mocks.initAccountCollections.mockImplementationOnce(async () => {
+    expect(store.get("accounts.acct_1.secret")).toEqual({
+      type: "ENCRYPTED",
+      data: old,
+    });
+    expect(getAccountCookie("acct_1")).toBe(
+      "__Secure-auth.session_token=session.signature",
+    );
+    expect(getAccountCookie("acct_2")).toBeNull();
+  });
+  expect(await tryAuthenticateToken({ token })).toEqual({ ok: true });
+  expect(mocks.initAccountCollections).toHaveBeenCalledWith("acct_1");
+  expect(store.get("accounts.acct_1.secret")).toMatchObject({
+    type: "ENCRYPTED",
+  });
+  expect(getAccountCookie("acct_1")).toBe(
+    "__Secure-auth.session_token=session.signature",
+  );
+  expect(mocks.captureException).not.toHaveBeenCalled();
+});
+
+it("keeps an encrypted session intact while the keychain is locked", () => {
+  mocks.storeGet.mockImplementation((key) => {
+    if (key === "accounts.acct_1.secret.type") return "ENCRYPTED";
+    if (key === "accounts.acct_1.secret")
+      return {
+        type: "ENCRYPTED",
+        data: Buffer.from("current:saved").toString("base64"),
+      };
+  });
+  mocks.safeStorage.isEncryptionAvailable
+    .mockReturnValueOnce(false)
+    .mockReturnValueOnce(false);
+  expect(() => getAccountCookie("acct_1")).toThrow(
+    "ACCOUNT_SESSION_UNAVAILABLE",
+  );
+  expect(() => storeToken("acct_1", "new")).toThrow(
+    "ACCOUNT_SESSION_UNAVAILABLE",
+  );
+  expect(mocks.storeSet).not.toHaveBeenCalled();
+  expect(getAccountCookie("acct_1")).toBe("__Secure-auth.session_token=saved");
 });
 
 it("rejects a previous browser code before exchange while keeping the new code usable", async () => {

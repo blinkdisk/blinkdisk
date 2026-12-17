@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { ZConfigType } from "@blinkdisk/schemas/config";
 import type { ZVaultType } from "@blinkdisk/schemas/vault";
 import {
+  ACCOUNT_SESSION_UNAVAILABLE_MARKER,
   ACCOUNT_SYNC_FAILED_MARKER,
   getErrorCode,
 } from "@blinkdisk/utils/error";
@@ -105,6 +106,8 @@ export async function syncAccount(accountId: string) {
       syncManager.sync(`${accountId}/config`),
     ]);
   } catch (error) {
+    if (getErrorCode(error) === ACCOUNT_SESSION_UNAVAILABLE_MARKER)
+      throw new Error(ACCOUNT_SESSION_UNAVAILABLE_MARKER);
     log.error("Account sync failed", error, {
       code: getErrorCode(error),
       cause: error instanceof Error ? error.cause : undefined,

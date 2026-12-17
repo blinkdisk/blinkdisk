@@ -7,7 +7,11 @@ import {
   PROTOCOL_VAULT_NS,
 } from "@blinkdisk/constants/app";
 import { ACCOUNT_ID_HEADER } from "@blinkdisk/constants/header";
-import { mapCoreErrorCode } from "@blinkdisk/utils/error";
+import {
+  ACCOUNT_SESSION_UNAVAILABLE_MARKER,
+  getErrorCode,
+  mapCoreErrorCode,
+} from "@blinkdisk/utils/error";
 import { getAccountCookie } from "@electron/auth";
 import { asVaultError } from "@electron/vault/error";
 import { fetchVaultRaw } from "@electron/vault/fetch";
@@ -70,11 +74,28 @@ export function listenProtocol() {
       return net.fetch(pathToFileURL(pathToServe).toString());
     } else if (host === PROTOCOL_API_NS) {
       const accountId = req.headers.get(ACCOUNT_ID_HEADER);
-      if (accountId)
-        req.headers.set(
-          "cookie",
-          `${req.headers.get("cookie") || ""}${getAccountCookie(accountId)}`,
-        );
+      if (accountId) {
+        try {
+          const cookie = getAccountCookie(accountId);
+          if (cookie) req.headers.set("cookie", cookie);
+          else req.headers.delete("cookie");
+        } catch (error) {
+          const code = getErrorCode(error);
+          if (code !== ACCOUNT_SESSION_UNAVAILABLE_MARKER) throw error;
+          // A protocol exception becomes ERR_UNEXPECTED. Return one tRPC
+          // error for every operation in the batch without contacting the API.
+          return Response.json(
+            {
+              error: {
+                code: -32001,
+                message: code,
+                data: { code, httpStatus: 401 },
+              },
+            },
+            { status: 401 },
+          );
+        }
+      }
 
       return await fetch(
         `${process.env.API_URL}${pathname}${search ? search : ""}`,
