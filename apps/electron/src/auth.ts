@@ -147,9 +147,48 @@ const loginClient = createAuthClient({
   plugins: [electronPlugin("login")],
 });
 
-export async function openAuth(page: AuthPage = "register") {
-  const client = page === "login" ? loginClient : authClient;
-  return await client.requestAuth();
+type BrowserAuth = {
+  id: string;
+  controller: AbortController;
+  pending?: { accountId: string; cookie: string };
+};
+let browserAuth: BrowserAuth | undefined;
+let browserLaunch = Promise.resolve();
+
+// Better Auth 1.6 shares this process-local PKCE map across both clients.
+// requestAuth has no cancellation API and leaves every old verifier valid.
+function clearAuthVerifiers() {
+  const verifiers = Reflect.get(globalThis, Symbol.for("better-auth:electron"));
+  if (verifiers instanceof Map) verifiers.clear();
+}
+
+export function dismissAuth(attemptId: string) {
+  if (!browserAuth || browserAuth.id !== attemptId) return;
+  browserAuth.controller.abort();
+  browserAuth = undefined;
+  clearAuthVerifiers();
+}
+
+export function openAuth(page: AuthPage = "register", attemptId: string) {
+  if (browserAuth) dismissAuth(browserAuth.id);
+  const attempt = { id: attemptId, controller: new AbortController() };
+  browserAuth = attempt;
+
+  // Serialize launches. A closed request can still finish generating a verifier.
+  async function launch() {
+    if (browserAuth !== attempt) return;
+    const client = page === "login" ? loginClient : authClient;
+    try {
+      await client.requestAuth();
+    } catch {
+      if (browserAuth === attempt) dismissAuth(attemptId);
+      throw new Error("Could not open sign-in browser");
+    } finally {
+      if (browserAuth !== attempt) clearAuthVerifiers();
+    }
+  }
+  browserLaunch = browserLaunch.then(launch, launch);
+  return browserLaunch;
 }
 
 function ownsBrowserSession(accountId: string) {
@@ -207,12 +246,52 @@ export async function logout(accountId: string) {
   return { revoked };
 }
 
+// Run before both cookie persistence hooks. Initial sync needs this account's
+// cookie, but a dismissed flow must not persist a session.
+async function initializeSignIn(
+  attempt: BrowserAuth,
+  context: SuccessContext<AuthSuccessData>,
+) {
+  const { signal } = attempt.controller;
+  signal.throwIfAborted();
+  const accountId = context.data?.user?.id;
+  if (!accountId) throw new Error("No account ID found");
+  const cookie = sessionCookie(context);
+  if (cookie) attempt.pending = { accountId, cookie };
+  try {
+    await initAccountCollections(accountId);
+    signal.throwIfAborted();
+  } finally {
+    attempt.pending = undefined;
+  }
+}
+
 export async function authenticateToken({ token }: { token: string }) {
   try {
+    const attempt = browserAuth;
+    const stale = new AuthTokenError("invalidCode", "Sign-in request expired");
+    if (!attempt) throw stale;
+    await browserLaunch.catch(() => {
+      throw stale;
+    });
+    if (browserAuth !== attempt) throw stale;
+
+    let exchanged = false;
     let response: Awaited<ReturnType<typeof authClient.authenticate>>;
     try {
-      response = await authClient.authenticate({ token });
+      response = await authClient.authenticate({
+        token,
+        fetchOptions: {
+          signal: attempt.controller.signal,
+          onSuccess(context) {
+            exchanged = true;
+            return initializeSignIn(attempt, context);
+          },
+        },
+      });
     } catch (error) {
+      if (browserAuth !== attempt) throw stale;
+      if (exchanged) throw error;
       if (
         error instanceof Error &&
         error.message === "Code verifier not found."
@@ -223,6 +302,7 @@ export async function authenticateToken({ token }: { token: string }) {
       throw error;
     }
 
+    if (browserAuth !== attempt) throw stale;
     const { data, error } = response;
 
     if (error) {
@@ -238,11 +318,10 @@ export async function authenticateToken({ token }: { token: string }) {
     const accountId = data?.user?.id;
     if (!accountId) throw new Error("No account ID found");
 
-    await initAccountCollections(accountId);
-
-    if (!sendWindow("auth.onAccountAdd", { accountId }))
+    if (!sendWindow("auth.onAccountAdd", { accountId, attemptId: attempt.id }))
       throw new Error("Account window unavailable");
     store.set(`accounts.${accountId}.active`, true);
+    browserAuth = undefined;
 
     return data;
   } catch (error) {
@@ -276,6 +355,9 @@ export async function tryAuthenticateToken(
 }
 
 export function getAccountCookie(accountId: string) {
+  const pending = browserAuth?.pending;
+  if (pending?.accountId === accountId)
+    return `__Secure-${ELECTRON_COOKIE_PREFIX}.session_token=${pending.cookie}`;
   const encrypted = store.get(
     `accounts.${accountId}.secret`,
   ) as EncryptedString | null;
@@ -312,19 +394,23 @@ function parseAccount(context: SuccessContext<AuthSuccessData>) {
   store.set(`accounts.${account.id}.session`, session);
 }
 
-function parseCookies(context: SuccessContext<AuthSuccessData>) {
+function sessionCookie(context: SuccessContext<AuthSuccessData>) {
   const setCookie = context.response.headers.get("set-cookie");
   if (!setCookie) return;
 
   const parsed = parseSetCookie(setCookie);
 
-  const cookie = parsed.find(
+  return parsed.find(
     (c) => c.name === `__Secure-${ELECTRON_COOKIE_PREFIX}.session_token`,
-  );
+  )?.value;
+}
+
+function parseCookies(context: SuccessContext<AuthSuccessData>) {
+  const cookie = sessionCookie(context);
   if (!cookie) return;
 
   const accountId = context.data?.user?.id;
   if (!accountId) return;
 
-  storeToken(accountId, cookie.value);
+  storeToken(accountId, cookie);
 }

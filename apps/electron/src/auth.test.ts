@@ -24,7 +24,19 @@ vi.mock("better-auth/react", () => ({
   createAuthClient: ({ plugins }: { plugins: { signInURL?: string }[] }) =>
     plugins[0]?.signInURL
       ? {
-          authenticate: mocks.authenticate,
+          authenticate: async (params: {
+            token: string;
+            fetchOptions: { onSuccess: (context: unknown) => Promise<void> };
+          }) => {
+            const result = await mocks.authenticate(params);
+            if (result.data) {
+              await params.fetchOptions.onSuccess({
+                data: result.data,
+                response: new Response(),
+              });
+            }
+            return result;
+          },
           getCookie: mocks.getCookie,
           requestAuth: () => mocks.requestAuth(plugins[0]?.signInURL),
         }
@@ -51,6 +63,7 @@ vi.mock("@sentry/electron/main", () => ({
 
 import {
   authenticateToken,
+  dismissAuth,
   getAccount,
   getAccountCookie,
   logout,
@@ -254,6 +267,8 @@ describe("logout", () => {
 });
 
 describe("authenticateToken", () => {
+  beforeEach(() => openAuth("login", "first"));
+
   it("activates an account only after collections and the account-added event", async () => {
     let finishInitialization: (() => void) | undefined;
     mocks.initAccountCollections.mockImplementation(
@@ -276,6 +291,7 @@ describe("authenticateToken", () => {
 
     expect(mocks.sendWindow).toHaveBeenCalledWith("auth.onAccountAdd", {
       accountId: "acct_1",
+      attemptId: "first",
     });
     expect(mocks.sendWindow.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.storeSet.mock.invocationCallOrder[0] as number,
@@ -285,7 +301,34 @@ describe("authenticateToken", () => {
 
   it("returns a successful result and forwards the code to authentication", async () => {
     expect(await tryAuthenticateToken({ token: "code" })).toEqual({ ok: true });
-    expect(mocks.authenticate).toHaveBeenCalledWith({ token: "code" });
+    expect(mocks.authenticate).toHaveBeenCalledWith(
+      expect.objectContaining({ token: "code" }),
+    );
+  });
+
+  it("discards a callback arriving after the dialog is closed", async () => {
+    dismissAuth("first");
+    expect(await tryAuthenticateToken({ token: "private" })).toEqual({
+      ok: false,
+      reason: "invalidCode",
+    });
+    expect(mocks.authenticate).not.toHaveBeenCalled();
+    expect(mocks.captureException).not.toHaveBeenCalled();
+    expect(mocks.storeSet).not.toHaveBeenCalled();
+  });
+
+  it("does not activate a stale account if a new browser request starts during the exchange", async () => {
+    mocks.authenticate.mockImplementationOnce(async () => {
+      await openAuth("register", "second");
+      return { data: { user: { id: "acct_1" } } };
+    });
+    expect(await tryAuthenticateToken({ token: "code" })).toEqual({
+      ok: false,
+      reason: "invalidCode",
+    });
+    expect(mocks.initAccountCollections).not.toHaveBeenCalled();
+    expect(mocks.storeSet).not.toHaveBeenCalled();
+    expect(mocks.sendWindow).not.toHaveBeenCalled();
   });
 
   it("does not activate an account when collection initialization fails", async () => {
@@ -365,7 +408,7 @@ describe("authenticateToken", () => {
     });
     expect(mocks.captureException).not.toHaveBeenCalled();
 
-    const failure = new TypeError("collection setup failed");
+    const failure = new TypeError("collection fetch failed");
     mocks.initAccountCollections.mockRejectedValueOnce(failure);
     expect(await tryAuthenticateToken({ token: "code" })).toEqual({
       ok: false,
@@ -378,7 +421,7 @@ describe("authenticateToken", () => {
 
 describe("openAuth", () => {
   it("opens the sign-up page by default", async () => {
-    await openAuth();
+    await openAuth(undefined, "signup");
 
     expect(mocks.requestAuth).toHaveBeenCalledWith(
       expect.stringMatching(/\/auth\/register$/),
@@ -386,7 +429,7 @@ describe("openAuth", () => {
   });
 
   it("opens the sign-in page for existing accounts", async () => {
-    await openAuth("login");
+    await openAuth("login", "signin");
 
     expect(mocks.requestAuth).toHaveBeenCalledWith(
       expect.stringMatching(/\/auth\/login$/),

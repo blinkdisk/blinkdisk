@@ -82,7 +82,9 @@ describe("history and file lookup", () => {
       </HistoryPage>,
     );
     expect(markup).toContain(`href="${href}"`);
-    expect(markup).toContain(`error.${issue}`);
+    expect(markup).toMatch(/<h1 aria-live="polite"[^>]*>error\./);
+    expect(markup).not.toMatch(/<h1[^>]*role=/);
+    expect(markup).toContain(`error.${issue}</h1>`);
     expect(markup).toContain("error.retry");
     expect(markup).not.toContain("private-directory");
   });

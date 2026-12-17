@@ -428,7 +428,7 @@ function CurrentPlan({
     );
   }
 
-  if (!space?.trialEndsAt) return null;
+  if (!space?.trialEndsAt || !space.capacity) return null;
   const endsAt = new Date(space.trialEndsAt);
 
   return (

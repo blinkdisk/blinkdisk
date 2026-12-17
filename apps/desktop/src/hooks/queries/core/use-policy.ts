@@ -13,6 +13,7 @@ import {
 } from "@desktop/lib/policy";
 import {
   type KopiaPolicyTarget,
+  POLICY_REFRESH_INTERVAL,
   type PolicyTarget,
   parseKopiaPolicyTarget,
   policyEndpoint,
@@ -37,6 +38,7 @@ export function usePolicy(target: PolicyTarget | null | undefined) {
     networkMode: "always",
     gcTime: target?.kind === "DRAFT_SOURCE" ? 0 : undefined,
     refetchOnReconnect: true,
+    refetchInterval: POLICY_REFRESH_INTERVAL,
     queryKey: queryKeys.policy.target(vaultId, targetId),
     queryFn: async () => {
       if (!vaultId || !target) return null;

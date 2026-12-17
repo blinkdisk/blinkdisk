@@ -4,7 +4,7 @@ vi.mock("@blinkdisk/constants/app", () => ({
 }));
 
 vi.mock("@electron/auth", () => ({
-  authenticateToken: vi.fn(),
+  tryAuthenticateToken: vi.fn(),
 }));
 
 vi.mock("@electron/window", () => ({
@@ -19,7 +19,7 @@ vi.mock("electron", () => ({
   },
 }));
 
-import { authenticateToken } from "@electron/auth";
+import { tryAuthenticateToken } from "@electron/auth";
 import { onDeeplinkOpen } from "@electron/deeplink";
 import { sendWindow } from "@electron/window";
 
@@ -31,14 +31,14 @@ describe("onDeeplinkOpen", () => {
   it("ignores invalid/malformed URLs", async () => {
     await expect(onDeeplinkOpen("not-a-valid-url")).resolves.toBeUndefined();
     expect(sendWindow).not.toHaveBeenCalled();
-    expect(authenticateToken).not.toHaveBeenCalled();
+    expect(tryAuthenticateToken).not.toHaveBeenCalled();
   });
 
   it("ignores URLs with wrong protocol", async () => {
     await onDeeplinkOpen("https://example.com");
 
     expect(sendWindow).not.toHaveBeenCalled();
-    expect(authenticateToken).not.toHaveBeenCalled();
+    expect(tryAuthenticateToken).not.toHaveBeenCalled();
   });
 
   it("sends deeplink.onOpen event for valid protocol URL", async () => {
@@ -55,7 +55,7 @@ describe("onDeeplinkOpen", () => {
     expect(sendWindow).toHaveBeenCalledWith("deeplink.onOpen", {
       event: "auth",
     });
-    expect(authenticateToken).toHaveBeenCalledWith({ token: "mytoken123" });
+    expect(tryAuthenticateToken).toHaveBeenCalledWith({ token: "mytoken123" });
   });
 
   it("does not authenticate when hash doesn't start with #token=", async () => {
@@ -64,7 +64,7 @@ describe("onDeeplinkOpen", () => {
     expect(sendWindow).toHaveBeenCalledWith("deeplink.onOpen", {
       event: "auth",
     });
-    expect(authenticateToken).not.toHaveBeenCalled();
+    expect(tryAuthenticateToken).not.toHaveBeenCalled();
   });
 
   it("does not authenticate for non-auth hostnames", async () => {
@@ -73,7 +73,7 @@ describe("onDeeplinkOpen", () => {
     expect(sendWindow).toHaveBeenCalledWith("deeplink.onOpen", {
       event: "settings",
     });
-    expect(authenticateToken).not.toHaveBeenCalled();
+    expect(tryAuthenticateToken).not.toHaveBeenCalled();
   });
 
   it("does not authenticate for non-callback paths", async () => {
@@ -82,6 +82,6 @@ describe("onDeeplinkOpen", () => {
     expect(sendWindow).toHaveBeenCalledWith("deeplink.onOpen", {
       event: "auth",
     });
-    expect(authenticateToken).not.toHaveBeenCalled();
+    expect(tryAuthenticateToken).not.toHaveBeenCalled();
   });
 });

@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   vaultApi: vi.fn(),
   useQuery: vi.fn(),
   useMutation: vi.fn(),
+  cancelQueries: vi.fn(),
   invalidateQueries: vi.fn(),
 }));
 
@@ -27,7 +28,10 @@ vi.mock("@tanstack/react-router", () => ({
 vi.mock("@tanstack/react-query", () => ({
   useQuery: mocks.useQuery,
   useMutation: mocks.useMutation,
-  useQueryClient: () => ({ invalidateQueries: mocks.invalidateQueries }),
+  useQueryClient: () => ({
+    cancelQueries: mocks.cancelQueries,
+    invalidateQueries: mocks.invalidateQueries,
+  }),
 }));
 vi.mock("@desktop/hooks/queries/use-vault-status", () => ({
   useVaultStatus: () => ({ running: true }),
@@ -131,11 +135,12 @@ describe("backup history requests", () => {
       await options.onSuccess();
     }
     const keys = useQueryKey().queryKeys;
-    const expected = [
-      [{ queryKey: second }],
+    const sources = [
       [{ queryKey: keys.source.lists("vault-b") }],
       [{ queryKey: keys.source.health("vault-b") }],
     ];
+    expect(mocks.cancelQueries.mock.calls).toEqual([...sources, ...sources]);
+    const expected = [[{ queryKey: second }], ...sources];
     expect(mocks.invalidateQueries.mock.calls).toEqual([
       ...expected,
       ...expected,

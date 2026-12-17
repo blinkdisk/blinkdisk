@@ -35,11 +35,17 @@ export function AuthListener() {
   const posthog = usePostHog();
 
   const onAccountAdd = useCallback(
-    async ({ accountId }: { accountId: string }) => {
-      const intent = finishAuth();
+    async ({
+      accountId,
+      attemptId,
+    }: {
+      accountId: string;
+      attemptId: string;
+    }) => {
+      const intent = finishAuth(attemptId);
 
-      await setAuthenticated(true);
       if (intent === "dismissed") return;
+      await setAuthenticated(true);
       if (intent === "cloudblink-import") {
         await selectAccount(accountId, { importCloudBlink: true });
         return;

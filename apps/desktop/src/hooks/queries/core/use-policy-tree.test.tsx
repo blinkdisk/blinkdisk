@@ -140,3 +140,46 @@ it("restarts in-flight tree and target reads when a remote pause arrives", async
   await flushQueries();
   expect(container.textContent).toBe("paused");
 });
+
+it("refreshes the pause scope even when the same sources stay paused", async () => {
+  let global = true;
+  core.get.mockImplementation(async (path) => {
+    if (path === "/api/v1/sources")
+      return { data: { sources: [{ source, policyPaused: true }] } };
+    const policy = { ...convertPolicyToCore(emptyPolicy), paused: global };
+    if (path === "/api/v1/policies")
+      return {
+        data: {
+          policies: [
+            { target: {}, policy },
+            { target: { host: source.host }, policy: { paused: !global } },
+          ],
+        },
+      };
+    return { data: policy };
+  });
+  function Probe() {
+    const { data: tree } = usePolicyTree();
+    const { data: target } = usePolicy({ kind: "GLOBAL" });
+    return (
+      <span>
+        {tree?.pausedHere && "vault"}
+        {tree?.children[0]?.pausedHere && "host"}
+        {target?.pausedHere && " current"}
+      </span>
+    );
+  }
+  const { container } = await mount(
+    <QueryClientProvider client={client}>
+      <Probe />
+    </QueryClientProvider>,
+  );
+  await flushQueries();
+  expect(container.textContent).toBe("vault current");
+  global = false;
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(15_000);
+  });
+  await flushQueries();
+  expect(container.textContent).toBe("host");
+});

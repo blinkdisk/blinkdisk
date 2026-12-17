@@ -10,8 +10,10 @@ type Restore = Awaited<
 
 const state = vi.hoisted(() => ({
   account: "work",
+  routeAccount: "work",
   data: [] as Restore[],
   isError: false,
+  client: {},
   useQuery: vi.fn(),
   vaults: [{ id: "vault", name: "Personal vault" }],
   mutate: vi.fn(),
@@ -30,14 +32,14 @@ vi.mock("@blinkdisk/ui/button", () => ({
 }));
 vi.mock("@tanstack/react-query", () => ({
   useMutation: () => ({ mutate: state.mutate }),
-  useQueryClient: () => ({}),
+  useQueryClient: () => state.client,
   useQuery: (options: unknown) => {
     state.useQuery(options);
     return { data: state.data, isError: state.isError };
   },
 }));
 vi.mock("@tanstack/react-router", () => ({
-  useParams: () => ({ accountId: "work" }),
+  useParams: () => ({ accountId: state.routeAccount }),
 }));
 vi.mock("@desktop/hooks/queries/use-vault-list", () => ({
   useVaultList: () => ({ data: state.vaults }),
@@ -86,6 +88,8 @@ describe("restore notifications", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     state.account = "work";
+    state.routeAccount = "work";
+    state.client = {};
     state.isError = false;
     view = undefined;
     state.vaults = [{ id: "vault", name: "Personal vault" }];
@@ -246,6 +250,49 @@ describe("restore notifications", () => {
     await view?.rerender(null);
     expect(await update()).toContain("details.FAILED");
     expect(state.toast.error).toHaveBeenCalledOnce();
+  });
+
+  it("isolates pending transitions when changing accounts or vaults", async () => {
+    await render("RUNNING");
+    state.account = "personal";
+    state.routeAccount = "personal";
+    await render("FAILED");
+    expect(state.toast.error).not.toHaveBeenCalled();
+    state.account = "work";
+    state.routeAccount = "work";
+    state.vaults = [{ id: "other", name: "Other" }];
+    state.data = state.data.map((restore) => ({
+      ...restore,
+      vaultId: "other",
+    }));
+    await update();
+    expect(state.toast.error).not.toHaveBeenCalled();
+    state.vaults = [{ id: "vault", name: "Personal vault" }];
+    await render("FAILED");
+    expect(state.toast.error).toHaveBeenCalledOnce();
+  });
+
+  it("announces a new failure on the first successful lookup without replaying it on remount", async () => {
+    state.isError = true;
+    await render("FAILED");
+    const historical = state.data[0];
+    if (!historical) throw new Error("Missing historical restore");
+    state.data = [
+      { ...historical, id: "just-finished", startedAt: Date.now() },
+      historical,
+    ];
+    state.isError = false;
+    await update();
+    expect(state.toast.error).toHaveBeenCalledExactlyOnceWith(
+      "status.FAILED",
+      expect.objectContaining({ id: "restore-just-finished" }),
+    );
+    await view?.rerender(null);
+    await update();
+    expect(state.toast.error).toHaveBeenCalledOnce();
+    expect(JSON.stringify(state.toast.error.mock.calls)).not.toContain(
+      "/private/path",
+    );
   });
 
   it.each([

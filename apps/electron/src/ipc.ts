@@ -1,6 +1,7 @@
 import { platform } from "node:os";
 import { basename, dirname, join } from "node:path";
 import {
+  dismissAuth,
   getAccount,
   logout,
   openAuth,
@@ -150,7 +151,8 @@ ipcMain.handle("backupNotifications.set", (_, key: unknown, enabled: unknown) =>
   setBackupNotifications(key, enabled),
 );
 
-ipcMain.handle("auth.open", (_, page) => openAuth(page));
+ipcMain.handle("auth.open", (_, page, attemptId) => openAuth(page, attemptId));
+ipcMain.on("auth.dismiss", (_, attemptId) => dismissAuth(attemptId));
 ipcMain.handle("auth.logout", (_, accountId) => logout(accountId));
 ipcMain.handle("auth.token", (_, payload) => tryAuthenticateToken(payload));
 ipcMain.handle("auth.account.update", (_, payload) => updateAccount(payload));

@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { APP_SCHEME, APP_SCHEME_PROTOCOL } from "@blinkdisk/constants/app";
-import { authenticateToken } from "@electron/auth";
+import { tryAuthenticateToken } from "@electron/auth";
 import { focusWindow, sendWindow } from "@electron/window";
 import { app } from "electron";
 
@@ -41,7 +41,7 @@ export async function onDeeplinkOpen(rawUrl: string) {
       if (!url.hash.startsWith("#token=")) return;
       const token = url.hash.substring("#token=".length);
 
-      await authenticateToken({
+      await tryAuthenticateToken({
         token,
       });
     }

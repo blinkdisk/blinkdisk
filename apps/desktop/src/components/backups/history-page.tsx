@@ -48,7 +48,7 @@ export function HistoryPage({ source, backup, children }: HistoryPageProps) {
         <div className="my-auto flex flex-col items-center gap-4 py-8 text-center">
           <Artwork name="lantern" className="size-20" />
           <h1
-            role="status"
+            aria-live="polite"
             className="max-w-sm text-xl font-semibold text-balance"
           >
             {t(

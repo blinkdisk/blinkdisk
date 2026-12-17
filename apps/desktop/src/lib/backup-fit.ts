@@ -1,17 +1,18 @@
 import { SUBSCRIPTION_PLANS } from "@blinkdisk/constants/plans";
 import { TRIAL_STORAGE } from "@blinkdisk/constants/space";
 import type { VaultHealth } from "@desktop/lib/backup-health";
-export type ComparisonSpace = {
-  capacity: number;
-  used: number;
-  trialEndsAt?: Date | string | null;
-};
+import {
+  type CloudBlinkSpace,
+  resolveCloudBlinkSpace,
+} from "@desktop/lib/cloudblink-space";
 
 export function estimateBackupFit(
   health: VaultHealth | null | undefined,
-  space?: ComparisonSpace | null,
+  comparison: CloudBlinkSpace | null | undefined,
 ) {
-  if (!health || health.isUnavailable) return { state: "unavailable" } as const;
+  const { space, trial } = resolveCloudBlinkSpace(comparison);
+  if (space === undefined || !health || health.isUnavailable)
+    return { state: "unavailable" } as const;
   if (
     health.hasPending ||
     health.sourcesWithIssues ||
@@ -25,8 +26,8 @@ export function estimateBackupFit(
   )
     return { state: "empty" } as const;
 
-  const capacity = space?.capacity ?? TRIAL_STORAGE;
-  const used = space?.used ?? 0;
+  const capacity = space === null ? TRIAL_STORAGE : space.capacity;
+  const used = space === null ? 0 : space.used;
   const total = used + health.totalSize;
   const planIndex = SUBSCRIPTION_PLANS.findIndex(
     (plan) => plan.storageGB * 1_000_000_000 >= total,
@@ -38,7 +39,7 @@ export function estimateBackupFit(
     used,
     capacity,
     remaining: capacity - total,
-    trial: !space || !!space.trialEndsAt,
+    trial: space === null || trial === "active",
     planIndex,
   } as const;
 }

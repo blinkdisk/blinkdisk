@@ -433,13 +433,34 @@ describe("api router cloudblink procedures", () => {
     );
   });
 
-  it("blocks CloudBlink vault initialization when existing space has no storage", async () => {
+  it.each([
+    { capacity: 0, trialEndsAt: null },
+    { capacity: 100_000_000_000, trialEndsAt: new Date(0) },
+  ])("blocks new vaults without storage or after trial expiry (%j)", async (space) => {
     const db = createDb({
-      space: [{ id: "spc_1", capacity: 0 }],
+      space: [{ id: "spc_1", ...space }],
     });
-    const { caller } = createCaller({ db });
+    const { caller, vaultStub, cache } = createCaller({ db });
 
     await expectCustomError(caller.cloudblink.initVault(), "NO_STORAGE");
+    expect(vaultStub.init).not.toHaveBeenCalled();
+    expect(cache.put).not.toHaveBeenCalled();
+    expect(mocks.generateServiceToken).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    null,
+    new Date("2099-01-01"),
+  ])("accepts paid or active trial storage (end %s)", async (trialEndsAt) => {
+    const db = createDb({
+      space: [{ id: "spc_1", capacity: 100_000_000_000, trialEndsAt }],
+    });
+    const { caller, vaultStub } = createCaller({ db });
+    await expect(caller.cloudblink.initVault()).resolves.toMatchObject({
+      spaceId: "spc_1",
+    });
+    expect(vaultStub.init).toHaveBeenCalledExactlyOnceWith("spc_1");
+    expect(mocks.startTrialWorkflow).not.toHaveBeenCalled();
   });
 
   it("only issues vault tokens for account-owned CloudBlink vaults", async () => {

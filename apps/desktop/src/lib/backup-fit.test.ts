@@ -9,7 +9,7 @@ describe("optional CloudBlink size comparison", () => {
 
   it("uses the trial only for new spaces, with decimal storage units", () => {
     expect(
-      estimateBackupFit({ ...complete, totalSize: TRIAL_STORAGE }),
+      estimateBackupFit({ ...complete, totalSize: TRIAL_STORAGE }, null),
     ).toMatchObject({
       state: "ready",
       remaining: 0,
@@ -18,7 +18,7 @@ describe("optional CloudBlink size comparison", () => {
       planIndex: 0,
     });
     expect(
-      estimateBackupFit({ ...complete, totalSize: TRIAL_STORAGE + 1 }),
+      estimateBackupFit({ ...complete, totalSize: TRIAL_STORAGE + 1 }, null),
     ).toMatchObject({ remaining: -1 });
   });
 
@@ -27,7 +27,7 @@ describe("optional CloudBlink size comparison", () => {
       estimateBackupFit(complete, {
         capacity: TRIAL_STORAGE,
         used: 80 * gb,
-        trialEndsAt: new Date(),
+        trialEndsAt: new Date(Date.now() + 60_000),
       }),
     ).toMatchObject({
       size: 40 * gb,
@@ -49,15 +49,59 @@ describe("optional CloudBlink size comparison", () => {
   it("uses exact bytes at every tier boundary, including the custom tier", () => {
     SUBSCRIPTION_PLANS.forEach((plan, index) => {
       const totalSize = plan.storageGB * gb;
-      expect(estimateBackupFit({ ...complete, totalSize })).toMatchObject({
-        planIndex: index,
-      });
+      expect(estimateBackupFit({ ...complete, totalSize }, null)).toMatchObject(
+        {
+          planIndex: index,
+        },
+      );
       expect(
-        estimateBackupFit({ ...complete, totalSize: totalSize + 1 }),
+        estimateBackupFit({ ...complete, totalSize: totalSize + 1 }, null),
       ).toMatchObject({
         planIndex: index + 1 < SUBSCRIPTION_PLANS.length ? index + 1 : -1,
       });
     });
+  });
+
+  it("does not assume trial eligibility when account metadata is missing", () => {
+    expect(estimateBackupFit(complete, undefined)).toEqual({
+      state: "unavailable",
+    });
+    expect(
+      estimateBackupFit(complete, {
+        capacity: TRIAL_STORAGE,
+        used: 0,
+        trialEndsAt: "invalid",
+      }),
+    ).toEqual({ state: "unavailable" });
+  });
+
+  it("ends the trial at its deadline while still accounting for stored bytes", () => {
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    try {
+      const space = { capacity: TRIAL_STORAGE, used: 10 * gb };
+      expect(
+        estimateBackupFit(complete, {
+          ...space,
+          trialEndsAt: new Date(now + 1),
+        }),
+      ).toMatchObject({ trial: true, remaining: TRIAL_STORAGE - 50 * gb });
+      for (const trialEndsAt of [
+        new Date(now),
+        new Date(now - 1).toISOString(),
+      ]) {
+        expect(
+          estimateBackupFit(complete, { ...space, trialEndsAt }),
+        ).toMatchObject({
+          trial: false,
+          capacity: 0,
+          total: 50 * gb,
+          remaining: -50 * gb,
+        });
+      }
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("does not offer an expired account another trial", () => {
@@ -71,19 +115,25 @@ describe("optional CloudBlink size comparison", () => {
   });
 
   it("withholds recommendations for unknown, incomplete and unhealthy backups", () => {
-    expect(estimateBackupFit(null)).toEqual({ state: "unavailable" });
-    expect(estimateBackupFit({ ...complete, isUnavailable: true })).toEqual({
+    expect(estimateBackupFit(null, null)).toEqual({ state: "unavailable" });
+    expect(
+      estimateBackupFit({ ...complete, isUnavailable: true }, null),
+    ).toEqual({
       state: "unavailable",
     });
-    expect(estimateBackupFit({ ...complete, hasPending: true })).toEqual({
+    expect(estimateBackupFit({ ...complete, hasPending: true }, null)).toEqual({
       state: "partial",
     });
-    expect(estimateBackupFit({ ...complete, sourcesWithIssues: 1 })).toEqual({
+    expect(
+      estimateBackupFit({ ...complete, sourcesWithIssues: 1 }, null),
+    ).toEqual({
       state: "partial",
     });
-    expect(estimateBackupFit(getVaultHealth([]))).toEqual({ state: "empty" });
+    expect(estimateBackupFit(getVaultHealth([]), null)).toEqual({
+      state: "empty",
+    });
     for (const totalSize of [0, -1, Number.NaN, Number.POSITIVE_INFINITY])
-      expect(estimateBackupFit({ ...complete, totalSize })).toEqual({
+      expect(estimateBackupFit({ ...complete, totalSize }, null)).toEqual({
         state: "empty",
       });
   });

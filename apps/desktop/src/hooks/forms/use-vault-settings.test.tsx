@@ -1,9 +1,14 @@
+// @vitest-environment jsdom
+
 import { VaultThrottleSettings } from "@desktop/components/vaults/settings/throttle";
 import { useUpdateThrottleForm } from "@desktop/hooks/forms/use-update-throttle-form";
 import { useUpdateVaultForm } from "@desktop/hooks/forms/use-update-vault-form";
 import type { CoreThrottle } from "@desktop/lib/throttle";
+import { Route } from "@desktop/routes/$accountId/$vaultId/settings/route";
+import { mount } from "@desktop/test/mount";
 import { FieldApi } from "@tanstack/react-form";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const mocks = vi.hoisted(() => ({
@@ -30,6 +35,19 @@ vi.mock("@desktop/hooks/use-vault-id", () => ({
 }));
 vi.mock("@desktop/hooks/queries/use-vault-status", () => ({
   useVaultStatus: () => ({ running: true }),
+}));
+vi.mock("@desktop/hooks/queries/use-vault", () => ({
+  useVault: () => ({}),
+}));
+vi.mock("@desktop/components/icons/providers", () => ({ providerIcons: {} }));
+vi.mock("@desktop/components/vaults/settings/general", () => ({
+  VaultGeneralSettings: () => <VaultThrottleSettings />,
+}));
+vi.mock("@tanstack/react-router", () => ({
+  createFileRoute: () => (options: unknown) => ({
+    options,
+    useParams: () => ({ accountId: mocks.accountId, vaultId: mocks.vaultId }),
+  }),
 }));
 vi.mock("@desktop/lib/db", () => ({
   getVaultCollection: (accountId: string) => ({
@@ -222,6 +240,52 @@ describe("vault name autosave", () => {
 });
 
 describe("vault transfer settings", () => {
+  it.each([
+    false,
+    true,
+  ])("isolates pending writes when switching to a cached vault (queued change: %s)", async (queueChange) => {
+    const request = deferredRequest();
+    const otherKey = ["personal", "vault", "work", "throttle"];
+    const other = { maxUploadSpeedBytesPerSecond: 2_500_000 };
+    client.setQueryData(throttleKey, {});
+    client.setQueryData(otherKey, other);
+    mocks.get.mockImplementation(async (id) => ({
+      data: id === "travel" ? {} : other,
+    }));
+    mocks.put.mockImplementationOnce(request.request);
+    const Settings = Route.options.component;
+    if (!Settings) throw new Error("Missing settings route");
+    const screen = () => (
+      <QueryClientProvider client={client}>
+        <Settings />
+      </QueryClientProvider>
+    );
+    const { container, rerender } = await mount(screen());
+    const toggle = container.querySelector<HTMLElement>('[role="switch"]');
+    if (!toggle) throw new Error("Missing upload switch");
+    await act(async () => toggle.click());
+    await request.started;
+    if (queueChange) await act(async () => toggle.click());
+
+    mocks.vaultId = "work";
+    await rerender(screen());
+    const upload = () =>
+      container.querySelector<HTMLInputElement>('input[type="number"]')?.value;
+    expect(upload()).toBe("20");
+    await act(async () => {
+      request.finish();
+      await vi.waitFor(() => expect(client.isMutating()).toBe(0));
+    });
+    expect(upload()).toBe("20");
+    expect(client.getQueryData(otherKey)).toEqual(other);
+    expect(mocks.put.mock.calls.map(([id]) => id)).toEqual(
+      queueChange ? ["travel", "travel"] : ["travel"],
+    );
+    expect(client.getQueryData(throttleKey)).toEqual(
+      queueChange ? {} : { maxUploadSpeedBytesPerSecond: 1_250_000 },
+    );
+  });
+
   it("does not offer fake unlimited values during a late or failed load", async () => {
     const render = () =>
       renderToStaticMarkup(

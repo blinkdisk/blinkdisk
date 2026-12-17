@@ -1,5 +1,8 @@
 import type { CorePolicy } from "@desktop/lib/policy";
 
+// A pause can move between ancestors without changing which sources are paused.
+export const POLICY_REFRESH_INTERVAL = 15_000;
+
 export type PolicyTarget =
   | { kind: "GLOBAL" }
   | { kind: "HOST"; hostName: string }

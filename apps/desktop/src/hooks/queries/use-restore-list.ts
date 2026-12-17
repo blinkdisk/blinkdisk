@@ -3,8 +3,13 @@ import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { CustomError } from "@blinkdisk/utils/error";
 import { useAppStorage } from "@desktop/hooks/use-app-storage";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import {
+  type QueryClient,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useEffect } from "react";
 import { toast } from "sonner";
 
 export type RestoreActivity = Awaited<
@@ -15,6 +20,16 @@ export function isRestoring({ status }: RestoreActivity) {
   return status === "RUNNING" || status === "CANCELING";
 }
 
+// Keep only opaque IDs across sidebar remounts, never private restore details.
+const observations = new WeakMap<
+  QueryClient,
+  Map<string, "running" | "notified">
+>();
+
+function restoreKey(accountId: string, vaultId: string, id: string) {
+  return JSON.stringify([accountId, vaultId, id]);
+}
+
 export function useRestoreList(vaultIds: readonly string[]) {
   const { t } = useAppTranslation("directory.restore");
   const { accountId, queryKeys } = useQueryKey();
@@ -22,11 +37,6 @@ export function useRestoreList(vaultIds: readonly string[]) {
   // The target account's layout mounts before Electron finishes switching.
   const ready = !!accountId && accountId === (selected ?? LOCAL_ACCOUNT_ID);
   const client = useQueryClient();
-  const previous = useRef<{
-    accountId: string;
-    vaults: Set<string>;
-    finished: Set<string>;
-  } | null>(null);
   // Electron only returns the current account's active vaults. A newly
   // available vault needs a fresh lookup even if polling has stopped.
   const queryKey = [...queryKeys.restores, vaultIds];
@@ -55,34 +65,44 @@ export function useRestoreList(vaultIds: readonly string[]) {
       if (!accountId) throw new CustomError("MISSING_REQUIRED_VALUE");
       await window.electron.vault.restore.dismiss({ accountId, ids });
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.restores }),
+    onSuccess: async (_, ids) => {
+      await client.invalidateQueries({ queryKey: queryKeys.restores });
+      const observed = observations.get(client);
+      if (!accountId || !observed) return;
+      for (const vaultId of vaultIds) {
+        for (const id of ids)
+          observed.delete(restoreKey(accountId, vaultId, id));
+      }
+    },
     onError: () => toast.error(t("dismissFailed")),
   });
 
   useEffect(() => {
-    if (!ready || !vaultIds.length) {
-      previous.current = null;
-      return;
+    if (!ready || !vaultIds.length || !query.data || query.isError) return;
+    let observed = observations.get(client);
+    if (!observed) {
+      observed = new Map();
+      observations.set(client, observed);
     }
-    if (!query.data || query.isError) return;
     const vaults = new Set(vaultIds);
-    const finished = new Set<string>();
     for (const restore of query.data) {
-      const { id, status } = restore;
-      if (
-        !vaults.has(restore.vaultId) ||
-        isRestoring(restore) ||
-        status === "COMPLETE"
-      )
+      const { id, status, vaultId } = restore;
+      if (!vaults.has(vaultId)) continue;
+      const key = restoreKey(accountId, vaultId, id);
+      if (status === "COMPLETE") {
+        observed.delete(key);
         continue;
-      finished.add(id);
-      // The first result for a vault includes history from prior sessions.
-      if (
-        previous.current?.accountId !== accountId ||
-        !previous.current.vaults.has(restore.vaultId) ||
-        previous.current.finished.has(id)
-      )
+      }
+      if (observed.get(key) === "notified") continue;
+      if (isRestoring(restore)) {
+        observed.set(key, "running");
         continue;
+      }
+      // A quick restore can finish before the first successful list response.
+      // Older records are history unless we saw them running in this renderer.
+      if (!observed.has(key) && restore.startedAt < performance.timeOrigin)
+        continue;
+      observed.set(key, "notified");
       const notify =
         status === "FAILED"
           ? toast.error
@@ -96,8 +116,7 @@ export function useRestoreList(vaultIds: readonly string[]) {
         duration: 8000,
       });
     }
-    previous.current = { accountId, vaults, finished };
-  }, [ready, accountId, vaultIds, query.data, query.isError, t]);
+  }, [client, ready, accountId, vaultIds, query.data, query.isError, t]);
 
   return {
     data: ready ? query.data : undefined,

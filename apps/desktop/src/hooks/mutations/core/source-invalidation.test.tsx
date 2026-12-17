@@ -180,6 +180,39 @@ describe("source cache updates", () => {
     expectInvalidated(untouched, false);
   });
 
+  it("restarts uncached source, health and policy reads after an update", async () => {
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const affected = [...lists, ...policies];
+    const reads = affected.map((queryKey) => {
+      client.removeQueries({ queryKey });
+      const queryFn = vi
+        .fn(async () => "fresh")
+        .mockImplementationOnce(async () => {
+          await pending;
+          return "stale";
+        });
+      const observer = new QueryObserver(client, { queryKey, queryFn });
+      onTestFinished(observer.subscribe(() => {}));
+      return queryFn;
+    });
+    expect(client.isFetching()).toBe(affected.length);
+
+    const update = writes.updatePolicy();
+    try {
+      await vi.waitFor(() => {
+        for (const read of reads) expect(read).toHaveBeenCalledTimes(2);
+      });
+    } finally {
+      finish();
+      await update;
+    }
+    for (const key of affected) expect(client.getQueryData(key)).toBe("fresh");
+    expectInvalidated(untouched, false);
+  });
+
   it.each([
     "create",
     "createDraft",

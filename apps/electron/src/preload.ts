@@ -283,10 +283,9 @@ const api = {
       ipcRenderer.invoke("update.install", version) as Promise<void>,
   },
   auth: {
-    open: (page?: Parameters<typeof openAuth>[0]) =>
-      ipcRenderer.invoke("auth.open", page) as Promise<
-        ReturnType<typeof openAuth>
-      >,
+    open: (...args: Parameters<typeof openAuth>) =>
+      ipcRenderer.invoke("auth.open", ...args) as ReturnType<typeof openAuth>,
+    dismiss: (attemptId: string) => ipcRenderer.send("auth.dismiss", attemptId),
     logout: (accountId: string) =>
       ipcRenderer.invoke("auth.logout", accountId) as Promise<
         ReturnType<typeof logout>
@@ -305,7 +304,9 @@ const api = {
           ReturnType<typeof getAccount>
         >,
     },
-    onAccountAdd: listener<{ accountId: string }>("auth.onAccountAdd"),
+    onAccountAdd: listener<{ accountId: string; attemptId: string }>(
+      "auth.onAccountAdd",
+    ),
   },
   sync: {
     account: (payload: Parameters<typeof syncAccount>[0]) =>

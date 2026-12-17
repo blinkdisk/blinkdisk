@@ -24,7 +24,7 @@ vi.mock("@desktop/hooks/use-account-id", () => ({
   useAccountId: () => ({ accountId: "local" }),
 }));
 vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ invalidateQueries }),
+  useQueryClient: () => ({ invalidateQueries, cancelQueries: vi.fn() }),
 }));
 
 const selected = [

@@ -1,4 +1,5 @@
 import { SUBSCRIPTION_PLANS } from "@blinkdisk/constants/plans";
+import type { ZVaultType } from "@blinkdisk/schemas/vault";
 import { SubscriptionPlans } from "@desktop/components/subscriptions/plans";
 import {
   formatPlanSize,
@@ -56,6 +57,12 @@ vi.mock("@desktop/hooks/use-start-cloudblink", () => ({
 vi.mock("@desktop/hooks/queries/use-vault-list", () => ({
   useVaultList: () => ({
     data: [{ id: "custom", provider: "EXTERNAL_DRIVE" }],
+  }),
+}));
+
+vi.mock("@desktop/hooks/queries/use-backup-health", () => ({
+  useBackupHealth: () => ({
+    queries: [{ data: { latest: 1, totalSize: 40_000_000_000 } }],
   }),
 }));
 
@@ -146,6 +153,27 @@ describe("CloudBlink plans", () => {
     expect(markup).toContain(action);
     expect(markup).not.toContain("plan.upgrade");
     expect(markup).not.toContain("plan.manage");
+  });
+
+  it("limits trial comparisons to local profiles and confirmed new accounts", () => {
+    const vaults = [
+      { id: "custom", name: "Custom", provider: "EXTERNAL_DRIVE" },
+    ] as ZVaultType[];
+    const compare = () =>
+      renderToStaticMarkup(<SubscriptionPlans compareVaults={vaults} />);
+    state.online = false;
+    expect(compare()).toContain("trial 40 GB 100 GB");
+    state.online = true;
+    expect(compare()).toContain("trial 40 GB 100 GB");
+    state.space = undefined;
+    expect(compare()).not.toContain('id="backup-fit"');
+    state.space = null;
+    state.subscriptionError = new Error("offline");
+    expect(compare()).not.toContain('id="backup-fit"');
+    state.space = { capacity: 200_000_000_000, used: 0 };
+    expect(compare()).not.toContain('id="backup-fit"');
+    state.subscriptionError = null;
+    expect(compare()).toContain("plan 40 GB 200 GB");
   });
 
   it("offers a free trial when the server returns no CloudBlink space", () => {
@@ -294,6 +322,19 @@ describe("CloudBlink plans", () => {
     expect(markup).toContain("inactive.title");
     expect(markup).not.toContain(">trial ");
     expect(markup).toContain("plan.upgrade");
+  });
+
+  it("shows expired trials as inactive even before storage cleanup", () => {
+    state.space = {
+      used: 32_000_000_000,
+      capacity: 100_000_000_000,
+      trialEndsAt: "2000-01-01",
+    };
+    const markup = renderCloudBlink();
+    expect(markup).toContain("inactive.title");
+    expect(markup).toContain("plan.upgrade");
+    expect(markup).not.toContain("trial.description");
+    expect(markup).not.toContain("68 GB");
   });
 
   it("shows the exact trial end date and remaining capacity", () => {

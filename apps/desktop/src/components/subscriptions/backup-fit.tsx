@@ -14,10 +14,8 @@ import { cn } from "@blinkdisk/utils/class";
 import { formatPlanSize } from "@desktop/components/subscriptions/price";
 import { ProviderArt } from "@desktop/components/vaults/provider-art";
 import { useBackupHealth } from "@desktop/hooks/queries/use-backup-health";
-import {
-  type ComparisonSpace,
-  estimateBackupFit,
-} from "@desktop/lib/backup-fit";
+import { estimateBackupFit } from "@desktop/lib/backup-fit";
+import type { CloudBlinkSpace } from "@desktop/lib/cloudblink-space";
 import { formatSize } from "@desktop/lib/number";
 import {
   ArrowDownIcon,
@@ -29,7 +27,7 @@ import { useState } from "react";
 
 type BackupFitProps = {
   vaults: ZVaultType[];
-  space?: ComparisonSpace | null;
+  space: CloudBlinkSpace | null;
   onShowPlan: (index: number) => void;
 };
 

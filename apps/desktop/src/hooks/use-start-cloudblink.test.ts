@@ -10,7 +10,10 @@ import {
 import { useSelectAccountDialog } from "@desktop/hooks/state/use-select-account-dialog";
 import { useStartCloudBlink } from "@desktop/hooks/use-start-cloudblink";
 
-type AccountAdded = (event: { accountId: string }) => Promise<void>;
+type AccountAdded = (event: {
+  accountId: string;
+  attemptId: string;
+}) => Promise<void>;
 const session = vi.hoisted(() => ({
   accountId: "",
   savedAccount: false,
@@ -71,10 +74,10 @@ vi.mock("@desktop/lib/db", () => ({
   },
 }));
 
-async function signIn() {
+async function signIn(attemptId = session.open.mock.lastCall?.[1]) {
   const listener = session.onAccountAdd.mock.calls.at(-1)?.[0];
   if (!listener) throw new Error("Missing account listener");
-  await listener({ accountId: "acc" });
+  await listener({ accountId: "acc", attemptId });
 }
 
 function startOnboarding() {
@@ -111,7 +114,11 @@ describe("starting CloudBlink", () => {
     session.navigate.mockResolvedValue(undefined);
     vi.stubGlobal("window", {
       electron: {
-        auth: { open: session.open, onAccountAdd: session.onAccountAdd },
+        auth: {
+          open: session.open,
+          dismiss: vi.fn(),
+          onAccountAdd: session.onAccountAdd,
+        },
         store: {
           set: session.set,
           get: (key: string) =>
@@ -151,7 +158,7 @@ describe("starting CloudBlink", () => {
 
   it("resumes vault creation after sign-in even when both accounts have vaults", async () => {
     useStartCloudBlink().startCloudBlink();
-    expect(session.open).toHaveBeenCalledWith("register");
+    expect(session.open).toHaveBeenCalledWith("register", expect.any(String));
     expect(useCreateVaultDialog().isOpen).toBe(false);
     await signIn();
     expectCloudBlink();
@@ -235,6 +242,25 @@ describe("starting CloudBlink", () => {
     await signIn();
     expect(useCreateVaultDialog().isOpen).toBe(false);
     expect(useMoveVaultsDialog().isOpen).toBe(true);
+  });
+
+  it("keeps the new CloudBlink intent when a dismissed login event arrives late", async () => {
+    await useAuthDialog().openAuthDialog("login");
+    const dismissed = session.open.mock.lastCall?.[1];
+    useAuthDialog().setIsOpen(false);
+    useStartCloudBlink().startCloudBlink();
+
+    await signIn(dismissed);
+    expect(session.set).not.toHaveBeenCalledWith("authenticated", true);
+    expect(useAuthDialog()).toMatchObject({
+      isOpen: true,
+      intent: "cloudblink",
+    });
+    expect(session.navigate).not.toHaveBeenCalled();
+    expect(session.set).not.toHaveBeenCalledWith("currentAccountId", "acc");
+
+    await signIn();
+    expectCloudBlink();
   });
 
   it("keeps a Guest external-drive draft when a dismissed CloudBlink login completes late", async () => {

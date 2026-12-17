@@ -112,6 +112,23 @@ describe("CloudBlink storage summary", () => {
     expect(renderSetup()).toContain("start-trial");
   });
 
+  it("offers expired-trial recovery even when the previous capacity is still reported", () => {
+    state.space = {
+      capacity: TRIAL_STORAGE,
+      used: 0,
+      trialEndsAt: "2000-01-01",
+    };
+    const markup = renderSetup(vi.fn());
+    expect(markup).not.toContain("<form");
+    expect(markup).toContain("trialExpired");
+    expect(markup).toContain("viewPlan");
+    expect(markup).toContain("storage.change");
+    expect(renderSetup()).toContain("contactUs");
+    expect(renderSetup(vi.fn(), true)).toContain("use-storage");
+    state.space.trialEndsAt = "2099-01-01";
+    expect(renderSetup()).toContain("use-storage");
+  });
+
   it("blocks setup when existing storage has zero capacity", () => {
     state.space = { capacity: 0, used: 0 };
     const markup = renderSetup(vi.fn());

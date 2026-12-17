@@ -3,9 +3,13 @@ import { getPlanPrice } from "@desktop/components/subscriptions/price";
 import { useSpace } from "@desktop/hooks/queries/use-space";
 import { useSubscription } from "@desktop/hooks/queries/use-subscription";
 import { useAccountId } from "@desktop/hooks/use-account-id";
+import {
+  type CloudBlinkSpace,
+  resolveCloudBlinkSpace,
+} from "@desktop/lib/cloudblink-space";
 
 function getPlanAvailability(
-  space: ReturnType<typeof useSpace>["data"],
+  space: CloudBlinkSpace | null | undefined,
   subscription: ReturnType<typeof useSubscription>["data"],
 ) {
   if (subscription?.status === "PAST_DUE") return "pastDue";
@@ -37,12 +41,13 @@ export function useCloudBlinkPlan(refetchInterval?: number) {
   const subscription = subscriptionQuery.error
     ? undefined
     : subscriptionQuery.data;
-  const space =
+  const { space, trial } = resolveCloudBlinkSpace(
     getErrorCode(spaceQuery.error) === "SPACE_NOT_FOUND"
       ? null
       : spaceQuery.error
         ? undefined
-        : spaceQuery.data;
+        : spaceQuery.data,
+  );
   const availability = isOnlineAccount
     ? getPlanAvailability(space, subscription)
     : "start";
@@ -51,6 +56,7 @@ export function useCloudBlinkPlan(refetchInterval?: number) {
     isOnlineAccount,
     subscription,
     space,
+    trial,
     loading:
       (space === undefined && spaceQuery.isFetching) ||
       (subscription === undefined && subscriptionQuery.isFetching),

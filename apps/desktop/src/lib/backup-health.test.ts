@@ -195,7 +195,7 @@ describe("home summary", () => {
       totalSize: 400,
     });
     expect(health.recent).toHaveLength(1);
-    expect(estimateBackupFit(health)).toMatchObject({
+    expect(estimateBackupFit(health, null)).toMatchObject({
       state: "ready",
       size: 400,
     });
@@ -221,7 +221,7 @@ describe("home summary", () => {
       totalSize: 800,
       recent: [{ policyPaused: true }, { policyPaused: true }],
     });
-    expect(estimateBackupFit(health)).toMatchObject({
+    expect(estimateBackupFit(health, null)).toMatchObject({
       state: "ready",
       size: 800,
     });
@@ -330,7 +330,7 @@ describe("home summary", () => {
       localPause: null,
       totalSize: 400,
     });
-    expect(estimateBackupFit(health)).toEqual({ state: "partial" });
+    expect(estimateBackupFit(health, null)).toEqual({ state: "partial" });
     expect(summarize([{ ...paused, lastSnapshot: undefined }]).state).toBe(
       "policyPaused",
     );
@@ -373,7 +373,7 @@ describe("home summary", () => {
     expect(health).toMatchObject(totals);
     expect(health.recent[0]?.size).toBe(totals.totalSize);
     expect(buildVaultStats([item])).toEqual(totals);
-    expect(estimateBackupFit(health)).toMatchObject({
+    expect(estimateBackupFit(health, null)).toMatchObject({
       state: "ready",
       size: 125,
     });
@@ -409,7 +409,7 @@ describe("home summary", () => {
     const health = getVaultHealth([source, unknown]);
     expect(health.recent).toHaveLength(1);
     expect(summarize([source, unknown]).state).toBe("unavailable");
-    expect(estimateBackupFit(health)).toEqual({ state: "unavailable" });
+    expect(estimateBackupFit(health, null)).toEqual({ state: "unavailable" });
   });
 
   it("does not mark a partial snapshot healthy based on a later removed success", () => {
@@ -427,7 +427,7 @@ describe("home summary", () => {
       },
     };
     expect(summarize([partial]).state).toBe("backupErrors");
-    expect(estimateBackupFit(getVaultHealth([partial]))).toEqual({
+    expect(estimateBackupFit(getVaultHealth([partial]), null)).toEqual({
       state: "partial",
     });
   });

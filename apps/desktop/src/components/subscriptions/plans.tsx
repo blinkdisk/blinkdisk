@@ -58,6 +58,12 @@ function AccountPlans({ compareVaults }: SubscriptionPlansProps) {
   const { t } = useAppTranslation("subscription.upgradeDialog.plan");
   const account = useCloudBlinkPlan(5000);
   const { availability, isOnlineAccount, subscription, space } = account;
+  const comparisonSpace =
+    availability === "start"
+      ? null
+      : availability === "ready" || availability === "pastDue"
+        ? (space ?? undefined)
+        : undefined;
   const picker = useRef<HTMLDivElement>(null);
   const [selectedPlanIndex, setSelectedPlanIndex] = useState(0);
   const [selectedPeriod, setPeriod] = useState<BillingPeriod>();
@@ -133,10 +139,10 @@ function AccountPlans({ compareVaults }: SubscriptionPlansProps) {
         </>
       ) : null}
 
-      {compareVaults?.length ? (
+      {compareVaults?.length && comparisonSpace !== undefined ? (
         <BackupFit
           vaults={compareVaults}
-          space={availability === "start" ? null : space}
+          space={comparisonSpace}
           onShowPlan={(index) => {
             setSelectedPlanIndex(index);
             picker.current

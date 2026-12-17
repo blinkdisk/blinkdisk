@@ -46,15 +46,26 @@ export const cloudblinkRouter = router({
     const vaultId = generateId("Vault");
 
     const [accountSpace] = await ctx.db
-      .select({ id: space.id, capacity: space.capacity })
+      .select({
+        id: space.id,
+        capacity: space.capacity,
+        trialEndsAt: trial.endsAt,
+      })
       .from(space)
+      .leftJoin(trial, eq(trial.id, space.trialId))
       .where(eq(space.accountId, ctx.account.id))
       .limit(1);
 
     let spaceId: string;
 
     if (accountSpace) {
-      if (accountSpace.capacity === 0) throw new CustomError("NO_STORAGE");
+      // The trial can expire while setup is open, before storage cleanup runs.
+      if (
+        accountSpace.capacity <= 0 ||
+        (accountSpace.trialEndsAt &&
+          accountSpace.trialEndsAt.getTime() <= Date.now())
+      )
+        throw new CustomError("NO_STORAGE");
 
       spaceId = accountSpace.id;
     } else {

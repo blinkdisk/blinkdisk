@@ -41,14 +41,13 @@ export function useDeletePolicy({
         params: policyTargetToKopiaParams(target),
       });
 
-      const treeKey = queryKeys.policy.tree(vaultId);
-      await queryClient.cancelQueries({ queryKey: treeKey });
       await invalidateVaultSources(queryClient, queryKeys, vaultId, {
         policies: true,
         refetchTargets: target.kind !== "DRAFT_SOURCE",
       });
 
       if (target.kind === "DRAFT_SOURCE") {
+        const treeKey = queryKeys.policy.tree(vaultId);
         const tree = queryClient.getQueryState<PolicyTreePolicy[]>(treeKey);
         if (
           tree?.status !== "success" ||

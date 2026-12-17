@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 
 export function CloudBlinkStorageNote() {
   const { t } = useAppTranslation("vault.createDialog.variant.cloudblink");
-  const { space, subscription, availability, isOnlineAccount } =
+  const { space, subscription, availability, isOnlineAccount, trial } =
     useCloudBlinkPlan();
 
   if (availability === "start") {
@@ -22,9 +22,8 @@ export function CloudBlinkStorageNote() {
   if (availability === "unavailable") return t("managed");
   if (!space)
     return t(subscription && space === null ? "missingStorage" : "managed");
-  if (space.trialEndsAt) {
-    const end = new Date(space.trialEndsAt);
-    if (end.getTime() <= Date.now()) return t("trialExpired");
+  if (trial === "expired") return t("trialExpired");
+  if (trial === "active") {
     if (space.capacity <= space.used) return t("trialFull");
     return t("activeTrial", {
       trialDays: TRIAL_DAYS,
@@ -47,20 +46,31 @@ export function CloudBlinkSetup({
   onViewPlan?: () => void;
 }) {
   const { t } = useAppTranslation("cloudblink.page");
-  const { isOnlineAccount, availability, space, loading, retry, retrying } =
-    useCloudBlinkPlan();
-  const trial = availability === "start";
+  const {
+    isOnlineAccount,
+    availability,
+    space,
+    trial,
+    loading,
+    retry,
+    retrying,
+  } = useCloudBlinkPlan();
+  const startTrial = availability === "start";
 
   // With no space the server starts a trial, even for an existing subscriber.
   const canUseSpace =
     availability !== "unavailable" && space && space.capacity > 0;
-  if (creating || (isOnlineAccount && (canUseSpace || trial)))
-    return children(trial);
+  if (creating || (isOnlineAccount && (canUseSpace || startTrial)))
+    return children(startTrial);
 
   const issue =
     availability === "pastDue" || availability === "storagePending"
       ? availability
       : undefined;
+  const storageProblem =
+    trial === "expired"
+      ? "vault:createDialog.variant.cloudblink.trialExpired"
+      : "vault:createDialog.variant.cloudblink.noSpace";
   return (
     <div className="grid gap-4">
       {loading ? (
@@ -74,7 +84,7 @@ export function CloudBlinkSetup({
               issue
                 ? `${issue}.title`
                 : availability === "ready"
-                  ? "vault:createDialog.variant.cloudblink.noSpace"
+                  ? storageProblem
                   : "loadError",
             )}
           </AlertTitle>

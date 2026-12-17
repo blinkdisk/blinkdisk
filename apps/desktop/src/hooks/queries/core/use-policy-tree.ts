@@ -2,8 +2,10 @@ import { useSourceList } from "@desktop/hooks/queries/core/use-source-list";
 import { useVaultStatus } from "@desktop/hooks/queries/use-vault-status";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
+import { refreshVaultQuery } from "@desktop/lib/invalidate-vault-sources";
 import {
   buildPolicyTree,
+  POLICY_REFRESH_INTERVAL,
   type PolicyTreePolicy,
 } from "@desktop/lib/policy-target";
 import { vaultApi } from "@desktop/lib/vault";
@@ -41,16 +43,14 @@ export function usePolicyTree() {
       queryKeys.policy.tree(vaultId),
       queryKeys.policy.targets(vaultId),
     ]) {
-      // Invalidation alone can reuse the first in-flight request if no data is cached yet.
-      void client
-        .cancelQueries({ queryKey })
-        .then(() => client.invalidateQueries({ queryKey }));
+      void refreshVaultQuery(client, queryKey);
     }
   }, [client, pausedIds, queryKeys, vaultId]);
 
   const policies = useQuery({
     networkMode: "always",
     refetchOnReconnect: true,
+    refetchInterval: POLICY_REFRESH_INTERVAL,
     queryKey: queryKeys.policy.tree(vaultId),
     queryFn: async () => {
       const res = await vaultApi(vaultId).get<{

@@ -14,25 +14,33 @@ const categoryIcons = {
 
 type SettingsCategoryProps = {
   id: keyof typeof categoryIcons;
-  title: string;
-  description: string;
+  title: ReactNode;
+  description: ReactNode;
   action?: ReactNode;
   children: ReactNode;
 };
 
-export function SettingsCategory({
+export function SettingsCategory(props: SettingsCategoryProps) {
+  const { loading } = useContext(PolicyContext);
+  return loading ? (
+    <SettingsCategorySkeleton id={props.id} />
+  ) : (
+    <CategoryLayout {...props} />
+  );
+}
+
+function CategoryLayout({
   id,
   title,
   description,
   action,
   children,
-}: SettingsCategoryProps) {
-  const { loading } = useContext(PolicyContext);
-  if (loading) return <SettingsCategorySkeleton id={id} />;
-
+  loading,
+}: SettingsCategoryProps & { loading?: boolean }) {
   return (
     <section
       id={id}
+      aria-hidden={loading}
       className="ph-no-capture ph-mask grid min-w-0 scroll-mt-6 gap-3 compact:gap-2"
     >
       <div className="flex items-center gap-3">
@@ -55,18 +63,19 @@ export function SettingsCategory({
   );
 }
 
-export function SettingsCategorySkeleton({ id }: { id: string }) {
+export function SettingsCategorySkeleton({
+  id,
+}: Pick<SettingsCategoryProps, "id">) {
   return (
-    <section id={id} className="grid min-w-0 gap-3">
-      <div className="grid gap-1">
-        <Skeleton width={150} height="1.25rem" />
-        <Skeleton width={260} />
+    <CategoryLayout
+      id={id}
+      loading
+      title={<Skeleton width="min(100%, 150px)" />}
+      description={<Skeleton width="min(100%, 260px)" />}
+    >
+      <div className="grid gap-3 px-5 py-4">
+        <Skeleton count={2} height="2.75rem" />
       </div>
-      <SettingsPanel>
-        <div className="grid gap-3 px-5 py-4">
-          <Skeleton count={2} height="2.75rem" />
-        </div>
-      </SettingsPanel>
-    </section>
+    </CategoryLayout>
   );
 }
