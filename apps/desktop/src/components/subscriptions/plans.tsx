@@ -11,7 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from "@blinkdisk/ui/tabs";
 import { cn } from "@blinkdisk/utils/class";
 import cabinDay from "@desktop/assets/cabin-day.webp";
 import cabinNight from "@desktop/assets/cabin-night.webp";
-import milo from "@desktop/assets/milo.webp";
+import sina from "@desktop/assets/sina.webp";
 import { Artwork } from "@desktop/components/artwork";
 import { PendingCheckoutDialog } from "@desktop/components/dialogs/pending-checkout";
 import {
@@ -280,7 +280,7 @@ function StoragePicker({ index, onChange }: StoragePickerProps) {
       </div>
       <div className="group mt-6 flex items-center justify-center gap-5 border-t pt-6 text-left compact:mt-4 compact:pt-4">
         <div className="relative h-9 w-11 shrink-0" aria-hidden="true">
-          {[cabinDay, cabinNight, milo].map((src, index) => (
+          {[cabinDay, cabinNight, sina].map((src, index) => (
             <img
               key={src}
               src={src}

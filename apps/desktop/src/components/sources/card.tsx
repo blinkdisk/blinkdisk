@@ -1,7 +1,7 @@
 import { EMOJI_TO_HUE } from "@blinkdisk/constants/emoji";
 import type { SourceType } from "@blinkdisk/schemas/source";
 import { cn } from "@blinkdisk/utils/class";
-import milo from "@desktop/assets/milo.webp";
+import sina from "@desktop/assets/sina.webp";
 import { ArrowDownIcon, MonitorIcon, Music2Icon, PlayIcon } from "lucide-react";
 import { useId } from "react";
 
@@ -109,7 +109,7 @@ export function SourceCard({
           >
             {FolderIcon === "photo" ? (
               <img
-                src={milo}
+                src={sina}
                 alt=""
                 draggable={false}
                 className="size-full object-cover"

@@ -3,6 +3,7 @@
 
 @custom-variant compact (@media (max-height: 42rem));
 :root {
+  color-scheme: light;
   --background: #fff;
   --foreground: #1b1b1f;
   --card: #fff;

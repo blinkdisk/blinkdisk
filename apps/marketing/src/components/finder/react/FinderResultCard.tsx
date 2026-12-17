@@ -5,6 +5,7 @@ import type {
   NormalizedBackupTool,
   NormalizedCellValue,
 } from "@blinkdisk/utils/tools";
+import { toolScreenshot } from "@marketing/utils/tool-screenshot";
 import { ExternalLinkIcon, PlusIcon, XIcon } from "lucide-react";
 import type { ReactElement, SVGProps } from "react";
 
@@ -121,7 +122,7 @@ export function FinderResultCard({
     >
       <div className="bg-muted relative block aspect-[10/7] w-full shrink-0 overflow-hidden rounded-xl border lg:w-[33%]">
         <img
-          src={`https://static.blinkdisk.com/compare/screenshots/${tool.slug}.jpg`}
+          src={toolScreenshot(tool.slug)}
           alt={`${tool.name} screenshot`}
           loading="lazy"
           className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"

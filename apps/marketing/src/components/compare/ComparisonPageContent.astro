@@ -32,6 +32,7 @@ import {
   ComparisonBuilder,
   ToolSelector,
 } from "@marketing/components/react/ToolSelector";
+import { toolScreenshot } from "@marketing/utils/tool-screenshot";
 
 type Props = {
   tools: BackupTool[];
@@ -163,11 +164,9 @@ const columns = tools.length + Number(hasAvailableTools);
             type="button"
             class="shot"
             data-lightbox-trigger
-            data-src={`https://static.blinkdisk.com/compare/screenshots/${tool.slug}.jpg`}
-            data-alt={`${tool.name} screenshot`}
           >
             <img
-              src={`https://static.blinkdisk.com/compare/screenshots/${tool.slug}.jpg`}
+              src={toolScreenshot(tool.slug)}
               alt={`${tool.name} screenshot`}
             />
           </button>
@@ -234,8 +233,9 @@ const columns = tools.length + Number(hasAvailableTools);
       "[data-lightbox-trigger]",
     )) {
       trigger.addEventListener("click", () => {
-        image.src = trigger.dataset.src!;
-        image.alt = trigger.dataset.alt!;
+        const thumbnail = trigger.querySelector("img")!;
+        image.src = thumbnail.src;
+        image.alt = thumbnail.alt;
         lightbox.showModal();
       });
     }

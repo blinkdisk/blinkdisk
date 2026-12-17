@@ -223,7 +223,7 @@ function CloudHouse({ children }: { children: ReactNode }) {
         <div className="scene-home absolute top-1/2 right-0 aspect-[2.2] w-[max(100cqw,220cqh)] -translate-y-1/2">
           <button
             type="button"
-            aria-label={t("petMilo")}
+            aria-label={t("petSina")}
             onClick={() => setPets((count) => count + 1)}
             className="group pointer-events-auto absolute top-[56%] left-[62.4%] h-[11.5%] w-[5.5%] rounded-full"
           >

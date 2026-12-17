@@ -7,7 +7,7 @@ import HistoryIcon from "@lucide/astro/icons/history";
 import ImageOffIcon from "@lucide/astro/icons/image-off";
 import RotateCcwIcon from "@lucide/astro/icons/rotate-ccw";
 import TrashIcon from "@lucide/astro/icons/trash-2";
-import milo from "@marketing/assets/landing/milo.webp";
+import sina from "@marketing/assets/landing/sina.webp";
 ---
 
 <section class="wrap" id="recovery" data-state="saved">
@@ -26,14 +26,14 @@ import milo from "@marketing/assets/landing/milo.webp";
           Removed from Photos
         </div>
         <Image
-          src={milo}
-          alt="Milo, a golden retriever, running through an alpine meadow"
+          src={sina}
+          alt="Sina, a golden retriever, running through an alpine meadow"
           loading="lazy"
         />
-        <button class="pet" type="button" aria-label="Pet Milo">
+        <button class="pet" type="button" aria-label="Pet Sina">
           <span class="reward" aria-hidden="true">
             <HeartIcon size={16} />
-            <span>Pet Milo</span>
+            <span>Pet Sina</span>
           </span>
           <span class="hearts" aria-hidden="true">
             <HeartIcon size={19} fill="currentColor" />
@@ -44,7 +44,7 @@ import milo from "@marketing/assets/landing/milo.webp";
         <span role="status" class="sr-only" data-reaction></span>
       </div>
       <figcaption>
-        Milo.jpg
+        Sina.jpg
         <span role="status" aria-atomic="true">
           <span class="saved">
             <CircleCheckIcon size={16} /> Backed up yesterday
@@ -97,7 +97,7 @@ import milo from "@marketing/assets/landing/milo.webp";
   function resetPet() {
     window.clearTimeout(reset);
     pet.classList.remove("happy");
-    reward.textContent = "Pet Milo";
+    reward.textContent = "Pet Sina";
     reaction.textContent = "";
   }
 
@@ -105,7 +105,7 @@ import milo from "@marketing/assets/landing/milo.webp";
     if (pet.classList.contains("happy")) return;
     pet.classList.add("happy");
     reward.textContent = "Woof!";
-    reaction.textContent = "Milo wags his tail!";
+    reaction.textContent = "Sina wags her tail!";
     reset = window.setTimeout(resetPet, 1400);
   });
 
