@@ -68,6 +68,25 @@ it.each([
   );
 });
 
+it("opens the imported vault instead of starting a first backup or reporting the vault ID", async () => {
+  const exit = renderExit();
+  await expect(
+    exit({ outcome: "imported", vaultId: "imported-id" }),
+  ).resolves.toBe(true);
+  expect(set).toHaveBeenCalledWith("onboarding.failedPaths", []);
+  expect(set).toHaveBeenCalledWith("hasSkippedAuth", true);
+  expect(set).toHaveBeenCalledWith("currentAccountId", "local");
+  expect(navigate).toHaveBeenCalledExactlyOnceWith({
+    to: "/$accountId/$vaultId",
+    params: { accountId: "local", vaultId: "imported-id" },
+    replace: true,
+  });
+  expect(reset).toHaveBeenCalledOnce();
+  expect(capture.mock.calls).toEqual([
+    ["onboarding_completed", { reason: "import" }],
+  ]);
+});
+
 it("keeps the existing setup retryable after a failed exit", async () => {
   const exit = renderExit();
   set.mockRejectedValueOnce(new Error("Cannot write preferences"));

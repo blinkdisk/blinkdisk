@@ -28,7 +28,7 @@ export function CreateVaultVariant({
 
   return (
     <div className="grid grid-cols-2 gap-4">
-      <Card className="group border-primary/20 from-accent/75 to-card bg-linear-to-br min-w-0 rounded-2xl border py-5 ring-0">
+      <Card className="group min-w-0 rounded-2xl border py-5 ring-0">
         <CardHeader className="px-5">
           <div className="flex w-full items-start justify-between">
             <Artwork
@@ -83,7 +83,7 @@ export function CreateVaultVariant({
           <p>{t("custom.description")}</p>
         </CardContent>
         <CardFooter className="flex-col items-start px-5 pb-5">
-          <p className="my-4 text-[13px] font-medium">{t("custom.free")}</p>
+          <p className="my-4 text-[13px] font-medium">{t("custom.note")}</p>
           <Button className="w-full" variant="secondary" onClick={selectCustom}>
             {t("custom.button")}
             <ArrowRightIcon />

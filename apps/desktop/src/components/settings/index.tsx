@@ -28,7 +28,7 @@ export function SettingsPanel({ children }: SettingsPanelProps) {
 }
 
 type SettingsRowProps = {
-  title?: string;
+  title?: ReactNode;
   description?: string;
   titleClassName?: string;
   className?: string;

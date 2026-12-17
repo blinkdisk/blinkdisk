@@ -3,6 +3,8 @@ import type { SourceType } from "@blinkdisk/schemas/source";
 import { fromBytes, toBytes } from "@desktop/lib/filesize";
 
 export type CorePolicy = {
+  // Managed separately from the settings form by the policy pause endpoint.
+  paused?: boolean;
   name?: string;
   emoji?: string;
   initialSourceType?: SourceType;

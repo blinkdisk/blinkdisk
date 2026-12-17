@@ -28,6 +28,7 @@ import { buildVaultStats, hasCompleteSnapshot } from "@desktop/lib/vault-stats";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   CircleCheckIcon,
+  CirclePauseIcon,
   Clock3Icon,
   EllipsisIcon,
   FileCogIcon,
@@ -77,11 +78,12 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
   const formattedTime = useRelativeTime(timestamp);
   const sourceTypeKey = isFileLikeSource(source?.type) ? "file" : "folder";
 
-  const { startBackup, isStartingBackup } = useBackupStartFeedback({
-    profile,
-    isRunning: source?.status === "PENDING" || source?.status === "UPLOADING",
-    source,
-  });
+  const { startBackup, isStartingBackup, canStartBackup } =
+    useBackupStartFeedback({
+      profile,
+      isRunning: source?.status === "PENDING" || source?.status === "UPLOADING",
+      source,
+    });
   const { mutate: cancelBackup } = useCancelBackup();
   const { openDeleteSourceDialog } = useDeleteSourceDialog();
   const navigate = useNavigate({ from: "/$accountId/$vaultId" });
@@ -90,7 +92,10 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
     source?.status === "UPLOADING" && source.currentTaskStatus === "CANCELING";
   const showProgress = source?.status === "UPLOADING" && !cancelling;
   const canStart =
-    source && allowBackupActions && ["IDLE", "REMOTE"].includes(source.status);
+    source &&
+    canStartBackup &&
+    allowBackupActions &&
+    ["IDLE", "REMOTE"].includes(source.status);
   const completed = !!source && hasCompleteSnapshot(source);
   const issue = getBackupIssue(source);
   const stats = source && completed ? buildVaultStats([source]) : undefined;
@@ -104,6 +109,17 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
     : profile;
 
   const sourceRouteParams = { sourceId: source?.id ?? "" };
+  const openPolicy = () =>
+    source &&
+    navigate({
+      to: "/$accountId/$vaultId/policies",
+      search: policyTargetToSearch({
+        kind: "SOURCE",
+        hostName: source.source.host,
+        userName: source.source.userName,
+        path: source.source.path,
+      }),
+    });
 
   return (
     <div className="ph-no-capture ph-mask source-row group hover:bg-card-hover relative isolate flex min-h-18 items-center gap-3 px-5 py-3.5 transition-colors first:rounded-t-2xl last:rounded-b-2xl compact:min-h-15 compact:px-4 compact:py-2">
@@ -113,7 +129,7 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
           className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]"
         >
           <div
-            className="from-primary/3 to-primary/9 h-full origin-left bg-linear-to-r transition-transform duration-700 ease-out"
+            className="bg-primary/6 h-full origin-left transition-transform duration-700 ease-out"
             style={{
               transform: `scaleX(${Math.min(1, Math.max(0, source.upload.progress))})`,
             }}
@@ -149,7 +165,36 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
       />
       <div className="flex shrink-0 items-center gap-3">
         {source ? (
-          showProgress ? (
+          source.policyPaused || source.status === "PAUSED" ? (
+            <>
+              {completed && timestamp && (
+                <time
+                  className="text-muted-foreground text-[13px] compact:hidden"
+                  dateTime={timestamp}
+                >
+                  {formattedTime}
+                </time>
+              )}
+              {source.policyPaused ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="bg-muted text-muted-foreground hover:text-foreground relative z-2 h-7 gap-1.5 rounded-full px-2.5 text-xs"
+                  title={t("pausedAction", { name: label })}
+                  aria-label={t("pausedAction", { name: label })}
+                  onClick={openPolicy}
+                >
+                  <CirclePauseIcon className="size-3.5" />
+                  {t("vault:status.PAUSED")}
+                </Button>
+              ) : (
+                <span className="text-muted-foreground flex items-center gap-1.5 text-[13px]">
+                  <CirclePauseIcon className="size-4" />
+                  {t("vault:status.PAUSED")}
+                </span>
+              )}
+            </>
+          ) : showProgress ? (
             <BackupProgress upload={source.upload} size="sm" />
           ) : cancelling || source.status === "PENDING" ? (
             <span className="text-muted-foreground flex items-center gap-1.5 text-[13px]">
@@ -255,19 +300,7 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
                       {t(`dropdown.backup.${sourceTypeKey}`)}
                     </DropdownMenuItem>
                   ) : null}
-                  <DropdownMenuItem
-                    onClick={() =>
-                      navigate({
-                        to: "/$accountId/$vaultId/policies",
-                        search: policyTargetToSearch({
-                          kind: "SOURCE",
-                          hostName: source.source.host,
-                          userName: source.source.userName,
-                          path: source.source.path,
-                        }),
-                      })
-                    }
-                  >
+                  <DropdownMenuItem onClick={openPolicy}>
                     <FileCogIcon />
                     {t(`dropdown.settings.${sourceTypeKey}`)}
                   </DropdownMenuItem>

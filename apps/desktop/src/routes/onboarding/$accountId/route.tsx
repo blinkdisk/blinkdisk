@@ -1,3 +1,4 @@
+import { CreateVaultDialog } from "@desktop/components/dialogs/create-vault/index";
 import { UpgradeDialog } from "@desktop/components/dialogs/upgrade";
 import { OnboardingProgress } from "@desktop/components/onboarding/progress";
 import { OnboardingShell } from "@desktop/components/onboarding/shell";
@@ -30,6 +31,11 @@ function RouteComponent() {
   return (
     <OnboardingProgress.Provider value={progress}>
       <UpgradeDialog />
+      <CreateVaultDialog
+        onOpenVault={(vaultId) =>
+          exitOnboarding({ outcome: "imported", vaultId })
+        }
+      />
       <OnboardingShell
         view={vaultId ? "backup" : view}
         complete={progress.view === "DONE"}

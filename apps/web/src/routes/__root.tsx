@@ -6,6 +6,7 @@ import { TooltipProvider } from "@blinkdisk/ui/tooltip";
 import { I18nextProvider } from "@blinkdisk/utils/i18n";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRootRoute, HeadContent, Outlet } from "@tanstack/react-router";
+import { Page } from "@web/components/page";
 import { useTheme } from "@web/hooks/use-theme";
 import { i18n } from "@web/i18n";
 import { PostHogProvider } from "posthog-js/react";
@@ -49,7 +50,9 @@ function RootComponent() {
             <QueryClientProvider client={queryClient}>
               <Devtools />
               <SkeletonTheme dark={theme.dark}>
-                <Outlet />
+                <Page dark={theme.dark}>
+                  <Outlet />
+                </Page>
                 <Toaster dark={theme.dark} />
               </SkeletonTheme>
             </QueryClientProvider>

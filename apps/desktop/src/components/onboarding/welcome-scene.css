@@ -1,7 +1,8 @@
 .welcome-scene {
   background: #fafafa;
-  padding-top: clamp(2rem, 19vh - 4rem, 11vh);
-  padding-bottom: 26vh;
+  justify-content: center;
+  padding-top: 4rem;
+  padding-bottom: clamp(4rem, 18rem - 26vh, 8rem);
 }
 
 .dark .welcome-scene {
@@ -9,7 +10,7 @@
 }
 
 .welcome-scene .scene-valley {
-  height: min(100%, 60vw);
+  height: min(82vh, 60vw);
   background-size: 100% 100%;
   mask-image: linear-gradient(transparent, black 44%);
 }

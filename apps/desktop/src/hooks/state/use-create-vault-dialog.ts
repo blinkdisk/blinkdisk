@@ -3,13 +3,23 @@ import type { ProviderConfig } from "@blinkdisk/schemas/providers";
 import { Store, useStore } from "@tanstack/react-store";
 import { useCallback } from "react";
 
-export type CreateVaultStep = "VARIANT" | "PROVIDER" | "CONFIG" | "DETAILS";
+export type CreateVaultStep =
+  | "VARIANT"
+  | "PROVIDER"
+  | "CLOUD_ACCOUNTS"
+  | "CLOUD_CONNECT"
+  | "CLOUD_VAULTS"
+  | "CONFIG"
+  | "DETAILS"
+  | "UNLOCK";
 
 type CreateVaultDialogOptions = {
   step: CreateVaultStep;
   provider?: StorageProviderType;
   config?: ProviderConfig;
   autoSelectedProvider?: boolean;
+  importOrigin?: "direct" | "variant" | "cloud" | "onboardingConfig";
+  importRepoId?: string;
 };
 
 const defaultOptions: CreateVaultDialogOptions = {
@@ -26,6 +36,15 @@ const store = new Store<{
 
 export function hasVaultSetupDraft() {
   return store.state.isOpen && store.state.options.step !== "VARIANT";
+}
+
+export function isChoosingCloudBlinkAccount() {
+  const { isOpen, options } = store.state;
+  return (
+    isOpen &&
+    !!options.importOrigin &&
+    (options.step === "PROVIDER" || options.step === "CLOUD_ACCOUNTS")
+  );
 }
 
 export function useCreateVaultDialog() {
@@ -64,6 +83,10 @@ export function useCreateVaultDialog() {
     [],
   );
 
+  const openImportVault = useCallback(() => {
+    openCreateVault({ step: "PROVIDER", importOrigin: "direct" });
+  }, [openCreateVault]);
+
   const resetOptions = useCallback(() => {
     store.setState((state) => ({
       ...state,
@@ -76,6 +99,7 @@ export function useCreateVaultDialog() {
     options,
     setIsOpen,
     openCreateVault,
+    openImportVault,
     setOptions,
     resetOptions,
   };

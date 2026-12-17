@@ -1,32 +1,22 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ZWebDavConfigType } from "@blinkdisk/schemas/providers";
-import { CreateVaultAlerts } from "@desktop/components/dialogs/create-vault/alerts";
-import { ProviderSubmitButton } from "@desktop/components/forms/providers/submit-button";
+import { StorageForm } from "@desktop/components/forms/providers/form";
 import { useWebDavForm } from "@desktop/hooks/forms/providers/use-webdav-form";
-import type { VaultAction } from "@desktop/hooks/use-config-validation";
+import type { ProviderFormProps } from "@desktop/hooks/use-config-validation";
 
-export type WebDavFormProps = {
-  action: VaultAction;
-  config?: ZWebDavConfigType;
-  onSubmit: (config: ZWebDavConfigType) => void;
-};
+export type WebDavFormProps = ProviderFormProps<ZWebDavConfigType>;
 
-export function WebDavForm({ action, config, onSubmit }: WebDavFormProps) {
+export function WebDavForm(props: WebDavFormProps) {
   const { t } = useAppTranslation("vault.providers.WEBDAV.fields");
 
-  const form = useWebDavForm({
-    action,
-    config,
-    onSubmit,
-  });
+  const { form, issue } = useWebDavForm(props);
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.handleSubmit(e);
-      }}
-      className="flex w-full flex-col gap-4"
+    <StorageForm
+      action={props.action}
+      form={form}
+      issue={issue}
+      onOpenExisting={props.onOpenExisting}
     >
       <form.AppField name="url">
         {(field) => (
@@ -54,8 +44,6 @@ export function WebDavForm({ action, config, onSubmit }: WebDavFormProps) {
           )}
         </form.AppField>
       </div>
-      <CreateVaultAlerts form={form} action={action} />
-      <ProviderSubmitButton action={action} form={form} />
-    </form>
+    </StorageForm>
   );
 }

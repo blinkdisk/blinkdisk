@@ -22,7 +22,10 @@ vi.mock("react", async (original) => ({
     },
   ],
 }));
-vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), info: vi.fn() } }));
+vi.mock("@tanstack/react-router", () => ({
+  useRouterState: () => "/local/drive",
+}));
 vi.mock("@blinkdisk/hooks/use-app-translation", () => ({
   useAppTranslation: () => ({
     t: (key: string, values?: { vault: string }) =>
@@ -37,6 +40,9 @@ vi.mock("@desktop/hooks/queries/use-vault-status", () => ({
 }));
 vi.mock("@desktop/hooks/use-account-id", () => ({
   useAccountId: () => ({ accountId: "local" }),
+}));
+vi.mock("@desktop/hooks/use-vault-id", () => ({
+  useVaultId: () => ({ vaultId: "drive" }),
 }));
 vi.mock("@desktop/hooks/state/use-create-source-dialog", () => ({
   useCreateSourceDialog: () => ({ openCreateSource: state.open }),
@@ -84,18 +90,51 @@ describe("window-level source drops", () => {
     expect(event.dataTransfer.dropEffect).toBe("copy");
     expect(renderToStaticMarkup(<SourceDropzone />)).toContain("Travel Photos");
     await handlers.get("drop")?.(event);
-    expect(inspectDrop).toHaveBeenCalledWith("drive", event.dataTransfer.files);
+    expect(inspectDrop).toHaveBeenCalledWith(
+      "drive",
+      event.dataTransfer.files,
+      expect.any(AbortSignal),
+    );
     expect(state.open).toHaveBeenCalledWith(selection);
   });
 
-  it("warns before a multiple drop and clears the overlay on cancellation", () => {
+  it("accepts multiple items and clears the overlay on cancellation", () => {
     const event = drag(2);
     handlers.get("dragover")?.(event);
-    expect(event.dataTransfer.dropEffect).toBe("none");
+    expect(event.dataTransfer.dropEffect).toBe("copy");
     expect(state.drag).toBe("multiple");
     handlers.get("dragleave")?.({ relatedTarget: null });
     expect(state.drag).toBeNull();
     expect(state.open).not.toHaveBeenCalled();
+  });
+
+  it("opens all accepted items together and does not expose skipped paths", async () => {
+    const items = [
+      selection,
+      { ...selection, name: "Private", path: "/Private" },
+    ];
+    vi.mocked(inspectDrop).mockResolvedValue({ items, skipped: 1 });
+    await handlers.get("drop")?.(drag(3));
+    expect(state.open).toHaveBeenCalledExactlyOnceWith(items);
+    expect(toast.info).toHaveBeenCalledWith(
+      expect.stringContaining("selection.skipped"),
+    );
+    expect(JSON.stringify(vi.mocked(toast.info).mock.calls)).not.toContain(
+      "Private",
+    );
+  });
+
+  it("ignores another drop while checking and supports Escape cancellation", async () => {
+    const pending = handlers.get("drop")?.(drag(2));
+    expect(state.drag).toBe("checking");
+    handlers.get("drop")?.(drag());
+    expect(inspectDrop).toHaveBeenCalledTimes(1);
+    handlers.get("keydown")?.({ key: "Escape" });
+    await pending;
+    expect(state.drag).toBeNull();
+    expect(state.open).not.toHaveBeenCalled();
+    await handlers.get("drop")?.(drag());
+    expect(state.open).toHaveBeenCalledTimes(1);
   });
 
   it("ignores drops over another dialog and prevents file navigation", async () => {

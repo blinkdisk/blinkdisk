@@ -233,6 +233,7 @@ const categories: Record<string, readonly string[]> = {
   backup: ["STARTING", "RUNNING", "DONE", "ISSUE", "PAUSED", "ERROR"],
   reason: [
     "existing_account",
+    "import",
     "RCLONE_REMOTE_NOT_CONFIGURED",
     "clipboardEmpty",
     "invalidClipboard",

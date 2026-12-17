@@ -3,6 +3,15 @@
     "title": "Add to this vault",
     "description": "Choose a file or folder to back up.",
     "destination": "Back up one file or folder to “{{vault}}”.",
+    "batch": {
+      "destination": "Review each item before adding it to “{{vault}}”.",
+      "progress": "Item {{current}} of {{total}}",
+      "skip": "Skip",
+      "cancel": "Cancel remaining",
+      "remaining_one": "{{count}} item left to review",
+      "remaining_other": "{{count}} items left to review",
+      "resume": "Continue"
+    },
     "type": {
       "label": "What to back up",
       "folder": "Folder",
@@ -61,10 +70,14 @@
   },
   "dropzone": {
     "title": "Drop one file or folder",
-    "description": "Review your selection before adding it to “{{vault}}”."
+    "multiple": "Drop files and folders",
+    "checking": "Checking your selection…",
+    "cancel": "Press Esc to cancel.",
+    "description": "Review each item before adding it to “{{vault}}”."
   },
   "selection": {
-    "multiple": "Add one file or folder at a time.",
+    "skipped_one": "Skipped one item that was repeated, unreadable or already set up.",
+    "skipped_other": "Skipped {{count}} items that were repeated, unreadable or already set up.",
     "unreadable": "BlinkDisk can’t read this item. Check that it exists and you have permission to open it.",
     "unavailable": "Couldn’t check this vault for existing backups. Try selecting the item again.",
     "duplicate": "This location is already in this vault. You can manage it from Overview.",
@@ -94,6 +107,7 @@
       "browse": "Browse backups of {{name}}",
       "more": "More options for {{name}}",
       "backUp": "Back up {{name}}",
+      "pausedAction": "Backups paused for {{name}}. Open its policy.",
       "queued": "Queued",
       "cancelling": "Cancelling…",
       "incomplete": "Incomplete backup",

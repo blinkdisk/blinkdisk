@@ -1,22 +1,39 @@
-import { useStore } from "@blinkdisk/forms/use-app-form";
+import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
+import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
 import { ConfigValidationError } from "@desktop/components/errors/config-validation";
 import { VaultExistsError } from "@desktop/components/errors/vault-exists";
-import type { VaultAction } from "@desktop/hooks/use-config-validation";
-import type { AnyFormApi } from "@tanstack/react-form";
+import type { ConfigIssue } from "@desktop/hooks/use-config-validation";
+import { FolderSearchIcon } from "lucide-react";
 
 type CreateVaultAlertsProps = {
-  form: AnyFormApi;
-  action: VaultAction;
+  issue?: ConfigIssue;
+  onOpenExisting?: (vaultId: string) => void;
 };
 
-export function CreateVaultAlerts({ form, action }: CreateVaultAlertsProps) {
-  const errors = useStore(form.store, (store) => store.errorMap);
+export function CreateVaultAlerts({
+  issue,
+  onOpenExisting,
+}: CreateVaultAlertsProps) {
+  const { t } = useAppTranslation("vault.createDialog.config.import");
+  if (!issue) return null;
 
-  if (action === "UPDATE") return null;
-  if (errors?.onSubmit && errors.onSubmit.code === "VAULT_VALIDATION_FAILED")
-    return <ConfigValidationError message={errors.onSubmit.message} />;
-  if (errors?.onSubmit && errors.onSubmit.code === "VAULT_ALREADY_EXISTS")
-    return <VaultExistsError name={errors.onSubmit.name} />;
+  if (issue.code === "VAULT_VALIDATION_FAILED")
+    return <ConfigValidationError message={issue.message} />;
+  if (issue.code === "VAULT_ALREADY_EXISTS")
+    return (
+      <VaultExistsError
+        name={issue.name}
+        onOpen={onOpenExisting && (() => onOpenExisting(issue.id))}
+      />
+    );
 
-  return null;
+  return (
+    <Alert className="bg-muted">
+      <FolderSearchIcon />
+      <AlertTitle>{t("emptyTitle")}</AlertTitle>
+      <AlertDescription className="text-[13px] leading-5">
+        {t("emptyDescription")}
+      </AlertDescription>
+    </Alert>
+  );
 }

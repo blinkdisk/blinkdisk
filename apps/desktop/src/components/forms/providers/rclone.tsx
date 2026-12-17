@@ -1,32 +1,22 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ZRcloneConfigType } from "@blinkdisk/schemas/providers";
-import { CreateVaultAlerts } from "@desktop/components/dialogs/create-vault/alerts";
-import { ProviderSubmitButton } from "@desktop/components/forms/providers/submit-button";
+import { StorageForm } from "@desktop/components/forms/providers/form";
 import { useRcloneForm } from "@desktop/hooks/forms/providers/use-rclone-form";
-import type { VaultAction } from "@desktop/hooks/use-config-validation";
+import type { ProviderFormProps } from "@desktop/hooks/use-config-validation";
 
-export type RcloneFormProps = {
-  action: VaultAction;
-  config?: ZRcloneConfigType;
-  onSubmit: (config: ZRcloneConfigType) => void;
-};
+export type RcloneFormProps = ProviderFormProps<ZRcloneConfigType>;
 
-export function RcloneForm({ action, config, onSubmit }: RcloneFormProps) {
+export function RcloneForm(props: RcloneFormProps) {
   const { t } = useAppTranslation("vault.providers.RCLONE.fields");
 
-  const form = useRcloneForm({
-    action,
-    config,
-    onSubmit,
-  });
+  const { form, issue } = useRcloneForm(props);
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.handleSubmit(e);
-      }}
-      className="flex w-full flex-col gap-4"
+    <StorageForm
+      action={props.action}
+      form={form}
+      issue={issue}
+      onOpenExisting={props.onOpenExisting}
     >
       <form.AppField name="remotePath">
         {(field) => (
@@ -48,8 +38,6 @@ export function RcloneForm({ action, config, onSubmit }: RcloneFormProps) {
           />
         )}
       </form.AppField>
-      <CreateVaultAlerts form={form} action={action} />
-      <ProviderSubmitButton action={action} form={form} />
-    </form>
+    </StorageForm>
   );
 }

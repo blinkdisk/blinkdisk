@@ -167,3 +167,8 @@ export function resolveStorageProviderType(
 ): StorageProviderType {
   return getStorageProvider(providerType)?.type ?? providerType;
 }
+
+export function usesNetworkStorage(provider: StorageProviderType) {
+  const type = resolveStorageProviderType(provider);
+  return type !== "INTERNAL_DRIVE" && type !== "EXTERNAL_DRIVE";
+}

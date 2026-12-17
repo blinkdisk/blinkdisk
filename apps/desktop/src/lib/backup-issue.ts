@@ -141,6 +141,10 @@ export function createBackupResultTracker() {
       const failed: CoreSourceItem[] = [];
 
       for (const source of sources || []) {
+        if (source.policyPaused || source.status === "PAUSED") {
+          pending.delete(source.id);
+          continue;
+        }
         const task = source.lastSnapshotTask;
         if (
           !pending.has(source.id) ||

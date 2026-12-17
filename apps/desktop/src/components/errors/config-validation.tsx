@@ -10,7 +10,7 @@ export function ConfigValidationError({ message }: ConfigValidationErrorProps) {
   const { t } = useAppTranslation("vault.createDialog.config.validationError");
 
   return (
-    <Alert variant="destructive">
+    <Alert variant="destructive" className="ph-no-capture ph-mask">
       <AlertTriangleIcon />
       <AlertTitle className="line-clamp-none">{t("title")}</AlertTitle>
       {message && (

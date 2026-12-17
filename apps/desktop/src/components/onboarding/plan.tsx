@@ -7,11 +7,8 @@ import { useOnboardingProgress } from "@desktop/components/onboarding/progress";
 import { useOnboarding } from "@desktop/hooks/state/use-onboarding";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
 import { formatSize } from "@desktop/lib/number";
-import {
-  type BackupView,
-  getPathName,
-  type OnboardingStep,
-} from "@desktop/lib/onboarding";
+import type { BackupView, OnboardingStep } from "@desktop/lib/onboarding";
+import { getPathName } from "@desktop/lib/source";
 import {
   CalendarClockIcon,
   CheckIcon,
@@ -78,10 +75,11 @@ export function OnboardingPlan({ step }: { step: OnboardingStep }) {
         aria-hidden="true"
         className="relative min-h-28 flex-1 overflow-hidden"
       >
-        <div className="scene-cabin absolute inset-0" />
+        <div className="scene-archive absolute inset-0" />
+        {/* Keep the landing page artwork’s baked-in fade below the crop. */}
         <div
           className={cn(
-            "scene-home absolute inset-0 bg-position-[85%_center] transition-opacity duration-500",
+            "scene-home absolute inset-x-0 top-0 -bottom-[22%] bg-position-[86%_center] transition-opacity duration-500",
             !isCloudBlink && "opacity-0",
           )}
         />

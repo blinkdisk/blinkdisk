@@ -24,27 +24,7 @@ export function Logo({ theme, className }: LogoProps) {
       )}
     >
       <title>Blinkdisk</title>
-      <rect
-        x="153.987"
-        y="47.9989"
-        width="226.258"
-        height="226.258"
-        rx="42.4234"
-        transform="rotate(45 153.987 47.9989)"
-        stroke="currentColor"
-        strokeWidth="21.2117"
-        strokeMiterlimit="1"
-        strokeDasharray="45.96 45.96"
-      />
-      <rect
-        x="286.012"
-        y="33"
-        width="247.47"
-        height="247.47"
-        rx="53.0292"
-        transform="rotate(45 286.012 33)"
-        fill="currentColor"
-      />
+      <LogoShapes />
       <path
         d="M2523.54 349V65H2601.14V219.8L2691.54 143.4H2793.14L2695.14 223.4L2785.54 349H2690.34L2635.94 269.8L2601.14 298.2V349H2523.54Z"
         fill="currentColor"
@@ -79,5 +59,46 @@ export function Logo({ theme, className }: LogoProps) {
         fill="currentColor"
       />
     </svg>
+  );
+}
+
+export function LogoMark({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 445 415"
+      fill="none"
+      className={className}
+    >
+      <LogoShapes />
+    </svg>
+  );
+}
+
+function LogoShapes() {
+  return (
+    <>
+      <rect
+        x="153.987"
+        y="47.9989"
+        width="226.258"
+        height="226.258"
+        rx="42.4234"
+        transform="rotate(45 153.987 47.9989)"
+        stroke="currentColor"
+        strokeWidth="21.2117"
+        strokeMiterlimit="1"
+        strokeDasharray="45.96 45.96"
+      />
+      <rect
+        x="286.012"
+        y="33"
+        width="247.47"
+        height="247.47"
+        rx="53.0292"
+        transform="rotate(45 286.012 33)"
+        fill="currentColor"
+      />
+    </>
   );
 }

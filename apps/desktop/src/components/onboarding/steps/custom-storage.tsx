@@ -6,7 +6,9 @@ import {
   OnboardingHeading,
   OnboardingSection,
 } from "@desktop/components/onboarding/step";
+import { useCreateVaultDialog } from "@desktop/hooks/state/use-create-vault-dialog";
 import { useOnboarding } from "@desktop/hooks/state/use-onboarding";
+import { useOnboardingExit } from "@desktop/hooks/use-onboarding-exit";
 
 export function OnboardingProvider() {
   const { t } = useAppTranslation("onboarding.provider");
@@ -26,6 +28,8 @@ export function OnboardingConfig() {
   const { t } = useAppTranslation("onboarding.config");
   const { t: tProvider } = useAppTranslation("vault.providers");
   const { provider, config, submitConfig } = useOnboarding();
+  const { openCreateVault } = useCreateVaultDialog();
+  const { exitOnboarding } = useOnboardingExit();
 
   return (
     <>
@@ -41,7 +45,19 @@ export function OnboardingConfig() {
         <CreateVaultConfig
           provider={provider}
           config={config}
-          onSubmit={submitConfig}
+          onOpenExisting={(vaultId) =>
+            exitOnboarding({ outcome: "imported", vaultId })
+          }
+          onSubmit={(value, repoId) => {
+            if (repoId === undefined) return submitConfig(value);
+            openCreateVault({
+              step: "UNLOCK",
+              provider,
+              config: value,
+              importRepoId: repoId,
+              importOrigin: "onboardingConfig",
+            });
+          }}
         />
       </OnboardingSection>
     </>

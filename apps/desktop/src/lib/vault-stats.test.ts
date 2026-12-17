@@ -172,6 +172,44 @@ describe("buildVaultStatHistory", () => {
   }
   const totals = { fileCount: 22, directoryCount: 2, totalSize: 100 };
 
+  it("only shows today's totals when the first backups finished today", () => {
+    const now = new Date(2026, 2, 30, 12);
+    const today = {
+      ...backup(0, "today"),
+      endTime: new Date(2026, 2, 30, 0).toISOString(),
+    };
+    const checkpoint: CoreBackupItem = {
+      ...backup(1, "attempt"),
+      endTime: new Date(2026, 2, 29, 23).toISOString(),
+      incomplete: "checkpoint",
+    };
+    expect(
+      buildVaultStatHistory(
+        [[today, checkpoint], [today]],
+        totals,
+        now.getTime(),
+      ),
+    ).toEqual({ totalSize: [100], fileCount: [22], directoryCount: [2] });
+  });
+
+  it("keeps measured empty days and carries them forward until the next backup", () => {
+    const empty = backup(2, "empty");
+    empty.summary = {
+      ...empty.summary,
+      files: 0,
+      symlinks: 0,
+      dirs: 0,
+      size: 0,
+    };
+    const history = buildVaultStatHistory(
+      [[backup(0, "today")], [empty]],
+      totals,
+    );
+    expect(history.fileCount).toEqual([0, 0, 22]);
+    expect(history.totalSize).toEqual([0, 0, 100]);
+    expect(history.directoryCount).toEqual([0, 0, 2]);
+  });
+
   it("uses local calendar days, carries older snapshots, and counts midnight in the new day", () => {
     const now = new Date(2026, 2, 30, 12);
     const at = (date: Date, files: number) => ({
@@ -201,7 +239,7 @@ describe("buildVaultStatHistory", () => {
       [[backup(1, "same")], [backup(1, "same")]],
       totals,
     );
-    expect(history.fileCount.slice(-3)).toEqual([0, 22, 22]);
+    expect(history.fileCount).toEqual([22, 22]);
   });
 
   it("replaces a changed folder once and ignores incomplete attempts", () => {

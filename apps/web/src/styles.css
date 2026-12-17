@@ -1,6 +1,139 @@
 @import "../../../libs/styles/globals.css";
 @import "../../../libs/styles/inter.css";
 
+:root {
+  --background: #fafafa;
+  --foreground: #1b1b1f;
+  --card: #fff;
+  --secondary: #fff;
+  --muted-foreground: #65656e;
+  --accent-foreground: #5146ce;
+  --destructive: #bf3531;
+  --border: #e5e5e9;
+  --input: #dcdce1;
+  --ring: #7870ef;
+  --radius: 0.75rem;
+  --valley: url("./assets/valley-day.webp");
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #19191b;
+  --foreground: #f6f6f7;
+  --card: #222225;
+  --secondary: #2b2b30;
+  --muted-foreground: #aaaab4;
+  --accent-foreground: #bdb8ff;
+  --destructive: #fa7875;
+  --border: #37373c;
+  --input: #49494f;
+  --ring: #9993ff;
+  --radius: 0.75rem;
+  --valley: url("./assets/valley-night.webp");
+}
+
+@layer base {
+  body {
+    letter-spacing: -0.016em;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  [role="button"],
+  [role="checkbox"] {
+    cursor: pointer;
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 0.25rem;
+  }
+}
+
+@layer components {
+  .web-page {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    padding: clamp(1.25rem, 3vw, 2.5rem) clamp(0.75rem, 3vw, 2.5rem);
+    gap: 1.5rem;
+  }
+
+  .web-page::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    height: min(100%, max(26rem, 54vw));
+    background: var(--valley) center 70% / cover no-repeat;
+    mask-image: linear-gradient(transparent, black 62%);
+  }
+
+  .web-page::after {
+    content: "";
+    height: 1.25rem;
+  }
+
+  .web-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 29.5rem);
+    margin: auto;
+    padding: clamp(1.25rem, 5vw, 2.25rem);
+    gap: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+    background-color: var(--card);
+    box-shadow:
+      0 2px 6px #1917290a,
+      0 16px 48px -16px #13142b33;
+  }
+
+  .web-panel a:not([data-button-variant]) {
+    color: var(--accent-foreground);
+    font-weight: 500;
+    text-underline-offset: 3px;
+  }
+
+  .web-panel a:not([data-button-variant]):hover {
+    text-decoration: underline;
+  }
+
+  @media (max-height: 48rem) {
+    .web-page {
+      padding-block: 1.25rem;
+      gap: 1rem;
+    }
+
+    .web-panel {
+      padding-block: 1.5rem;
+      gap: 1.125rem;
+    }
+  }
+}
+
+.web-panel [data-button-variant="default"] {
+  height: 2.875rem;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  background-image: linear-gradient(
+    var(--primary),
+    color-mix(in oklch, var(--primary) 89%, black)
+  );
+  border-color: color-mix(in oklch, var(--primary) 90%, black);
+  box-shadow:
+    inset 0 1px 1px #ffffff45,
+    0 1px 3px #11102618,
+    0 4px 10px -2px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+.web-panel [data-button-variant="default"]:hover {
+  filter: brightness(1.06);
+}
+
 .disable-transitions * {
   -o-transition: none !important;
   -moz-transition: none !important;

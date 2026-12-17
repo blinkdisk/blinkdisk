@@ -82,7 +82,7 @@ export function BackupTimeline({ backups, source }: BackupTimelineProps) {
       <div className="mb-5 flex items-center justify-between gap-4 compact:mb-3">
         <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
           {t("history")}
-          <span className="bg-muted text-muted-foreground rounded-full px-2 py-0.5 text-xs font-medium tabular-nums">
+          <span className="text-muted-foreground bg-muted grid h-5 min-w-5 place-items-center rounded-md px-1 text-xs font-medium tabular-nums">
             {formatInt(filtered?.length || 0)}
           </span>
         </h2>

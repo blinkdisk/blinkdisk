@@ -3,7 +3,7 @@ import { usePostHog } from "posthog-js/react";
 import { useCallback } from "react";
 
 type AuthPage = NonNullable<Parameters<typeof window.electron.auth.open>[0]>;
-type AuthIntent = "cloudblink" | "onboarding-cloudblink";
+type AuthIntent = "cloudblink" | "onboarding-cloudblink" | "cloudblink-import";
 
 const store = new Store<{
   isOpen: boolean;
@@ -21,7 +21,7 @@ const store = new Store<{
 let authAttempt = 0;
 
 export function useAuthDialog() {
-  const { isOpen, browserFailed, page } = useStore(store);
+  const { isOpen, browserFailed, page, intent } = useStore(store);
   const posthog = usePostHog();
 
   const setIsOpen = useCallback((to: boolean) => {
@@ -76,6 +76,7 @@ export function useAuthDialog() {
 
   return {
     isOpen,
+    intent,
     browserFailed,
     page,
     finishAuth,

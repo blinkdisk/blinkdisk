@@ -12,6 +12,7 @@ export function useQueryKey() {
         detail: (accountId?: string) => [...keys.account.all, accountId],
       },
       space: [accountId, "space"],
+      restores: [accountId, "restores"],
       vault: {
         all: [accountId, "vault"],
         status: (vaultId?: string) => [...keys.vault.all, vaultId, "status"],
@@ -76,10 +77,6 @@ export function useQueryKey() {
           profile: SelectedProfile | "unfiltered",
         ) => [...keys.source.lists(vaultId), profile],
         health: (vaultId: string) => [...keys.source.all, "health", vaultId],
-        restores: (
-          vaultId: string | undefined,
-          sourceId: string | undefined,
-        ) => [...keys.source.all, "restores", vaultId, sourceId],
         size: (vaultId?: string, taskId?: string | null) => [
           ...keys.source.all,
           vaultId,

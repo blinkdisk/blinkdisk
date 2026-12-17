@@ -17,8 +17,8 @@ function RouteComponent() {
   const Icon = provider && providerIcons[provider];
 
   return (
-    <div className="app-page flex min-h-full flex-col overflow-y-auto compact:py-4">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 compact:gap-4">
+    <div className="app-page min-h-full overflow-y-auto">
+      <div className="flex flex-col gap-9 compact:gap-5">
         <header className="flex items-center justify-between gap-4">
           <h1 className="page-title">{t("title")}</h1>
           {provider && Icon ? (

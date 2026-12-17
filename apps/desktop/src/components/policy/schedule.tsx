@@ -5,13 +5,19 @@ import {
   useStore,
 } from "@blinkdisk/forms/use-app-form";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
+import type { SourceType } from "@blinkdisk/schemas/source";
 import { Button } from "@blinkdisk/ui/button";
 import { Cron } from "@desktop/components/cron";
 import { SettingsCategory } from "@desktop/components/policy/category";
 import { PolicyContext } from "@desktop/components/policy/context";
 import { PolicyField } from "@desktop/components/policy/field";
 import { focusNewPolicyItem } from "@desktop/components/policy/form-focus";
+import {
+  PolicyPauseAction,
+  PolicyPauseNotice,
+} from "@desktop/components/policy/pause";
 import type { PolicyForm } from "@desktop/hooks/forms/use-policy-form";
+import type { PolicyTarget } from "@desktop/lib/policy-target";
 import { ChevronRightIcon, PlusIcon, TrashIcon } from "lucide-react";
 import { useContext } from "react";
 
@@ -30,15 +36,23 @@ const intervalPresets = [
 
 export function ScheduleSettings({
   form,
+  sourceType,
   showAdvanced = true,
   onShowAdvanced,
+  onSelectTarget,
 }: {
   form: PolicyForm;
+  sourceType?: SourceType;
   showAdvanced?: boolean;
   onShowAdvanced?: () => void;
+  onSelectTarget: (target: PolicyTarget) => void;
 }) {
   const { t, language } = useAppTranslation("policy.schedule");
-  const { inherited, policy } = useContext(PolicyContext);
+  const { inherited, policy, target } = useContext(PolicyContext);
+  const dirty = useStore(
+    form.store,
+    (state) => state.isDirty && !state.isDefaultValue,
+  );
 
   const { trigger, interval, cron } = useStore(
     form.store,
@@ -76,14 +90,21 @@ export function ScheduleSettings({
       id="schedule"
       title={t("title")}
       description={t("description")}
+      action={
+        target && target.kind !== "DRAFT_SOURCE" ? (
+          <PolicyPauseAction target={target} sourceType={sourceType} />
+        ) : null
+      }
     >
       <div className="divide-y">
+        <PolicyPauseNotice onSelectTarget={onSelectTarget} dirty={dirty} />
         <form.AppField name="schedule.trigger">
           {(field) => (
             <PolicyField>
               <field.Tabs
                 label={{
                   title: t("trigger.label"),
+                  description: t("trigger.description"),
                   innerClassName:
                     "flex-row flex-wrap items-center justify-between gap-2",
                 }}
@@ -111,13 +132,13 @@ export function ScheduleSettings({
                     label={{
                       title: t("interval.label"),
                       description:
-                        interval === "NONE"
-                          ? inherited
-                            ? t("interval.parent")
-                            : !cron?.length && !times?.length
-                              ? t("interval.unscheduled")
-                              : undefined
-                          : undefined,
+                        interval === "NONE" && inherited
+                          ? t("interval.parent")
+                          : interval === "NONE" &&
+                              !cron?.length &&
+                              !times?.length
+                            ? t("interval.unscheduled")
+                            : t("interval.description"),
                       innerClassName:
                         "flex-row flex-wrap items-center justify-between gap-2",
                     }}
@@ -201,6 +222,7 @@ function CronEditor({ label, form }: CronEditorProps) {
   return (
     <DynamicField
       title={label}
+      description={t("cron.description")}
       innerClassName={
         value?.length
           ? undefined

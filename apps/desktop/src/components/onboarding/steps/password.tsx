@@ -1,9 +1,11 @@
 import { TRIAL_DAYS } from "@blinkdisk/constants/space";
 import { useStore } from "@blinkdisk/forms/use-app-form";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
-import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
 import { Checkbox } from "@blinkdisk/ui/checkbox";
-import { PasswordStrengthMeter } from "@desktop/components/dialogs/create-vault/details";
+import {
+  PasswordNotice,
+  PasswordStrengthMeter,
+} from "@desktop/components/dialogs/create-vault/details";
 import { CloudBlinkSetup } from "@desktop/components/dialogs/create-vault/storage-note";
 import { useOnboardingProgress } from "@desktop/components/onboarding/progress";
 import {
@@ -17,7 +19,7 @@ import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useFirstBackup } from "@desktop/hooks/use-first-backup";
 import { useTheme } from "@desktop/hooks/use-theme";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowUpRightIcon, TriangleAlertIcon } from "lucide-react";
+import { ArrowUpRightIcon } from "lucide-react";
 import { useState } from "react";
 
 export function OnboardingPassword() {
@@ -72,12 +74,7 @@ function PasswordForm({
 
   return (
     <>
-      <OnboardingHeading
-        title={t(storage === "CUSTOM" ? "custom.title" : "title")}
-        description={t(
-          storage === "CUSTOM" ? "custom.description" : "description",
-        )}
-      />
+      <OnboardingHeading title={t("title")} description={t("description")} />
       <OnboardingSection className="compact:mt-3.5 mt-6">
         <form
           onSubmit={(e) => {
@@ -129,18 +126,13 @@ function PasswordForm({
               />
             )}
           </form.AppField>
-          <Alert
-            variant="warn"
-            className="col-span-full text-amber-800 dark:text-amber-400"
+          <PasswordNotice
+            title={t("warning.title")}
+            description={t("warning.description")}
           >
-            <TriangleAlertIcon />
-            <AlertTitle>{t("warning.title")}</AlertTitle>
-            <AlertDescription className="text-[0.8125rem] text-current!">
-              {t("warning.description")}
-            </AlertDescription>
             <label
               htmlFor="has-saved-password"
-              className="text-foreground col-span-full mt-3 flex items-center gap-3 border-t border-amber-500/20 pt-3 font-medium"
+              className="text-foreground col-span-full mt-3 flex items-center gap-3 border-t border-orange-600/15 pt-3 font-medium"
             >
               <Checkbox
                 id="has-saved-password"
@@ -150,7 +142,7 @@ function PasswordForm({
               />
               {t("warning.confirm")}
             </label>
-          </Alert>
+          </PasswordNotice>
           <form.AppForm>
             <form.Submit
               size="lg"

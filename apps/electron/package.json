@@ -45,7 +45,6 @@
     "electron-log": "catalog:",
     "electron-store": "catalog:",
     "electron-updater": "catalog:",
-    "get-folder-size": "catalog:",
     "p-limit": "catalog:",
     "set-cookie-parser": "catalog:",
     "tough-cookie": "catalog:",

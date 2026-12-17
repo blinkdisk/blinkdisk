@@ -25,7 +25,10 @@ export const globalAccountDirectory = () =>
   join(globalConfigDirectory(), "accounts");
 
 export const corePath = () => {
-  if (!app.isPackaged) return join(os.homedir(), "go", "bin", "core");
+  if (!app.isPackaged)
+    return (
+      process.env.BLINKDISK_CORE_PATH || join(os.homedir(), "go", "bin", "core")
+    );
 
   return (
     {

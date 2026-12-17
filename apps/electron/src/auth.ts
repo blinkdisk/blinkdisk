@@ -213,6 +213,11 @@ export async function authenticateToken({ token }: { token: string }) {
     try {
       response = await authClient.authenticate({ token });
     } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === "Code verifier not found."
+      )
+        throw new AuthTokenError("invalidCode", error.message);
       if (error instanceof TypeError && /fetch|network/i.test(error.message))
         throw new AuthTokenError("networkError", error.message);
       throw error;

@@ -1,5 +1,9 @@
 import type { ZCreateSourceFormType } from "@blinkdisk/schemas/source";
-import { CustomError } from "@blinkdisk/utils/error";
+import {
+  CustomError,
+  getErrorCode,
+  mapCoreErrorCode,
+} from "@blinkdisk/utils/error";
 import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
@@ -8,6 +12,8 @@ import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
 import { convertPolicyToCore, emptyPolicy } from "@desktop/lib/policy";
 import {
   createDraftPolicyTarget,
+  type DraftSourcePolicyTarget,
+  policyEndpoint,
   policyTargetToKopiaParams,
   policyTargetToSearch,
 } from "@desktop/lib/policy-target";
@@ -17,8 +23,10 @@ import { useNavigate } from "@tanstack/react-router";
 
 export function useCreateSourceDraftPolicy({
   onSuccess,
+  isCurrent = () => true,
 }: {
-  onSuccess?: () => void;
+  onSuccess?: (target: DraftSourcePolicyTarget) => void;
+  isCurrent?: () => boolean;
 } = {}) {
   const navigate = useNavigate({ from: "/$accountId/$vaultId" });
   const queryClient = useQueryClient();
@@ -37,6 +45,7 @@ export function useCreateSourceDraftPolicy({
     ) => {
       if (!accountId || !vaultId || !values.hostName || !values.userName)
         throw new CustomError("MISSING_REQUIRED_VALUE");
+      if (!isCurrent()) return;
 
       const target = createDraftPolicyTarget({
         hostName: values.hostName,
@@ -44,8 +53,8 @@ export function useCreateSourceDraftPolicy({
         path: values.path,
       });
 
-      await vaultApi(vaultId).put(
-        "/api/v1/policy",
+      await vaultApi(vaultId).post(
+        policyEndpoint(target),
         convertPolicyToCore({
           ...emptyPolicy,
           name: values.name,
@@ -59,18 +68,25 @@ export function useCreateSourceDraftPolicy({
 
       return { target };
     },
-    onError: showErrorToast,
-    onSuccess: async ({ target }) => {
+    onError: (error) => {
+      if (isCurrent())
+        showErrorToast({
+          code: mapCoreErrorCode(error) ?? getErrorCode(error),
+        });
+    },
+    onSuccess: async (result) => {
+      if (!result) return;
       await invalidateVaultSources(queryClient, queryKeys, vaultId, {
         policies: true,
       });
 
+      if (!isCurrent()) return;
       await navigate({
         to: "/$accountId/$vaultId/policies",
-        search: policyTargetToSearch(target),
+        search: policyTargetToSearch(result.target),
       });
 
-      onSuccess?.();
+      onSuccess?.(result.target);
     },
   });
 }

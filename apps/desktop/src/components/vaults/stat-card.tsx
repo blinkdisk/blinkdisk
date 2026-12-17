@@ -3,9 +3,10 @@ import { Skeleton } from "@blinkdisk/ui/skeleton";
 import { Sparkline } from "@blinkdisk/ui/sparkline";
 import { cn } from "@blinkdisk/utils/class";
 import { formatCompactInt, formatInt, formatSize } from "@desktop/lib/number";
-import type {
-  buildVaultStatHistory,
-  buildVaultStats,
+import {
+  type buildVaultStatHistory,
+  type buildVaultStats,
+  VAULT_HISTORY_DAYS,
 } from "@desktop/lib/vault-stats";
 import { ArrowDownRightIcon, ArrowUpRightIcon, MinusIcon } from "lucide-react";
 import { useState } from "react";
@@ -16,11 +17,24 @@ type VaultStatsProps = {
 };
 
 export function VaultStats({ stats, history }: VaultStatsProps) {
-  const { t } = useAppTranslation("vault.overview.stats");
+  const { t, language } = useAppTranslation("vault.overview.stats");
   const [cursor, setCursor] = useState<number>();
+  const days = history?.fileCount.length ?? 0;
+  const last = days - 1;
+  const position =
+    days > 1 && cursor !== undefined && cursor <= last ? cursor : undefined;
+  const today = historyDate(0, language);
+  const date =
+    position === undefined ? today : historyDate(last - position, language);
+  const period =
+    days < 2
+      ? t("current")
+      : days === VAULT_HISTORY_DAYS
+        ? t("trend")
+        : `${historyDate(last, language)} – ${today}`;
   return (
     <section
-      aria-label={t("trend")}
+      aria-label={period}
       className="grid grid-cols-3 gap-4 compact:gap-3"
     >
       {(["totalSize", "fileCount", "directoryCount"] as const).map((metric) => (
@@ -29,18 +43,28 @@ export function VaultStats({ stats, history }: VaultStatsProps) {
           metric={metric}
           value={stats?.[metric]}
           history={history?.[metric]}
-          cursor={cursor}
+          cursor={position}
           setCursor={setCursor}
+          date={date}
+          period={period}
         />
       ))}
     </section>
   );
 }
 
+function historyDate(daysAgo: number, language: string) {
+  const day = new Date();
+  day.setDate(day.getDate() - daysAgo);
+  return day.toLocaleDateString(language, { month: "short", day: "numeric" });
+}
+
 type VaultStatCardProps = {
   metric: "totalSize" | "fileCount" | "directoryCount";
   value?: number;
   history?: number[];
+  date: string;
+  period: string;
   cursor?: number;
   setCursor: (position?: number) => void;
 };
@@ -55,10 +79,12 @@ function VaultStatCard({
   metric,
   value,
   history,
+  date,
+  period,
   cursor,
   setCursor,
 }: VaultStatCardProps) {
-  const { t, language } = useAppTranslation("vault.overview.stats");
+  const { t } = useAppTranslation("vault.overview.stats");
   const trend = getHistoryTrend(history);
   const TrendIcon =
     trend.direction === "down"
@@ -67,13 +93,8 @@ function VaultStatCard({
         ? ArrowUpRightIcon
         : MinusIcon;
 
-  const day = new Date();
   const last = (history?.length ?? 1) - 1;
-  day.setDate(day.getDate() - (last - (cursor ?? last)));
-  const date = day.toLocaleDateString(language, {
-    month: "short",
-    day: "numeric",
-  });
+  const fullPeriod = history?.length === VAULT_HISTORY_DAYS;
   const selected = cursor != null ? history?.[cursor] : undefined;
   const amount = selected ?? value;
   const title = t(metric);
@@ -93,18 +114,27 @@ function VaultStatCard({
         : formatInt(amount);
 
   return (
-    <div className="stat-card surface relative flex min-w-0 flex-col gap-1 px-5 pt-4 pb-3 focus-within:ring-2 focus-within:ring-ring compact:px-4 compact:pt-3 compact:pb-2">
+    <div className="stat-card surface relative flex min-w-0 flex-col gap-1 px-5 py-4 focus-within:ring-2 focus-within:ring-ring compact:px-4 compact:py-3">
       <div className="text-muted-foreground flex min-h-5 items-center justify-between gap-1 text-[13px] font-medium">
         <h2 className="truncate tracking-[-0.015em]">{title}</h2>
         {history?.length ? (
           <span
             className="flex items-center gap-0.5 whitespace-nowrap text-xs tabular-nums"
-            title={t("trend")}
+            title={period}
           >
             {selected !== undefined ? (
               date
             ) : trend.percent === null ? (
-              t("new")
+              <>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "mr-1 size-1.5 rounded-full bg-current",
+                    colors[metric],
+                  )}
+                />
+                {t("new")}
+              </>
             ) : (
               <>
                 <TrendIcon className="size-3.5" />
@@ -112,12 +142,16 @@ function VaultStatCard({
                   {t(`direction.${trend.direction}`)}{" "}
                 </span>
                 {formatTrendPercent(trend.percent)}
-                <span className="ml-1 hidden min-[70rem]:inline">
-                  {t("period")}
-                </span>
+                {fullPeriod ? (
+                  <span className="ml-1 hidden min-[70rem]:inline">
+                    {t("period")}
+                  </span>
+                ) : null}
               </>
             )}
           </span>
+        ) : value !== undefined ? (
+          <span className="text-xs max-[70rem]:sr-only">{t("current")}</span>
         ) : null}
       </div>
       <p
@@ -126,55 +160,49 @@ function VaultStatCard({
       >
         {formatted ?? <Skeleton width="65%" />}
       </p>
-      <div className="relative mt-2 h-10 compact:mt-1 compact:h-6">
-        {history && last > 0 ? (
-          <>
-            <Sparkline
-              className={cn(
-                "stat-chart size-full overflow-visible",
-                colors[metric],
-              )}
-              cursor={cursor}
-              values={history}
-            />
-            <input
-              type="range"
-              min={0}
-              max={last}
-              value={cursor ?? last}
-              aria-label={t("explore", { title })}
-              aria-valuetext={`${date}, ${exact}`}
-              className="absolute inset-0 size-full cursor-crosshair opacity-0"
-              onFocus={() => setCursor(cursor ?? last)}
-              onChange={(event) => setCursor(event.currentTarget.valueAsNumber)}
-              onPointerMove={(event) => {
-                const { left, width } =
-                  event.currentTarget.getBoundingClientRect();
-                setCursor(
-                  Math.round(
-                    Math.min(1, Math.max(0, (event.clientX - left) / width)) *
-                      last,
-                  ),
-                );
-              }}
-              onPointerLeave={(event) => {
-                if (!event.currentTarget.matches(":focus-visible"))
-                  setCursor(undefined);
-              }}
-              onBlur={() => setCursor(undefined)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setCursor(undefined);
-              }}
-            />
-          </>
-        ) : value === undefined ? (
-          <Skeleton height="100%" />
-        ) : (
-          <span className="text-muted-foreground absolute bottom-1 text-xs">
-            {t("current")}
-          </span>
-        )}
-      </div>
+      {history && last > 0 ? (
+        <div className="relative mt-1 h-8 compact:h-6">
+          <Sparkline
+            className={cn(
+              "stat-chart size-full overflow-visible",
+              colors[metric],
+            )}
+            cursor={cursor}
+            values={history}
+          />
+          <input
+            type="range"
+            min={0}
+            max={last}
+            value={cursor ?? last}
+            aria-label={
+              fullPeriod ? t("explore", { title }) : `${title}, ${period}`
+            }
+            aria-valuetext={`${date}, ${exact}`}
+            className="absolute inset-0 size-full cursor-crosshair opacity-0"
+            onFocus={() => setCursor(cursor ?? last)}
+            onChange={(event) => setCursor(event.currentTarget.valueAsNumber)}
+            onPointerMove={(event) => {
+              const { left, width } =
+                event.currentTarget.getBoundingClientRect();
+              setCursor(
+                Math.round(
+                  Math.min(1, Math.max(0, (event.clientX - left) / width)) *
+                    last,
+                ),
+              );
+            }}
+            onPointerLeave={(event) => {
+              if (!event.currentTarget.matches(":focus-visible"))
+                setCursor(undefined);
+            }}
+            onBlur={() => setCursor(undefined)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setCursor(undefined);
+            }}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -182,7 +210,7 @@ function VaultStatCard({
 export function getHistoryTrend(history?: number[]) {
   const first = history?.[0] ?? 0;
   const last = history?.[history.length - 1] ?? 0;
-  if (first === 0 && last > 0)
+  if (history?.length === 1 || (first === 0 && last > 0))
     return { direction: "new", percent: null } as const;
   const percent = first === 0 ? 0 : ((last - first) / first) * 100;
 

@@ -182,9 +182,22 @@ export async function fetchVaultRaw(
           result.destroy();
           return;
         }
+        if (variant === "main" && result.statusCode !== 200) {
+          result.destroy();
+          const unsupported =
+            result.statusCode === 404 || result.statusCode === 405;
+          rej(
+            new Error(
+              unsupported
+                ? "UNSUPPORTED_VAULT_CONTROL"
+                : "VAULT_CONTROL_FAILED",
+            ),
+          );
+          return;
+        }
         const cookies = result.headers["set-cookie"];
 
-        if (cookies?.length) {
+        if (variant === "renderer" && cookies?.length) {
           const parsed = cookies.map((c) => c && Cookie.parse(c));
 
           if (parsed?.length) {
@@ -212,22 +225,25 @@ export async function fetchVaultRaw(
             try {
               const parsed = JSON.parse(data.toString("utf8"));
               res(parsed);
-            } catch (e) {
-              console.info(data.toString("utf8"));
-              rej(e);
+            } catch {
+              // SyntaxError messages can include a private excerpt of the body.
+              rej(new Error("Invalid vault response"));
             }
           });
         }
       },
     );
 
-    req.setTimeout(VAULT_REQUEST_TIMEOUT_MS, () => {
-      req.destroy(
-        new Error(
-          `${VAULT_REQUEST_TIMEOUT_MARKER}: The backup engine did not respond in time`,
-        ),
-      );
-    });
+    req.setTimeout(
+      variant === "main" ? 5_000 : VAULT_REQUEST_TIMEOUT_MS,
+      () => {
+        req.destroy(
+          new Error(
+            `${VAULT_REQUEST_TIMEOUT_MARKER}: The backup engine did not respond in time`,
+          ),
+        );
+      },
+    );
 
     if (data) req.write(data);
 

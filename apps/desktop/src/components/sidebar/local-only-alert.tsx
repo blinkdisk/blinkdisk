@@ -1,6 +1,6 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@blinkdisk/ui/button";
-import { Artwork } from "@desktop/components/artwork";
+import { CloudBlinkLogo } from "@desktop/components/icons/cloudblink";
 import { useAppStorage } from "@desktop/hooks/use-app-storage";
 import { Link } from "@tanstack/react-router";
 import { ArrowRightIcon, XIcon } from "lucide-react";
@@ -12,7 +12,7 @@ export function SidebarLocalOnlyAlert() {
   );
 
   return (
-    <div className="relative overflow-hidden rounded-[14px] border border-primary/15 bg-linear-to-br from-accent to-card p-3.5 compact:p-3">
+    <div className="surface relative rounded-[14px] p-3.5 compact:p-3">
       <Button
         variant="ghost"
         size="icon-xs"
@@ -22,19 +22,21 @@ export function SidebarLocalOnlyAlert() {
       >
         <XIcon />
       </Button>
-      <Artwork name="cloud" className="mb-1 size-13 compact:hidden" />
-      <p className="pr-3 text-[13px] font-semibold">{t("title")}</p>
-      <p className="text-muted-foreground mt-1 text-xs leading-relaxed compact:hidden">
+      <div className="flex h-5 items-center pr-6">
+        <CloudBlinkLogo className="h-[13px] w-auto max-w-full [&_path:nth-child(-n+2)]:fill-accent-foreground" />
+      </div>
+      <p className="text-muted-foreground mt-2.5 text-xs leading-relaxed compact:hidden">
         {t("description")}
       </p>
-      <Link
-        to="/$accountId/cloudblink"
-        from="/$accountId"
-        className="text-accent-foreground mt-2.5 flex items-center gap-1 text-xs font-semibold hover:underline underline-offset-3"
+      <Button
+        size="sm"
+        nativeButton={false}
+        render={<Link to="/$accountId/cloudblink" from="/$accountId" />}
+        className="mt-3 h-8 w-full text-xs compact:mt-2"
       >
         {t("button")}
         <ArrowRightIcon className="size-3.5" />
-      </Link>
+      </Button>
     </div>
   );
 }

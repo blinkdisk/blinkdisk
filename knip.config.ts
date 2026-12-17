@@ -30,7 +30,7 @@ const config: KnipConfig = {
     },
     "apps/electron": {
       project: commonProject,
-      ignoreBinaries: ["ssh-keyscan"],
+      ignoreBinaries: ["ssh-keyscan", "go", "xcrun"],
     },
     "apps/web": {
       entry: ["vite.config.ts"],

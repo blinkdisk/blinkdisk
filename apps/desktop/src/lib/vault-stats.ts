@@ -46,22 +46,26 @@ export function buildVaultStats(items: CoreSourceItem[]) {
   return totals;
 }
 
+export const VAULT_HISTORY_DAYS = 30;
+
 export function buildVaultStatHistory(
   backupsBySource: CoreBackupItem[][],
   current: ReturnType<typeof buildVaultStats>,
   now = Date.now(),
 ) {
-  const totals = Array.from({ length: 29 }, (_, index) => {
+  const pastDays = VAULT_HISTORY_DAYS - 1;
+  const totals = Array.from({ length: pastDays }, (_, index) => {
     const date = new Date(now);
     date.setHours(0, 0, 0, 0);
     return {
-      cutoff: date.setDate(date.getDate() - (28 - index)),
+      cutoff: date.setDate(date.getDate() - (pastDays - 1 - index)),
       totalSize: 0,
       fileCount: 0,
       directoryCount: 0,
     };
   });
   let hasSizes = true;
+  let firstDay = totals.length;
 
   // A root ID identifies content, not the source. Keep just the last
   // completed snapshot per source at each local midnight.
@@ -73,6 +77,7 @@ export function buildVaultStatHistory(
       if (!time) continue;
       const index = totals.findIndex((day) => time < day.cutoff);
       if (index < 0 || (snapshots[index]?.time ?? 0) >= time) continue;
+      firstDay = Math.min(firstDay, index);
       snapshots[index] = { backup, time };
     }
 
@@ -89,7 +94,8 @@ export function buildVaultStatHistory(
     }
   }
 
-  const history = [...totals, current];
+  // Days before the first retained snapshot have no measured baseline.
+  const history = [...totals.slice(firstDay), current];
   return {
     totalSize: hasSizes ? history.map((day) => day.totalSize) : undefined,
     fileCount: history.map((day) => day.fileCount),

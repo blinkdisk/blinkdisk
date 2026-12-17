@@ -10,6 +10,7 @@ import { useCallback, useRef } from "react";
 
 type Exit =
   | { outcome: "completed"; backup: BackupView }
+  | { outcome: "imported"; vaultId: string }
   | { outcome: "skipped"; step: OnboardingView };
 
 export async function completeOnboarding() {
@@ -42,11 +43,13 @@ export function useOnboardingExit() {
           await window.electron.store.set("currentAccountId", LOCAL_ACCOUNT_ID);
         }
 
+        const destination =
+          exit.outcome === "imported" ? exit.vaultId : vaultId;
         await navigate(
-          vaultId
+          destination
             ? {
                 to: "/$accountId/$vaultId",
-                params: { accountId: targetAccountId, vaultId },
+                params: { accountId: targetAccountId, vaultId: destination },
                 replace: true,
               }
             : {
@@ -59,6 +62,8 @@ export function useOnboardingExit() {
         resetOnboarding();
         if (exit.outcome === "completed")
           posthog.capture("onboarding_completed", { backup: exit.backup });
+        else if (exit.outcome === "imported")
+          posthog.capture("onboarding_completed", { reason: "import" });
         else posthog.capture("onboarding_skipped", { step: exit.step });
         return true;
       } catch (error) {

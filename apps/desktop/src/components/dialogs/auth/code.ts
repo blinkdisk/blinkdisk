@@ -1,5 +1,5 @@
 export function isAuthorizationCode(code: string) {
-  if (!/^[A-Za-z0-9_-]+$/.test(code)) return false;
+  if (!/^[A-Za-z0-9_-]+={0,2}$/.test(code)) return false;
 
   try {
     const decoded: unknown = JSON.parse(

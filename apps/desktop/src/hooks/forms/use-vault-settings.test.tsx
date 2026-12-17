@@ -92,7 +92,9 @@ function nameEditor(name = "Original") {
 }
 
 function throttleEditor(data: CoreThrottle = initial) {
-  const { form, save } = renderHook(() => useUpdateThrottleForm(data));
+  const { form, save } = renderHook(() =>
+    useUpdateThrottleForm(data, "upload"),
+  );
   const upload = new FieldApi({ form, name: "upload.limit" });
   const enabled = new FieldApi({ form, name: "upload.enabled" });
   onTestFinished(form.mount());
@@ -284,7 +286,7 @@ describe("vault transfer settings", () => {
     expect(form.state.values.download.enabled).toBe(true);
   });
 
-  it("preserves edits made while saving and ignores duplicate submissions", async () => {
+  it("keeps an uncommitted edit while saving without submitting keystrokes", async () => {
     const request = deferredRequest();
     mocks.put.mockImplementationOnce(request.request);
     mocks.get.mockResolvedValue({
@@ -294,8 +296,8 @@ describe("vault transfer settings", () => {
     upload.handleChange({ unit: "Mbps", value: 10 });
     const result = save();
     await request.started;
-    upload.handleChange({ unit: "Mbps", value: 25 });
     await save();
+    upload.handleChange({ unit: "Mbps", value: 25 });
     request.finish();
     await result;
     expect(mocks.put).toHaveBeenCalledOnce();
@@ -306,6 +308,77 @@ describe("vault transfer settings", () => {
     });
     expect(client.getQueryData(throttleKey)).toMatchObject({
       maxUploadSpeedBytesPerSecond: 1_250_000,
+    });
+  });
+
+  it("saves only the latest committed edit while the first write is pending", async () => {
+    const request = deferredRequest();
+    mocks.put.mockImplementationOnce(request.request);
+    const { upload, save } = throttleEditor();
+    upload.handleChange({ unit: "Mbps", value: 10 });
+    const complete = save();
+    await request.started;
+    upload.handleChange({ unit: "Mbps", value: 30 });
+    upload.handleBlur();
+    upload.handleChange({ unit: "Mbps", value: 8 });
+    upload.handleBlur();
+    expect(mocks.put).toHaveBeenCalledOnce();
+    request.finish();
+    await complete;
+    expect(mocks.put).toHaveBeenCalledTimes(2);
+    expect(mocks.put).toHaveBeenLastCalledWith(
+      "travel",
+      "/api/v1/repo/throttle",
+      expect.objectContaining({ maxUploadSpeedBytesPerSecond: 1_000_000 }),
+    );
+  });
+
+  it("saves valid numbers on blur and ignores unchanged values", async () => {
+    const { upload } = throttleEditor();
+    upload.handleChange({ unit: "Kbps", value: 64 });
+    expect(mocks.put).not.toHaveBeenCalled();
+    upload.handleBlur();
+    await vi.waitFor(() => expect(mocks.put).toHaveBeenCalledOnce());
+    upload.handleBlur();
+    await Promise.resolve();
+    expect(mocks.get).toHaveBeenCalledOnce();
+  });
+
+  it("serializes the two rows without overwriting the first change", async () => {
+    let server: CoreThrottle = { ...initial, listsPerSecond: 7 };
+    mocks.get.mockImplementation(async () => ({ data: server }));
+    mocks.put.mockImplementation(async (_, __, next) => {
+      server = next;
+    });
+    const { upload, save } = throttleEditor();
+    const download = renderHook(() =>
+      useUpdateThrottleForm(initial, "download"),
+    );
+    const enabled = new FieldApi({
+      form: download.form,
+      name: "download.enabled",
+    });
+    onTestFinished(download.form.mount());
+    onTestFinished(enabled.mount());
+    upload.handleChange({ unit: "Kbps", value: 80 });
+    const first = save();
+    enabled.handleChange(true);
+    await first;
+    await vi.waitFor(() => expect(mocks.put).toHaveBeenCalledTimes(2));
+    expect(server).toEqual({
+      listsPerSecond: 7,
+      maxUploadSpeedBytesPerSecond: 10_000,
+      maxDownloadSpeedBytesPerSecond: 1_250_000,
+    });
+  });
+
+  it("does not reformat the chosen unit after a successful save", async () => {
+    const { upload, save } = throttleEditor();
+    upload.handleChange({ unit: "Kbps", value: 1250 });
+    await save();
+    expect(upload.state.value).toEqual({ unit: "Kbps", value: 1250 });
+    expect(client.getQueryData(throttleKey)).toMatchObject({
+      maxUploadSpeedBytesPerSecond: 156_250,
     });
   });
 
@@ -359,11 +432,12 @@ describe("vault transfer settings", () => {
     ]);
     expect(mocks.put).not.toHaveBeenCalled();
     enabled.handleChange(false);
-    await save();
-    expect(mocks.put).toHaveBeenCalledWith(
-      "travel",
-      "/api/v1/repo/throttle",
-      expect.objectContaining({ maxUploadSpeedBytesPerSecond: undefined }),
+    await vi.waitFor(() =>
+      expect(mocks.put).toHaveBeenCalledWith(
+        "travel",
+        "/api/v1/repo/throttle",
+        expect.objectContaining({ maxUploadSpeedBytesPerSecond: undefined }),
+      ),
     );
   });
 });

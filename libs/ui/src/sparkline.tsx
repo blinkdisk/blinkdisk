@@ -10,23 +10,20 @@ export function Sparkline({ className, values, cursor }: SparklineProps) {
   const gradientId = useId().replace(/:/g, "");
   const width = 130;
   const height = 52;
-  const padding = 3;
+  const paddingY = 3;
   const max = Math.max(...values, 0);
   const min = Math.min(...values, max * 0.8);
   const range = max - min || 1;
 
+  if (values.length < 2) return null;
+
   const points = values.map((value, index) => {
-    const x =
-      values.length <= 1
-        ? width
-        : (index / (values.length - 1)) * (width - padding * 2) + padding;
+    const x = (index / (values.length - 1)) * width;
     const y =
-      height - padding - ((value - min) / range) * (height - padding * 2);
+      height - paddingY - ((value - min) / range) * (height - paddingY * 2);
 
     return { x, y };
   });
-
-  if (points.length < 2) return null;
 
   const linePath = points.reduce((path, point, index) => {
     if (index === 0) return `M ${point.x} ${point.y}`;

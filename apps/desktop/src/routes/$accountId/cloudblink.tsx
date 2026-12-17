@@ -89,8 +89,8 @@ function RouteComponent() {
 
   return (
     <div className="app-page min-h-full overflow-y-auto">
-      <div className="mx-auto grid w-full max-w-[54rem] gap-5">
-        <header className="flex items-center justify-between gap-4">
+      <div className="grid gap-[clamp(2.25rem,4vh,3rem)] compact:gap-6">
+        <header className="-mb-2 flex items-center justify-between gap-4 compact:mb-0">
           <h1 aria-label={t("title")}>
             <CloudBlinkLogo className="h-4.5 w-auto [&_path:nth-child(-n+2)]:fill-accent-foreground" />
           </h1>
@@ -142,7 +142,7 @@ function RouteComponent() {
         )}
 
         <section>
-          <div className="mb-3 flex items-baseline justify-between gap-4">
+          <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1">
             <h2
               ref={plansHeading}
               tabIndex={-1}
@@ -153,12 +153,12 @@ function RouteComponent() {
             {canCompare && (
               <button
                 type="button"
-                className="text-accent-foreground flex items-center gap-1.5 text-[13px] font-medium rounded-sm hover:underline underline-offset-3"
+                className="text-accent-foreground flex min-h-7 items-center gap-1.5 rounded-sm text-[13px] font-medium underline-offset-3 hover:underline"
                 aria-expanded={comparing}
                 aria-controls={comparing ? "backup-fit" : undefined}
                 onClick={() => setComparing(!comparing)}
               >
-                <RulerIcon className="size-4" />
+                <RulerIcon aria-hidden="true" className="size-4" />
                 {t(comparing ? "fit.close" : "fit.title")}
               </button>
             )}
@@ -167,7 +167,6 @@ function RouteComponent() {
             </p>
           </div>
           <SubscriptionPlans
-            showTrialTerms={canStart}
             compareVaults={canCompare && comparing ? customVaults : undefined}
           />
         </section>
@@ -218,7 +217,7 @@ function CloudHouse({ children }: { children: ReactNode }) {
   const [pets, setPets] = useState(0);
 
   return (
-    <div className="relative flex min-h-48 items-center overflow-hidden bg-linear-to-br from-[#faf7fc] to-[#ffe6ce] dark:from-[#231e2a] dark:to-[#281839]">
+    <div className="relative flex min-h-48 items-center overflow-hidden bg-[#fff7ee] dark:bg-[#211e27]">
       <div className="relative z-1 w-1/2 py-6 pl-7">{children}</div>
       <div className="pointer-events-none absolute inset-y-0 right-0 w-[74%] [container-type:size] [mask-image:linear-gradient(to_right,transparent_5%,black_54%)]">
         <div className="scene-home absolute top-1/2 right-0 aspect-[2.2] w-[max(100cqw,220cqh)] -translate-y-1/2">

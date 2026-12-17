@@ -8,6 +8,12 @@
   "home": {
     "title": "Your vaults",
     "createVault": "Create vault",
+    "chooseVault": "Choose a vault",
+    "backupScope": "Back up files and folders from this computer in all vaults. Paused items are skipped.",
+    "partial": "Some backups couldn’t start. Check your vaults and try again.",
+    "failed": "Couldn’t start a backup. Check that your vaults are connected.",
+    "busy": "Vaults already backing up were skipped.",
+    "noLocalSources": "There’s nothing to back up on this computer yet.",
     "stats_one": "{{files}} file · {{size}}",
     "stats_other": "{{files}} files · {{size}}",
     "noBackups": "No backups yet",
@@ -21,11 +27,64 @@
     },
     "description": "Where would you like to keep your encrypted backups?",
     "back": "Go back",
+    "import": {
+      "prompt": "Already have a vault?",
+      "link": "Import it",
+      "title": "Import from <0/> or <1/>",
+      "description": "Choose where your vault or repository is stored.",
+      "cloudBlink": {
+        "signInHint": "Sign in with the account you used to create your vault.",
+        "signIn": "Sign in",
+        "guest": "You’re in Guest mode. Choose the account with your vault.",
+        "choose": "Choose account",
+        "chooseTitle": "Choose an account",
+        "chooseHint": "Choose the account you used to create your CloudBlink vault.",
+        "another": "Sign in with another account",
+        "browser": "Continue in your browser",
+        "switch": "Switch account",
+        "different": "Looking for a different vault?",
+        "current": "this account",
+        "connecting": "Switching accounts…",
+        "checking": "Checking for vaults linked to {{account}}…",
+        "syncing": "Syncing",
+        "failed": "Couldn’t sync vaults for {{account}}.",
+        "retry": "Try again",
+        "empty": "No CloudBlink vaults found for {{account}}.",
+        "linked_one": "1 vault linked to {{account}}.",
+        "linked_other": "{{count}} vaults linked to {{account}}.",
+        "view": "View vaults",
+        "title": "Your CloudBlink vaults",
+        "openHint": "Signed in as {{account}}. Choose a vault to open.",
+        "created": "Created {{date}}",
+        "open": "Choose a vault to open."
+      },
+      "config": "Select the location of your BlinkDisk vault or Kopia repository.",
+      "unlock": "Unlock your vault",
+      "back": "Back",
+      "name": "Vault name in BlinkDisk",
+      "password": "Encryption password",
+      "placeholder": "Enter the original vault password",
+      "schedule": "Scheduled backups may resume on this computer.",
+      "selection": "Folders selected during setup won’t be added.",
+      "submit": "Import vault",
+      "errors": {
+        "password": "Incorrect vault password. Try again.",
+        "missing": "We can’t find the vault anymore. Go back and check the storage location.",
+        "changed": "The vault at this location has changed. Go back and select it again.",
+        "duplicate": "This vault is already connected to BlinkDisk.",
+        "unavailable": "Couldn’t open this vault. Check the connection and your storage settings, then try again.",
+        "account": "Your account changed. Close this window and start the import again.",
+        "offline": "Connect to the internet to import from this storage provider."
+      }
+    },
     "variant": {
       "cloudblink": {
         "readMore": "Learn more",
         "description": "Keep a copy in the cloud, even if you lose your computer. We handle the setup.",
-        "trialStorage": "{{trialStorage}} free for {{trialDays}} days",
+        "trialStorage": "Try {{trialStorage}} free for {{trialDays}} days",
+        "activeTrial": "{{trialStorage}} · {{trialDays}}-day free trial",
+        "trialExpired": "Your free trial has ended",
+        "trialFull": "Your free trial storage is full",
         "newAccountTrial": "New accounts get {{trialStorage}} free for {{trialDays}} days",
         "available": "{{size}} available on your plan",
         "managed": "Managed cloud storage",
@@ -39,7 +98,7 @@
       "custom": {
         "title": "Your own storage",
         "description": "Connect a drive, network folder, or cloud account you already use.",
-        "free": "Free to use with your storage",
+        "note": "Cloud providers may charge for storage",
         "button": "Choose storage"
       }
     },
@@ -55,14 +114,24 @@
       }
     },
     "config": {
-      "folder": "Pick a separate backup folder or reconnect an existing vault.",
+      "folder": "Choose a separate backup folder. If it contains a vault, you can import it.",
       "submit": "Continue",
+      "import": {
+        "label": "Vault folder",
+        "placeholder": "Choose a vault folder",
+        "dialogTitle": "Select the folder containing your vault",
+        "submit": "Find vault",
+        "emptyTitle": "No vault found here",
+        "emptyDescription": "Select the folder containing a file whose name starts with “kopia.repository” or “blinkdisk.repository”."
+      },
       "validationError": {
         "title": "Couldn't verify storage settings",
+        "fallback": "Check the storage location, permissions and connection, then try again.",
         "rcloneRemoteNotConfigured": "The rclone remote '{{remote}}' isn't configured on this computer. Check the remote name in your rclone config and try again."
       },
       "existsError": {
         "title": "Vault already connected",
+        "open": "Open vault",
         "description": "This location belongs to “{{name}}”. Choose a different location or open that vault instead.",
         "unknown": "This location belongs to another vault on your account. Choose a different location or open that vault instead."
       }
@@ -75,8 +144,7 @@
       "password": {
         "label": "Encryption password",
         "placeholder": "Enter a password for this vault",
-        "strength": "Password strength",
-        "reconnect": "If there's already a vault here, use its original password."
+        "strength": "Password strength"
       },
       "confirmPassword": {
         "label": "Confirm password",
@@ -122,6 +190,8 @@
     "FAILED": "Failed to start",
     "ISSUES": "Needs attention",
     "UPLOADING": "Backing up",
+    "PAUSED": "Paused",
+    "WAITING": "Waiting",
     "UNAVAILABLE": "Status unavailable"
   },
   "providers": {
@@ -458,10 +528,11 @@
       "connection": "Make sure this vault’s storage is connected and try again.",
       "stale": "Couldn’t refresh this vault. Showing the last known backup status.",
       "backupAll": "Back up all",
+      "backupScope": "Back up files and folders on this computer. Paused items are skipped.",
       "running": "Backing up…",
       "empty": {
         "title": "Choose what to back up",
-        "description": "Drag a file or folder here, or choose one from this computer."
+        "description": "Drag files or folders into this window, or choose one from your computer."
       }
     },
     "stats": {
@@ -482,16 +553,20 @@
     "score": {
       "empty": {
         "category": "Ready for your first backup",
-        "description": "Open a vault and choose what you’d like to back up."
+        "description": "Add a file or folder from this computer to get started."
       },
       "local": "Backed up locally",
+      "policyPaused": {
+        "category": "Backups paused by policy",
+        "description": "Open Policies in a vault to resume backups from this computer."
+      },
       "excellent": {
         "category": "Backups look good",
-        "description": "Most recent backup {{time}}."
+        "description": "Last backup {{time}}"
       },
       "running": {
         "category": "Backing up your files",
-        "description": "Open the active vault to follow your progress."
+        "description": "Open a vault to see its backup progress."
       },
       "incomplete": {
         "category": "A backup didn’t finish",

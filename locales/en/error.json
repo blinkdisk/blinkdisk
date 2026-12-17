@@ -48,7 +48,19 @@
     "description": "This vault already exists in your account."
   },
   "VAULT_NOT_FOUND": "Vault not found",
+  "BACKUPS_PAUSED": {
+    "title": "Backups are paused",
+    "description": "Check the pause on this computer or open Policies in the vault to resume backups."
+  },
   "FOLDER_NOT_FOUND": "Folder not found",
+  "DRAFT_CONFLICT": {
+    "title": "This location is already in the vault",
+    "description": "Open Policies to check the existing backup or finish setting up the draft."
+  },
+  "DRAFT_DISCARD_UNCONFIRMED": {
+    "title": "Couldn’t confirm the draft was discarded",
+    "description": "Check the vault connection and try again."
+  },
   "FILE_PICKER_UNAVAILABLE": {
     "title": "Couldn’t select a file or folder",
     "description": "Your selection hasn’t changed. Open the picker and choose one item."

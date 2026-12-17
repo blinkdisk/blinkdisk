@@ -25,7 +25,14 @@ export function RestoreDirectoryDialog() {
   const { t } = useAppTranslation("directory.restoreDialog");
   const { isOpen, setIsOpen, options } = useRestoreDirectoryDialog();
 
+  const folderName =
+    options?.path?.at(-1)?.name ||
+    options?.source?.name ||
+    options?.source?.source.path.split(/[\\/]/).filter(Boolean).at(-1) ||
+    t("fallback");
+
   const form = useRestoreDirectoryForm({
+    label: folderName,
     objectId: options?.directoryId,
     onSuccess: () => {
       setIsOpen(false);
@@ -39,12 +46,6 @@ export function RestoreDirectoryDialog() {
     values.type === "UNPACKED" ? values.directoryPath : undefined;
   const { data: isEmpty, isError: checkFailed } =
     useDirectoryEmpty(directoryPath);
-  const folderName =
-    options?.path?.at(-1)?.name ||
-    options?.source?.name ||
-    options?.source?.source.path.split(/[\\/]/).filter(Boolean).at(-1) ||
-    t("fallback");
-
   useEffect(() => {
     form.resetField("confirmed");
   }, [form, directoryPath, isEmpty, checkFailed]);

@@ -1,36 +1,23 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ZAzureBlobStorageConfigType } from "@blinkdisk/schemas/providers";
-import { CreateVaultAlerts } from "@desktop/components/dialogs/create-vault/alerts";
-import { ProviderSubmitButton } from "@desktop/components/forms/providers/submit-button";
+import { StorageForm } from "@desktop/components/forms/providers/form";
 import { useAzureBlobStorageForm } from "@desktop/hooks/forms/providers/use-azure-blob-storage-form";
-import type { VaultAction } from "@desktop/hooks/use-config-validation";
+import type { ProviderFormProps } from "@desktop/hooks/use-config-validation";
 
-export type AzureBlobStorageFormProps = {
-  action: VaultAction;
-  config?: ZAzureBlobStorageConfigType;
-  onSubmit: (config: ZAzureBlobStorageConfigType) => void;
-};
+export type AzureBlobStorageFormProps =
+  ProviderFormProps<ZAzureBlobStorageConfigType>;
 
-export function AzureBlobStorageForm({
-  action,
-  config,
-  onSubmit,
-}: AzureBlobStorageFormProps) {
+export function AzureBlobStorageForm(props: AzureBlobStorageFormProps) {
   const { t } = useAppTranslation("vault.providers.AZURE_BLOB_STORAGE.fields");
 
-  const form = useAzureBlobStorageForm({
-    action,
-    config,
-    onSubmit,
-  });
+  const { form, issue } = useAzureBlobStorageForm(props);
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.handleSubmit(e);
-      }}
-      className="flex w-full flex-col gap-4"
+    <StorageForm
+      action={props.action}
+      form={form}
+      issue={issue}
+      onOpenExisting={props.onOpenExisting}
     >
       <div className="grid grid-cols-2 gap-3">
         <form.AppField name="account">
@@ -84,8 +71,6 @@ export function AzureBlobStorageForm({
           />
         )}
       </form.AppField>
-      <CreateVaultAlerts form={form} action={action} />
-      <ProviderSubmitButton action={action} form={form} />
-    </form>
+    </StorageForm>
   );
 }

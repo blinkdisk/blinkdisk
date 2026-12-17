@@ -1,7 +1,10 @@
 import { LOCAL_ACCOUNT_ID } from "@blinkdisk/constants/account";
 import { useAccountList } from "@desktop/hooks/queries/use-account-list";
 import { useAuthDialog } from "@desktop/hooks/state/use-auth-dialog";
-import { useCreateVaultDialog } from "@desktop/hooks/state/use-create-vault-dialog";
+import {
+  isChoosingCloudBlinkAccount,
+  useCreateVaultDialog,
+} from "@desktop/hooks/state/use-create-vault-dialog";
 import { useMoveVaultsDialog } from "@desktop/hooks/state/use-move-vaults-dialog";
 import { useSignOutDialog } from "@desktop/hooks/state/use-sign-out-dialog";
 import { useUpgradeDialog } from "@desktop/hooks/state/use-upgrade-dialog";
@@ -9,12 +12,18 @@ import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useAppStorage } from "@desktop/hooks/use-app-storage";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { getVaultCollection } from "@desktop/lib/db";
+import {
+  isOnboardingActive,
+  type OnboardingRecord,
+} from "@desktop/lib/onboarding";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { usePostHog } from "posthog-js/react";
 import { useCallback } from "react";
 
-type AccountChangeOptions = { promptVault?: boolean };
+type AccountChangeOptions =
+  | { promptVault?: boolean; importCloudBlink?: never }
+  | { importCloudBlink: true; promptVault?: never };
 
 // Menu, sign-in and account picker can all initiate a switch.
 let latestSwitch = 0;
@@ -30,6 +39,7 @@ export function useAuth() {
   const { openAuthDialog } = useAuthDialog();
   const {
     openCreateVault,
+    openImportVault,
     setIsOpen: showCreate,
     resetOptions,
   } = useCreateVaultDialog();
@@ -77,6 +87,7 @@ export function useAuth() {
       showMove(false);
       showSignOut(false);
       showUpgrade(false);
+      if (options.importCloudBlink) return true;
       if (prompt) {
         openCreateVault({
           step: "DETAILS",
@@ -104,25 +115,42 @@ export function useAuth() {
 
   const selectAccount = useCallback(
     async (target: string, options?: AccountChangeOptions) => {
+      const importing = options?.importCloudBlink;
+      if (importing && !isChoosingCloudBlinkAccount()) return false;
+      const onboarding =
+        importing &&
+        isOnboardingActive(
+          window.electron.store.get("onboarding") as
+            | OnboardingRecord
+            | undefined,
+        );
+      const destination = onboarding ? "/onboarding/$accountId" : "/$accountId";
       const request = ++latestSwitch;
       const current = window.electron.store.get("currentAccountId");
       const previous = typeof current === "string" ? current : accountId;
       let changed = false;
       try {
-        await navigate({
-          to: "/$accountId/loading",
-          params: { accountId: target },
-          replace: true,
-        });
+        if (importing)
+          openCreateVault({ step: "CLOUD_CONNECT", importOrigin: "direct" });
+        if (!onboarding) {
+          await navigate({
+            to: "/$accountId/loading",
+            params: { accountId: target },
+            replace: true,
+          });
+        }
         if (request !== latestSwitch) return false;
         changed = await accountChanged(target, options, request);
         if (!changed) return false;
         await navigate({
-          to: "/$accountId",
+          to: destination,
           params: { accountId: target },
           replace: true,
         });
-        return request === latestSwitch;
+        if (request !== latestSwitch) return false;
+        if (importing)
+          openCreateVault({ step: "CLOUD_VAULTS", importOrigin: "direct" });
+        return true;
       } catch (error) {
         if (request !== latestSwitch) return false;
         const prior =
@@ -136,14 +164,15 @@ export function useAuth() {
         )
           return false;
         await navigate({
-          to: "/$accountId",
+          to: destination,
           params: { accountId: prior },
           replace: true,
         });
+        if (importing && request === latestSwitch) openImportVault();
         throw error;
       }
     },
-    [accountChanged, navigate, accountId],
+    [accountChanged, navigate, accountId, openCreateVault, openImportVault],
   );
 
   const logout = useCallback(async () => {

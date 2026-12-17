@@ -68,7 +68,7 @@ vi.mock("@electron/vault/mapping", () => ({
 
 vi.mock("@electron/vault/server", () => ({
   cancelPendingVaultStarts: () => mocks.cancelPendingVaultStarts(),
-  startVaultServer: (id: string) => mocks.startVaultServer(id),
+  startVaultServer: vi.fn((id: string) => mocks.startVaultServer(id)),
   monitorVaultStatus: (vault: unknown) => mocks.monitorVaultStatus(vault),
 }));
 
@@ -78,6 +78,7 @@ vi.mock("@electron/vault/validate", () => ({
 
 import { EventEmitter } from "node:events";
 import { DEFAULT_VAULT_OPTIONS } from "@blinkdisk/constants/vault";
+import { updateVaultPauses } from "@electron/vault/backup-pause";
 import {
   connectVault,
   createVault,
@@ -88,6 +89,7 @@ import {
   stopAllVaults,
   vaults,
 } from "@electron/vault/manage";
+import { startVaultServer } from "@electron/vault/server";
 
 function fakeProcess(kill = vi.fn()) {
   const worker = Object.assign(new EventEmitter(), {
@@ -125,13 +127,14 @@ const creation = {
   globalPolicy: {},
 };
 
-function vaultCollection(ids: string[]) {
+function vaultCollection(ids: string[], provider = "INTERNAL_DRIVE") {
   return {
     vault: {
       find: vi.fn(() => ({
         fetch: vi.fn(() =>
           ids.map((id) => ({
             id,
+            provider,
             status: "ACTIVE",
           })),
         ),
@@ -148,6 +151,38 @@ describe("vault management", () => {
       delete mocks.collections[key];
     mocks.fetchVault.mockResolvedValue({ success: true });
     mocks.getAccountCache.mockReturnValue([]);
+  });
+
+  it("passes the correct pause at spawn for existing, newly created and reconnected vaults", async () => {
+    const error = vi.fn();
+    mocks.getAccountCache.mockReturnValue([{ id: "acct_1" }]);
+    mocks.collections.local = vaultCollection(["local"], "EXTERNAL_DRIVE");
+    mocks.collections.acct_1 = vaultCollection(["remote"], "NETWORK_DRIVE");
+    mocks.fetchVault.mockImplementation(async (_, request) => {
+      const { variant, data } = request as { variant?: string; data?: unknown };
+      return variant === "main" ? data : { success: true };
+    });
+    await updateVaultPauses({ local: "off", network: "scheduled" }, error);
+    try {
+      await initVaults();
+      await createVault(creation);
+      await updateVaultPauses({ local: "all", network: "all" }, error);
+      await connectVault({
+        ...connection,
+        id: "reconnected",
+        provider: "INTERNAL_DRIVE",
+      });
+      expect(vi.mocked(startVaultServer).mock.calls).toEqual([
+        ["local", "off"],
+        ["remote", "scheduled"],
+        [creation.vault.id, "scheduled"],
+        ["reconnected", "all"],
+      ]);
+    } finally {
+      stopAllVaults();
+      await updateVaultPauses({ local: "off", network: "off" }, error);
+    }
+    expect(error).not.toHaveBeenCalled();
   });
 
   it("creates a vault server and sends the repo create payload", async () => {
@@ -233,6 +268,46 @@ describe("vault management", () => {
     const startedServer = await mocks.startVaultServer.mock.results[0]?.value;
     expect(startedServer.process.kill).toHaveBeenCalled();
     expect(vaults.vlt_1).toBeUndefined();
+  });
+
+  it("registers an import only after the actual opened repository ID matches", async () => {
+    const expectedUniqueID = "AAEC/w==";
+    const result = {
+      connected: true,
+      uniqueID: expectedUniqueID,
+      formatVersion: 3,
+    };
+    mocks.fetchVault.mockResolvedValueOnce(result);
+    await expect(
+      connectVault({ ...connection, expectedUniqueID }),
+    ).resolves.toEqual(result);
+    expect(mocks.fetchVault).toHaveBeenCalledWith(
+      getVault(connection.id),
+      expect.objectContaining({
+        path: "/api/v1/repo/connect",
+        data: expect.objectContaining({ expectedUniqueID }),
+      }),
+    );
+    expect(mocks.monitorVaultStatus).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [{ connected: true, uniqueID: "different" }, "REPOSITORY_ID_MISMATCH"],
+    [{ connected: true }, "REPOSITORY_ID_MISMATCH"],
+    [
+      { connected: false, initTaskID: "still-running" },
+      "VAULT_SERVER_UNAVAILABLE",
+    ],
+    [{ error: "bad password", code: "INVALID_PASSWORD" }, "INVALID_PASSWORD"],
+  ] as const)("discards unconfirmed import response %o", async (response, code) => {
+    mocks.fetchVault.mockResolvedValueOnce(response);
+    await expect(
+      connectVault({ ...connection, expectedUniqueID: "AAEC/w==" }),
+    ).resolves.toMatchObject({ code });
+    expect(mocks.monitorVaultStatus).not.toHaveBeenCalled();
+    expect(vaults[connection.id]).toBeUndefined();
+    const server = await mocks.startVaultServer.mock.results[0]?.value;
+    expect(server.process.kill).toHaveBeenCalledOnce();
   });
 
   it("connects through an existing vault server without starting another one", async () => {

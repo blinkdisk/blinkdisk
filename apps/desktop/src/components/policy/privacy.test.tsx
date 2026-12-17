@@ -73,6 +73,9 @@ vi.mock("@desktop/hooks/queries/core/use-source-list", () => ({
 vi.mock("@desktop/hooks/use-source", () => ({ useSource: () => ({}) }));
 vi.mock("@desktop/hooks/use-account-id", () => ({ useAccountId: () => ({}) }));
 vi.mock("@desktop/hooks/use-vault-id", () => ({ useVaultId: () => ({}) }));
+vi.mock("@desktop/hooks/queries/use-vault", () => ({
+  useVault: () => ({ data: { name: "Vault" } }),
+}));
 vi.mock("@desktop/hooks/use-local-profile", () => ({
   useLocalProfile: () => ({}),
 }));
@@ -151,6 +154,8 @@ describe("policy privacy", () => {
       </QueryClientProvider>,
     );
     expect(markup).toContain(source.emoji);
+    expect(markup).toContain("scope.SOURCE");
+    expectPrivate(markup, /<div data-dialog=""[^>]*>/g);
     expectPrivate(markup, /<div[^>]*app-page[^>]*>/g);
     expectPrivate(
       markup,
@@ -163,7 +168,8 @@ describe("policy privacy", () => {
       5,
     );
     expectPrivate(markup, /<button[^>]*title="change"[^>]*>/g);
-    expectPrivate(markup, /<p[^>]*title="tree.source [^>]+>/g);
+    expectPrivate(markup, /<p[^>]*sr-only[^>]*>tree.source /g);
+    expect(markup).not.toContain('title="tree.source ');
     expectPrivate(markup, /<div[^>]*title="\/secret\/file.txt"[^>]*>/g);
     expectPrivate(
       markup,

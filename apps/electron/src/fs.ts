@@ -1,8 +1,17 @@
-import { access, constants, lstat, stat } from "node:fs/promises";
-import { isAbsolute } from "node:path";
+import * as fsPromises from "node:fs/promises";
+import { isAbsolute, join, resolve } from "node:path";
 import type { SourceType } from "@blinkdisk/schemas/source";
 import { app } from "electron";
-import getFolderSize from "get-folder-size";
+import pLimit from "p-limit";
+
+// Count .asar archives as files, just like the backup engine does.
+const originalFs = process.getBuiltinModule("original-fs") as
+  | typeof import("node:fs")
+  | undefined;
+const fs = originalFs?.promises ?? fsPromises;
+const limitScans = pLimit(2);
+const scans = new Map<string, Promise<number>>();
+const FILE_BATCH_SIZE = 32;
 
 const SUGGESTED_FOLDER_KINDS = [
   "documents",
@@ -22,25 +31,72 @@ export type SuggestedFolder = {
 
 export async function fileExists(path: string) {
   try {
-    await access(path, constants.F_OK);
+    await fs.access(path, fs.constants.F_OK);
     return true;
   } catch {
     return false;
   }
 }
 
-export async function folderSize(path: string) {
-  return await getFolderSize.loose(path, {
-    ignore: /\.asar$/,
+async function measureFolder(root: string) {
+  let bytes = 0;
+  const directories: string[] = [];
+  const files: string[] = [];
+
+  async function countFiles() {
+    const stats = await Promise.all(files.map((file) => fs.lstat(file)));
+    for (const file of stats) {
+      if (file.isFile()) bytes += file.size;
+    }
+    files.length = 0;
+  }
+
+  let directory: string | undefined = root;
+  while (directory) {
+    if (!(await fs.lstat(directory)).isDirectory())
+      throw new Error("Expected a directory");
+
+    const entries = await fs.opendir(directory);
+    for await (const entry of entries) {
+      if (entry.isDirectory()) directories.push(join(directory, entry.name));
+      if (!entry.isFile()) continue;
+      files.push(join(directory, entry.name));
+      if (files.length === FILE_BATCH_SIZE) await countFiles();
+    }
+    directory = directories.pop();
+  }
+
+  if (files.length) await countFiles();
+  if (!Number.isSafeInteger(bytes)) throw new Error("Folder size too large");
+  return bytes;
+}
+
+export async function folderSize(path: string): Promise<number> {
+  if (!isAbsolute(path)) throw new Error("Expected an absolute folder path");
+  const root = resolve(path);
+  const pending = scans.get(root);
+  if (pending) return pending;
+
+  const scan = limitScans(async () => {
+    try {
+      return await measureFolder(root);
+    } catch {
+      // Filesystem errors can include private paths. Don't expose those over IPC.
+      throw new Error("Unable to measure folder");
+    } finally {
+      scans.delete(root);
+    }
   });
+  scans.set(root, scan);
+  return scan;
 }
 
 export async function sourceType(path: string): Promise<SourceType> {
   if (!isAbsolute(path)) throw new Error("Expected an absolute source path");
-  const stats = await lstat(path);
+  const stats = await fs.lstat(path);
   if (!stats.isSymbolicLink() && !stats.isDirectory() && !stats.isFile())
     throw new Error("Unsupported source type");
-  await access(path, constants.R_OK);
+  await fs.access(path, fs.constants.R_OK);
   if (stats.isSymbolicLink()) return "symlink";
   if (stats.isDirectory()) return "directory";
   return "file";
@@ -49,12 +105,12 @@ export async function sourceType(path: string): Promise<SourceType> {
 export async function sourceSize(path: string): Promise<number> {
   const type = await sourceType(path);
   if (type === "directory") return folderSize(path);
-  return (await lstat(path)).size;
+  return (await fs.lstat(path)).size;
 }
 
-export async function isDirectory(path: string): Promise<boolean> {
+async function isDirectory(path: string): Promise<boolean> {
   try {
-    const stats = await stat(path);
+    const stats = await fs.lstat(path);
     return stats.isDirectory();
   } catch {
     return false;

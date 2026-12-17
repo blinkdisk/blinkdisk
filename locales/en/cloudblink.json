@@ -82,7 +82,6 @@
       "seePlans": "See plans",
       "signIn": "Sign in to get started",
       "chooseAccount": "Choose an account",
-      "terms": "Your free trial starts when you create your first CloudBlink vault. We’ll remind you before it ends. If you don’t choose a plan, your cloud backups are deleted when the trial expires. Your original files stay on your device.",
       "benefits": {
         "backpack": {
           "title": "Back up anywhere",

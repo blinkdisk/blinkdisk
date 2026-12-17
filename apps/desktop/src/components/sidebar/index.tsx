@@ -4,6 +4,12 @@ import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ZVaultType } from "@blinkdisk/schemas/vault";
 import { Button } from "@blinkdisk/ui/button";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@blinkdisk/ui/dropdown-menu";
+import {
   Sidebar as SidebarContainer,
   SidebarContent,
   SidebarFooter,
@@ -18,9 +24,16 @@ import { AccountPreview } from "@desktop/components/accounts/preview";
 import { AccountSelectDropdown } from "@desktop/components/accounts/select-dropdown";
 import { providerIcons } from "@desktop/components/icons/providers/index";
 import { SidebarAlerts } from "@desktop/components/sidebar/alerts";
+import {
+  activeLink,
+  activeSubLink,
+  navLinkColors,
+} from "@desktop/components/sidebar/navigation";
+import { SidebarRestores } from "@desktop/components/sidebar/restores";
 import { SidebarSkeletonTheme } from "@desktop/components/sidebar/skeleton-theme";
 import { useAccount } from "@desktop/hooks/queries/use-account";
 import { useVaultList } from "@desktop/hooks/queries/use-vault-list";
+import { useCreateVaultDialog } from "@desktop/hooks/state/use-create-vault-dialog";
 import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useNewVault } from "@desktop/hooks/use-new-vault";
 import { Link, useParams, useRouterState } from "@tanstack/react-router";
@@ -29,6 +42,7 @@ import {
   ChevronsUpDownIcon,
   CloudIcon,
   HouseIcon,
+  ImportIcon,
   LayoutGridIcon,
   PlusIcon,
   SettingsIcon,
@@ -37,11 +51,10 @@ import {
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-const navLink =
-  "flex h-10 compact:h-8 w-full shrink-0 items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-foreground/80 transition-colors hover:bg-foreground/5 hover:text-foreground [&>svg]:size-[1.125rem] [&>svg]:shrink-0 [&>svg]:stroke-[1.8]";
-
-const activeLink =
-  "bg-accent text-accent-foreground hover:bg-accent hover:text-accent-foreground font-semibold";
+const navLink = cn(
+  navLinkColors,
+  "flex h-10 compact:h-8 w-full shrink-0 items-center gap-3 rounded-[10px] px-3 text-sm font-medium [&>svg]:size-[1.125rem] [&>svg]:shrink-0 [&>svg]:stroke-[1.8]",
+);
 
 export function Sidebar() {
   const { accountId, isLocalAccount } = useAccountId();
@@ -50,6 +63,7 @@ export function Sidebar() {
   const { vaultId } = useParams({ strict: false });
   const { t } = useAppTranslation("sidebar");
   const createVault = useNewVault();
+  const { openImportVault } = useCreateVaultDialog();
   const { open } = useSidebar();
   const section = useRouterState({
     select: ({ matches }) => {
@@ -60,6 +74,15 @@ export function Sidebar() {
     },
   });
   if (!accountId) return null;
+
+  const vaultActions = [
+    { label: t("vaultMenu.createVault"), Icon: PlusIcon, onClick: createVault },
+    {
+      label: t("vaultMenu.importVault"),
+      Icon: ImportIcon,
+      onClick: openImportVault,
+    },
+  ];
 
   return (
     <SidebarSkeletonTheme>
@@ -115,23 +138,47 @@ export function Sidebar() {
             <h2 className="text-xs font-semibold tracking-normal">
               {t("vaults")}
             </h2>
-            {vaults?.length ? (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="hover:text-foreground size-7"
-                title={t("vaultMenu.createVault")}
-                aria-label={t("vaultMenu.createVault")}
-                onClick={createVault}
-              >
-                <PlusIcon />
-              </Button>
-            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="hover:text-foreground size-7"
+                    title={t("vaultMenu.add")}
+                    aria-label={t("vaultMenu.add")}
+                  >
+                    <PlusIcon />
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="w-48">
+                {vaultActions.map(({ label, Icon, onClick }) => (
+                  <DropdownMenuItem key={label} onClick={onClick}>
+                    <Icon />
+                    {label}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </SidebarHeader>
         <SidebarContent className="px-4 py-1 [scrollbar-width:thin]">
           <nav aria-label={t("vaults")}>
             <SidebarMenu className="gap-0.5">
+              {vaults?.length === 0 &&
+                vaultActions.map(({ label, Icon, onClick }) => (
+                  <SidebarMenuItem key={label}>
+                    <button
+                      type="button"
+                      className={cn(navLink, "text-muted-foreground")}
+                      onClick={onClick}
+                    >
+                      <Icon />
+                      {label}
+                    </button>
+                  </SidebarMenuItem>
+                ))}
               {vaults?.map((vault) => (
                 <VaultLink
                   key={vault.id}
@@ -141,20 +188,11 @@ export function Sidebar() {
                 />
               ))}
             </SidebarMenu>
-            {vaults?.length === 0 && (
-              <button
-                type="button"
-                className={cn(navLink, "text-muted-foreground")}
-                onClick={createVault}
-              >
-                <PlusIcon />
-                {t("vaultMenu.createVault")}
-              </button>
-            )}
           </nav>
         </SidebarContent>
         <SidebarFooter className="gap-3 px-4 pb-4 compact:gap-1 compact:pb-2 compact:pt-1">
           <SidebarAlerts />
+          {open && <SidebarRestores />}
           <AccountSelectDropdown>
             <SidebarMenuButton
               size="lg"
@@ -214,7 +252,7 @@ function VaultLink({
         />
       </Link>
       {selected && (
-        <div className="ml-[1.3rem] my-1 grid gap-0.5 border-l border-input pl-3">
+        <div className="relative my-0.5 ml-[1.375rem] grid gap-0.5 pl-2.5 before:absolute before:inset-y-1.5 before:left-0 before:w-px before:bg-foreground/15">
           {(
             [
               ["/$accountId/$vaultId", "overview", LayoutGridIcon],
@@ -237,7 +275,7 @@ function VaultLink({
                 className={cn(
                   navLink,
                   "h-9 compact:h-7.5 gap-2.5 text-[13px] [&>svg]:size-4",
-                  active && activeLink,
+                  active && activeSubLink,
                 )}
               >
                 <Icon />

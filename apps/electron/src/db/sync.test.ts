@@ -142,6 +142,34 @@ describe("electron sync manager", () => {
     ).rejects.toThrow("Failed to pull items");
   });
 
+  it("encodes pending binary IDs with NULs without rewriting other vault IDs or the sync queue", async () => {
+    const raw = "old\0\xff";
+    const encoded = `kopia:v1:${btoa(raw)}`;
+    const pending = { id: "imported", coreId: raw };
+    const existing = [
+      { id: "existing", coreId: "\xfflegacy" },
+      { id: "encoded", coreId: encoded },
+      { id: "vlt_1", coreId: "vlt_1" },
+    ];
+    await getSyncOptions().push(
+      { name: "acct_1/vault", accountId: "acct_1", type: "VAULT" },
+      {
+        changes: {
+          added: [pending, ...existing],
+          modified: [{ ...pending, id: "renamed" }],
+        },
+      },
+    );
+    expect(mocks.trpc.vault.push.mutate).toHaveBeenCalledWith(
+      {
+        added: [{ id: "imported", coreId: encoded }, ...existing],
+        modified: [{ id: "renamed", coreId: encoded }],
+      },
+      { context: { accountId: "acct_1" } },
+    );
+    expect(pending.coreId).toBe(raw);
+  });
+
   it("waits for pending vault changes before pushing configs", async () => {
     const options = getSyncOptions();
     let finishVaultPush: () => void = () => {};

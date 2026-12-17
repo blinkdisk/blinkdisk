@@ -1,6 +1,5 @@
 import { pickSinglePath } from "@blinkdisk/forms/pick-single-path";
 import { showErrorToast } from "@blinkdisk/utils/error-toast";
-import { getDraftPolicyUserName } from "@desktop/lib/policy-target";
 import { inspectDrop, inspectSource } from "@desktop/lib/source-selection";
 
 const core = vi.hoisted(() => ({ get: vi.fn() }));
@@ -58,12 +57,16 @@ describe("source selection", () => {
   const basename = vi.fn();
   const platform = vi.fn();
   const source = { userName: "alex", host: "laptop", path: "/work" };
-  function sources(...items: (typeof source)[]) {
+  function sources(
+    items: (typeof source)[] = [],
+    drafts: (typeof source)[] = [],
+  ) {
     core.get.mockResolvedValue({
       data: {
         localHost: source.host,
         localUsername: source.userName,
         sources: items.map((source) => ({ source })),
+        drafts,
       },
     });
   }
@@ -86,10 +89,66 @@ describe("source selection", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it("never inspects the first item of a multi-item drop", async () => {
+  it("captures paths synchronously, preserves mixed drop order and queries the vault once", async () => {
     const files = [new File([], "work"), new File([], "notes")];
-    expect(await inspectDrop("vault", files)).toEqual({ error: "multiple" });
-    expect(getPathFromFile).not.toHaveBeenCalled();
+    getPathFromFile.mockReturnValueOnce("/work").mockReturnValueOnce("/notes");
+    basename.mockResolvedValueOnce("work").mockResolvedValueOnce("notes");
+    sourceType.mockResolvedValueOnce("directory").mockResolvedValueOnce("file");
+    const result = inspectDrop("vault", files);
+    files.length = 0;
+    expect(await result).toEqual({
+      items: [
+        { path: "/work", name: "work", type: "directory" },
+        { path: "/notes", name: "notes", type: "file" },
+      ],
+      skipped: 0,
+    });
+    expect(core.get).toHaveBeenCalledExactlyOnceWith("/api/v1/sources", {
+      params: { includeDrafts: true },
+    });
+    expect(platform).toHaveBeenCalledTimes(1);
+  });
+
+  it("filters unreadable, virtual, repeated, already configured and draft paths", async () => {
+    platform.mockReturnValue("win32");
+    sources(
+      [{ ...source, path: "C:\\Work" }],
+      [{ ...source, path: "C:\\Draft" }],
+    );
+    const paths = [
+      "",
+      "c:/work",
+      "C:/draft/",
+      "C:/denied",
+      "C:\\Docs",
+      "c:/DOCS/",
+    ];
+    for (const path of paths) getPathFromFile.mockReturnValueOnce(path);
+    sourceType.mockRejectedValueOnce(new Error("Cannot read C:/denied"));
+    const files = paths.map(() => new File([], "item"));
+
+    expect(await inspectDrop("vault", files)).toEqual({
+      items: [expect.objectContaining({ path: "C:\\Docs" })],
+      skipped: 5,
+    });
+    expect(sourceType).toHaveBeenCalledTimes(2);
+  });
+
+  it("never opens a batch if everything is already present or the vault cannot be checked", async () => {
+    const files = [new File([], "work"), new File([], "work")];
+    sources([source]);
+    expect(await inspectDrop("vault", files)).toEqual({ error: "duplicate" });
+    core.get.mockRejectedValueOnce(new Error("Unavailable"));
+    expect(await inspectDrop("vault", files)).toEqual({ error: "unavailable" });
+    expect(sourceType).not.toHaveBeenCalled();
+  });
+
+  it("stops inspecting a cancelled drop", async () => {
+    const files = [new File([], "work"), new File([], "notes")];
+    const controller = new AbortController();
+    const pending = inspectDrop("vault", files, controller.signal);
+    controller.abort();
+    await pending;
     expect(sourceType).not.toHaveBeenCalled();
   });
 
@@ -120,21 +179,26 @@ describe("source selection", () => {
   });
 
   it("protects the current profile's existing source or policy draft", async () => {
-    sources(source);
+    sources([source]);
     expect(await inspectSource("vault", "/work/")).toEqual({
       error: "duplicate",
     });
-    sources({ ...source, userName: getDraftPolicyUserName(source.userName) });
+    sources([], [source]);
     expect(await inspectSource("vault", "/work")).toEqual({ error: "draft" });
+    sources([source], [source]);
+    expect(await inspectSource("vault", "/work")).toEqual({
+      error: "duplicate",
+    });
   });
 
   it("allows unrelated profiles and distinct POSIX paths", async () => {
-    sources(
+    const other = [
       { ...source, host: "desktop" },
       { ...source, userName: "sam" },
       { ...source, path: "/WORK" },
       { ...source, path: "/work/notes" },
-    );
+    ];
+    sources(other, other);
     expect(await inspectSource("vault", "/work")).toMatchObject({
       path: "/work",
     });
@@ -142,7 +206,7 @@ describe("source selection", () => {
 
   it("recognizes Windows case, slash and drive spelling variants", async () => {
     platform.mockReturnValue("win32");
-    sources({ ...source, path: "C:\\Work" });
+    sources([{ ...source, path: "C:\\Work" }]);
     expect(await inspectSource("vault", "c:/work/")).toEqual({
       error: "duplicate",
     });

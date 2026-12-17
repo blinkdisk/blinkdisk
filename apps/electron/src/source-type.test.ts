@@ -1,10 +1,13 @@
 import { resolve } from "node:path";
-import { sourceType } from "@electron/fs";
+import { folderSize, sourceType } from "@electron/fs";
 
-const fs = vi.hoisted(() => ({ access: vi.fn(), lstat: vi.fn() }));
+const fs = vi.hoisted(() => ({
+  access: vi.fn(),
+  lstat: vi.fn(),
+  opendir: vi.fn(),
+}));
 vi.mock("node:fs/promises", () => ({ ...fs, constants: { R_OK: 4 } }));
 vi.mock("electron", () => ({ app: {} }));
-vi.mock("get-folder-size", () => ({ default: {} }));
 
 describe("local backup sources", () => {
   const path = resolve("sample");
@@ -43,5 +46,15 @@ describe("local backup sources", () => {
     mockType("file");
     fs.access.mockRejectedValueOnce(new Error("Permission denied"));
     await expect(sourceType(path)).rejects.toThrow("Permission denied");
+  });
+
+  it("shares a pending scan of the same directory across callers", async () => {
+    mockType("directory");
+    fs.opendir.mockResolvedValue([]);
+
+    await expect(
+      Promise.all([folderSize(path), folderSize(`${path}/`)]),
+    ).resolves.toEqual([0, 0]);
+    expect(fs.opendir).toHaveBeenCalledTimes(1);
   });
 });

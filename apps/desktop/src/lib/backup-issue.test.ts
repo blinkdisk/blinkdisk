@@ -400,6 +400,14 @@ describe("entry error reasons", () => {
 });
 
 describe("manual backup feedback", () => {
+  it("stops tracking paused sources without resurfacing a historical failure", () => {
+    const tracker = createBackupResultTracker();
+    tracker.start([source({ id: "1" })]);
+    const failure = source({ id: "2", status: "FAILED" });
+    expect(tracker.observe([{ ...failure, policyPaused: true }])).toEqual([]);
+    expect(tracker.observe([failure])).toEqual([]);
+  });
+
   it("catches failures between polls and only reports each new result once", () => {
     const tracker = createBackupResultTracker();
     const old = source({ id: "1", status: "FAILED" });

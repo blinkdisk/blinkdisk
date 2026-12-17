@@ -46,7 +46,6 @@ import "@desktop/components/subscriptions/cloudblink.css";
 const plans = SUBSCRIPTION_PLANS;
 
 type SubscriptionPlansProps = {
-  showTrialTerms?: boolean;
   compareVaults?: ZVaultType[];
 };
 
@@ -55,10 +54,7 @@ export function SubscriptionPlans(props: SubscriptionPlansProps) {
   return <AccountPlans key={accountId} {...props} />;
 }
 
-function AccountPlans({
-  showTrialTerms = false,
-  compareVaults,
-}: SubscriptionPlansProps) {
+function AccountPlans({ compareVaults }: SubscriptionPlansProps) {
   const { t } = useAppTranslation("subscription.upgradeDialog.plan");
   const account = useCloudBlinkPlan(5000);
   const { availability, isOnlineAccount, subscription, space } = account;
@@ -140,7 +136,7 @@ function AccountPlans({
       {compareVaults?.length ? (
         <BackupFit
           vaults={compareVaults}
-          space={showTrialTerms ? null : space}
+          space={availability === "start" ? null : space}
           onShowPlan={(index) => {
             setSelectedPlanIndex(index);
             picker.current
@@ -158,7 +154,7 @@ function AccountPlans({
           index={selectedPlanIndex}
           onChange={setSelectedPlanIndex}
         />
-        <div className="surface flex min-h-55 flex-col items-center justify-between gap-2.5 px-5 py-4 text-center">
+        <div className="surface flex min-h-64 flex-col items-center justify-between gap-5 p-5 text-center compact:min-h-58 compact:gap-4 compact:py-4">
           {selectedPlan ? (
             <PlanPricing
               account={account}
@@ -193,14 +189,8 @@ function AccountPlans({
         </div>
       </div>
 
-      {showTrialTerms && availability === "start" ? (
-        <p className="text-muted-foreground mt-3 px-2 text-xs leading-5 text-pretty">
-          {t("cloudblink:page.empty.terms")}
-        </p>
-      ) : null}
-
-      <div className="mt-5 flex items-center gap-4 px-2">
-        <Artwork name="cloud" className="size-12" />
+      <div className="mt-8 flex items-center gap-4 px-2 compact:mt-6">
+        <Artwork name="team" className="size-13" />
         <div className="flex-1">
           <h3 className="text-sm font-semibold">{t("business.title")}</h3>
           <p className="text-muted-foreground mt-0.5 text-[13px]">
@@ -238,7 +228,7 @@ function StoragePicker({ index, onChange }: StoragePickerProps) {
   return (
     <div className="px-4 py-2 text-center lg:px-7">
       <p className="text-sm font-medium">{t("storage")}</p>
-      <div className="mt-2 flex items-center justify-between gap-2">
+      <div className="mt-3 flex items-center justify-between gap-2 compact:mt-2">
         <Button
           aria-label={t("less")}
           size="icon-sm"
@@ -266,7 +256,7 @@ function StoragePicker({ index, onChange }: StoragePickerProps) {
       </div>
       <input
         type="range"
-        className="cloudblink-slider mt-1"
+        className="cloudblink-slider mt-3 mb-1 compact:mt-2"
         aria-label={t("storage")}
         aria-valuetext={capacity}
         min={0}
@@ -282,7 +272,7 @@ function StoragePicker({ index, onChange }: StoragePickerProps) {
         <span>{formatPlanSize(first)}</span>
         <span>{formatPlanSize(last)}+</span>
       </div>
-      <div className="group mt-4 flex items-center justify-center gap-5 border-t pt-4 text-left">
+      <div className="group mt-6 flex items-center justify-center gap-5 border-t pt-6 text-left compact:mt-4 compact:pt-4">
         <div className="relative h-9 w-11 shrink-0" aria-hidden="true">
           {[cabinDay, cabinNight, milo].map((src, index) => (
             <img

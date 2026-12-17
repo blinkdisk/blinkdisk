@@ -49,6 +49,7 @@ export function AccountSelectDropdown({
       >
         <DropdownMenuGroup>
           <DropdownMenuItem
+            variant="neutral"
             className="gap-3 px-2.5 py-2"
             aria-current={accountId === LOCAL_ACCOUNT_ID}
             onClick={() => switchTo(LOCAL_ACCOUNT_ID)}
@@ -63,6 +64,7 @@ export function AccountSelectDropdown({
         <DropdownMenuGroup>
           {accounts.map((account) => (
             <DropdownMenuItem
+              variant="neutral"
               className="gap-3 px-2.5 py-2"
               aria-current={account.id === accountId}
               key={account.id}

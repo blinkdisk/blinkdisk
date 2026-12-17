@@ -60,6 +60,9 @@ vi.mock("@desktop/components/dialogs/create-vault/config", () => ({
 vi.mock("@desktop/components/dialogs/create-vault/providers", () => ({
   CreateVaultProviders: () => null,
 }));
+vi.mock("@desktop/components/dialogs/create-vault/cloudblink-import", () => ({
+  ImportVaultProviders: () => null,
+}));
 vi.mock("@desktop/components/dialogs/create-vault/storage-note", () => ({
   CloudBlinkSetup: ({ children }: { children: () => ReactNode }) => children(),
   CloudBlinkStorageNote: () => null,

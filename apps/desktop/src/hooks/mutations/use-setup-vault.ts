@@ -5,6 +5,7 @@ import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { generateId } from "@blinkdisk/utils/id";
 import { removeEmptyStrings } from "@blinkdisk/utils/object";
 import { tryCatch } from "@blinkdisk/utils/try-catch";
+import { matchesVaultCoreId } from "@blinkdisk/utils/vault-core-id";
 import type { SetupStep } from "@desktop/components/vaults/setup";
 import type { VaultItem } from "@desktop/hooks/queries/use-vault";
 import { useAccountId } from "@desktop/hooks/use-account-id";
@@ -113,8 +114,10 @@ export function useSetupVault({
         throw new Error(validateRes.error?.toString());
       }
 
-      const storedId = atob(validateRes.uniqueID || "");
-      if (storedId !== values.vault.coreId) {
+      if (
+        !validateRes.uniqueID ||
+        !matchesVaultCoreId(values.vault.coreId, validateRes.uniqueID)
+      ) {
         setStep("CONFIG");
         throw new CustomError("INCORRECT_VAULT");
       }

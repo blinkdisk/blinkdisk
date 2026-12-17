@@ -1,7 +1,9 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Trans } from "@blinkdisk/utils/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageFooter, PageHeading } from "@web/components/page";
 import { useLoginForm } from "@web/hooks/forms/use-login-form";
+import { ArrowRightIcon } from "lucide-react";
 
 export const Route = createFileRoute("/auth/login")({
   component: RouteComponent,
@@ -14,43 +16,48 @@ function RouteComponent() {
   const form = useLoginForm();
 
   return (
-    <div className="flex flex-col gap-y-8">
-      <div className="flex flex-col gap-y-3 text-center">
-        <h1 className="text-4xl font-extrabold">{t("title")}</h1>
-        <div className="text-muted-foreground text-center text-sm">
-          <Trans
-            i18nKey="auth:login.registerText"
-            components={[
-              <Link
-                key={0}
-                to="/auth/register"
-                from="/auth/login"
-                search={search}
-                className="link-primary"
-              />,
-            ]}
-          />
-        </div>
-      </div>
+    <>
+      <PageHeading illustration="chalet" title={t("title")}>
+        {t("description")}
+      </PageHeading>
       <form
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           form.handleSubmit(e);
         }}
-        className="flex w-[18rem] flex-col gap-6"
+        className="flex flex-col gap-5"
       >
         <form.AppField name="email">
           {(field) => (
             <field.Text
+              type="email"
+              autoComplete="email"
               label={{ title: t("email.label") }}
               placeholder={t("email.placeholder")}
             />
           )}
         </form.AppField>
         <form.AppForm>
-          <form.Submit>{t("submit")}</form.Submit>
+          <form.Submit>
+            {t("submit")}
+            <ArrowRightIcon />
+          </form.Submit>
         </form.AppForm>
       </form>
-    </div>
+      <PageFooter>
+        <Trans
+          i18nKey="auth:login.registerText"
+          components={[
+            <Link
+              key={0}
+              to="/auth/register"
+              from="/auth/login"
+              search={search}
+            />,
+          ]}
+        />
+      </PageFooter>
+    </>
   );
 }

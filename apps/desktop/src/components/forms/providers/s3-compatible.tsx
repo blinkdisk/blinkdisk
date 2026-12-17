@@ -1,36 +1,23 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ZS3CompatibleConfigType } from "@blinkdisk/schemas/providers";
-import { CreateVaultAlerts } from "@desktop/components/dialogs/create-vault/alerts";
-import { ProviderSubmitButton } from "@desktop/components/forms/providers/submit-button";
+import { StorageForm } from "@desktop/components/forms/providers/form";
 import { useS3CompatibleForm } from "@desktop/hooks/forms/providers/use-s3-compatible-form";
-import type { VaultAction } from "@desktop/hooks/use-config-validation";
+import type { ProviderFormProps } from "@desktop/hooks/use-config-validation";
 
-export type S3CompatibleFormProps = {
-  action: VaultAction;
-  config?: ZS3CompatibleConfigType;
-  onSubmit: (config: ZS3CompatibleConfigType) => void;
-};
+export type S3CompatibleFormProps = ProviderFormProps<ZS3CompatibleConfigType>;
 
-export function S3CompatibleForm({
-  action,
-  config,
-  onSubmit,
-}: S3CompatibleFormProps) {
+export function S3CompatibleForm(props: S3CompatibleFormProps) {
   const { t } = useAppTranslation("vault.providers.S3_COMPATIBLE.fields");
 
-  const form = useS3CompatibleForm({
-    action,
-    config,
-    onSubmit,
-  });
+  const { form, issue } = useS3CompatibleForm(props);
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.handleSubmit(e);
-      }}
-      className="@container flex w-full flex-col gap-4 compact:gap-2"
+    <StorageForm
+      action={props.action}
+      form={form}
+      issue={issue}
+      onOpenExisting={props.onOpenExisting}
+      className="@container compact:gap-2"
     >
       <form.AppField name="endpoint">
         {(field) => (
@@ -106,8 +93,6 @@ export function S3CompatibleForm({
           )}
         </form.AppField>
       </div>
-      <CreateVaultAlerts form={form} action={action} />
-      <ProviderSubmitButton action={action} form={form} />
-    </form>
+    </StorageForm>
   );
 }

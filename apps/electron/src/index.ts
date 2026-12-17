@@ -22,20 +22,27 @@ import "@electron/deeplink";
 import "@electron/instance";
 import "@electron/ipc";
 import "@electron/log";
-import "@electron/startup";
 import "@electron/updater";
 
+import { APP_ID } from "@blinkdisk/constants/app";
+import { enableBackupNotificationClicks } from "@electron/backup-notifications";
+import { initializeBackupPause, stopBackupPause } from "@electron/backup-pause";
 import { setupCollections } from "@electron/db";
 import { checkDeepLink } from "@electron/deeplink";
 import { initEncryption } from "@electron/encryption";
 import { runMigrations } from "@electron/migrate";
-import { createTray } from "@electron/tray";
+import { initializeStartup } from "@electron/startup";
+import { createTray, refreshTray } from "@electron/tray";
 import { initVaults, stopAllVaults } from "@electron/vault/manage";
 import { createWindow } from "@electron/window";
 
 app.on("ready", async () => {
+  if (process.platform === "win32")
+    app.setAppUserModelId(app.isPackaged ? APP_ID : process.execPath);
   initEncryption();
+  await initializeStartup();
   await runMigrations();
+  await initializeBackupPause(refreshTray);
   await setupCollections();
 
   listenProtocol();
@@ -43,6 +50,7 @@ app.on("ready", async () => {
   initVaults();
 
   if (!process.argv.includes("--hidden")) createWindow();
+  enableBackupNotificationClicks();
 
   // Deeplinks might send messages to the window
   // so it should be called after createWindow
@@ -50,6 +58,7 @@ app.on("ready", async () => {
 });
 
 app.on("will-quit", () => {
+  stopBackupPause();
   stopAllVaults();
 });
 

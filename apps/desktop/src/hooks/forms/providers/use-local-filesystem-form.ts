@@ -8,8 +8,8 @@ import {
   type ZFilesystemConfigType,
 } from "@blinkdisk/schemas/providers";
 import {
+  type ProviderFormProps,
   useConfigValidation,
-  type VaultAction,
 } from "@desktop/hooks/use-config-validation";
 
 export type LocalFilesystemProviderType = Extract<
@@ -26,26 +26,25 @@ export function useLocalFilesystemForm({
   config,
   onSubmit,
   providerType,
-}: {
-  action: VaultAction;
-  config?: ZFilesystemConfigType;
-  onSubmit: (value: ZFilesystemConfigType) => void;
+}: ProviderFormProps<ZFilesystemConfigType> & {
   providerType: LocalFilesystemProviderType;
 }) {
-  const { onSubmitAsync } = useConfigValidation(
+  const { issue, ...validation } = useConfigValidation(
     resolveStorageProviderType(providerType),
     action,
+    onSubmit,
   );
 
-  return useAppForm({
+  const form = useAppForm({
     defaultValues: {
       path: "",
       ...config,
     },
     validators: {
       onSubmit: ZFilesystemConfig,
-      onSubmitAsync,
     },
-    onSubmit: ({ value }) => onSubmit(value),
+    ...validation,
   });
+
+  return { form, issue };
 }

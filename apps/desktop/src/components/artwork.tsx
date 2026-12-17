@@ -5,6 +5,7 @@ import essentials from "@desktop/assets/essentials.webp";
 import features from "@desktop/assets/features.webp";
 import journey from "@desktop/assets/journey.webp";
 import plans from "@desktop/assets/plans.webp";
+import policies from "@desktop/assets/policies.webp";
 import vaults from "@desktop/assets/vaults.webp";
 
 const illustrations = {
@@ -28,6 +29,12 @@ const illustrations = {
   chalet: [account, "left"],
   devices: [account, "center"],
   mailbox: [account, "right"],
+  note: [policies, "left top"],
+  calendar: [policies, "47.5% top"],
+  exclude: [policies, "99% top"],
+  bundle: [policies, "left bottom"],
+  history: [policies, "47.5% bottom"],
+  team: [policies, "96.5% bottom"],
 } as const;
 
 type ArtworkProps = {
@@ -46,7 +53,7 @@ export function Artwork({ name, className }: ArtworkProps) {
       )}
       style={{
         backgroundImage: `url(${image})`,
-        backgroundSize: "auto 100%",
+        backgroundSize: image === policies ? "300% 200%" : "auto 100%",
         backgroundPosition: position,
       }}
     />

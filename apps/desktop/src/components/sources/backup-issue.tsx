@@ -47,7 +47,7 @@ function BackupIssueIcon({
 export function BackupIssueBadge({ source }: { source?: CoreSourceItem }) {
   const getText = useBackupIssueText();
   const issue = getBackupIssue(source);
-  if (!source || !issue) return null;
+  if (!source || source.policyPaused || !issue) return null;
 
   return (
     <Badge
@@ -77,7 +77,7 @@ export function BackupIssueAlert({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const source = selectedSource || liveSource;
   const issue = getBackupIssue(source);
-  if (!source || !issue) return null;
+  if (!source || source.policyPaused || !issue) return null;
 
   const { label, description } = getText(source, issue.reason);
   const warning = issue.reason === "partial";

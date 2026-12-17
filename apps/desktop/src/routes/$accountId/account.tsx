@@ -14,6 +14,9 @@ import {
   SettingsPanel,
   SettingsRow,
 } from "@desktop/components/settings";
+import { BackupNotifications } from "@desktop/components/settings/backup-notifications";
+import { BackupPauses } from "@desktop/components/settings/backup-pauses";
+import { StartupPreference } from "@desktop/components/settings/startup";
 import { useUpdateAccountForm } from "@desktop/hooks/forms/use-update-account-form";
 import { useUpdatePreferencesForm } from "@desktop/hooks/forms/use-update-preferences-form";
 import { useAccountList } from "@desktop/hooks/queries/use-account-list";
@@ -50,8 +53,8 @@ function RouteComponent() {
   const hasAccounts = accounts.length > 0;
 
   return (
-    <div className="app-page flex min-h-full flex-col overflow-y-auto [@media(max-height:36rem)]:py-4">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 [@media(max-height:36rem)]:gap-4">
+    <div className="app-page flex min-h-full flex-col overflow-y-auto">
+      <div className="flex flex-col gap-9 compact:gap-5">
         <header className="flex items-center justify-between gap-4">
           <h1 className="page-title">{t("title")}</h1>
           {isOnlineAccount ? (
@@ -69,6 +72,8 @@ function RouteComponent() {
         ) : null}
         {!isOnlineAccount && <LocalAccountSection hasAccounts={hasAccounts} />}
         <PreferencesSettingsSection />
+        <BackupPauses />
+        <BackupNotifications />
       </div>
       {version ? (
         <footer className="text-muted-foreground mt-auto pt-8 text-center text-xs tabular-nums">
@@ -300,24 +305,27 @@ function PreferencesSettingsSection() {
             )}
           </form.AppField>
         </SettingsRow>
-        <SettingsRow title={t("language.label")}>
-          <form.AppField name="language">
-            {(field) => (
-              <field.Select
-                label={{
-                  title: t("language.label"),
-                  labelClassName: "sr-only",
-                }}
-                placeholder={t("language.label")}
-                triggerClassName="md:w-44"
-                items={LANGUAGE_CODES.map((code) => ({
-                  value: code,
-                  label: LANGUAGE_NAMES[code].name,
-                }))}
-              />
-            )}
-          </form.AppField>
-        </SettingsRow>
+        <StartupPreference />
+        {LANGUAGE_CODES.length > 1 && (
+          <SettingsRow title={t("language.label")}>
+            <form.AppField name="language">
+              {(field) => (
+                <field.Select
+                  label={{
+                    title: t("language.label"),
+                    labelClassName: "sr-only",
+                  }}
+                  placeholder={t("language.label")}
+                  triggerClassName="md:w-44"
+                  items={LANGUAGE_CODES.map((code) => ({
+                    value: code,
+                    label: LANGUAGE_NAMES[code].name,
+                  }))}
+                />
+              )}
+            </form.AppField>
+          </SettingsRow>
+        )}
       </SettingsPanel>
     </SettingsGroup>
   );

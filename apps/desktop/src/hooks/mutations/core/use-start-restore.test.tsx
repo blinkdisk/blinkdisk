@@ -16,7 +16,7 @@ vi.mock("@tanstack/react-router", () => ({
 
 const restore = vi.fn();
 const onSuccess = vi.fn();
-const key = ["local", "source", "restores", "drive", "folder"];
+const key = ["local", "restores"];
 
 describe("restore progress lookup after a native destination dialog", () => {
   let client: QueryClient;
@@ -44,18 +44,24 @@ describe("restore progress lookup after a native destination dialog", () => {
     vi.unstubAllGlobals();
   });
 
-  it("discards a stale request before refreshing an idle source after the restore starts", async () => {
+  it("discards a stale request before refreshing account activity after the restore starts", async () => {
     restore.mockResolvedValue(true);
     const cancel = vi.spyOn(client, "cancelQueries");
     const invalidate = vi.spyOn(client, "invalidateQueries");
     await mutation.mutateAsync({ variant: "multiple", items: [] });
+    expect(restore).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accountId: "local",
+        vaultId: "drive",
+      }),
+    );
     expect(cancel).toHaveBeenCalledExactlyOnceWith({ queryKey: key });
     expect(cancel).toHaveBeenCalledBefore(invalidate);
     expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: key });
     expect(onSuccess).toHaveBeenCalledOnce();
   });
 
-  it("leaves an idle source alone when the user cancels", async () => {
+  it("leaves account activity alone when the user cancels", async () => {
     restore.mockResolvedValue(false);
     await mutation.mutateAsync({ variant: "multiple", items: [] });
     expect(client.getQueryState(key)?.isInvalidated).toBe(false);

@@ -10,9 +10,11 @@ import { useQueryClient } from "@tanstack/react-query";
 
 export function useRestoreDirectoryForm({
   objectId,
+  label,
   onSuccess,
 }: {
   objectId: string | undefined;
+  label?: string;
   onSuccess?: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -53,7 +55,7 @@ export function useRestoreDirectoryForm({
       if (!objectId) return;
 
       await settleMutation(
-        startRestore({ variant: "directory", values: value, objectId }),
+        startRestore({ variant: "directory", values: value, objectId, label }),
       );
     },
   });

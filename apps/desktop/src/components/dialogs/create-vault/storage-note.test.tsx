@@ -7,7 +7,7 @@ import {
 import { formatSize } from "@desktop/lib/number";
 import { renderToStaticMarkup } from "react-dom/server";
 
-type Space = { capacity: number; used: number };
+type Space = { capacity: number; used: number; trialEndsAt?: string };
 
 const state = vi.hoisted(() => ({
   online: true,
@@ -36,6 +36,7 @@ vi.mock("@desktop/hooks/queries/use-subscription", () => ({
 
 vi.mock("@blinkdisk/hooks/use-app-translation", () => ({
   useAppTranslation: () => ({
+    language: "en",
     t: (key: string, values = {}) => [key, ...Object.values(values)].join(" "),
   }),
 }));
@@ -124,5 +125,21 @@ describe("CloudBlink storage summary", () => {
     );
     expect(renderNote(true, { capacity: 1000, used: 1000 })).toBe("noSpace");
     expect(renderNote(true, { capacity: 0, used: 400 })).toBe("noSpace");
+  });
+
+  it("distinguishes an ongoing trial from a new offer and paid storage", () => {
+    const trial = {
+      capacity: TRIAL_STORAGE,
+      used: 1_000_000_000,
+      trialEndsAt: "2099-01-15T12:00:00Z",
+    };
+    const note = renderNote(true, trial);
+    expect(note).toBe(`activeTrial ${TRIAL_DAYS} ${formatSize(TRIAL_STORAGE)}`);
+    expect(renderNote(true, { ...trial, used: TRIAL_STORAGE })).toBe(
+      "trialFull",
+    );
+    expect(renderNote(true, { ...trial, trialEndsAt: "2000-01-01" })).toBe(
+      "trialExpired",
+    );
   });
 });

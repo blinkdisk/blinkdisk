@@ -1,4 +1,7 @@
-import { resolveStorageProviderType } from "@blinkdisk/constants/providers";
+import {
+  resolveStorageProviderType,
+  usesNetworkStorage,
+} from "@blinkdisk/constants/providers";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@blinkdisk/ui/button";
 import {
@@ -9,11 +12,15 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@blinkdisk/ui/dropdown-menu";
-import { Loader } from "@blinkdisk/ui/loader";
 import { Skeleton } from "@blinkdisk/ui/skeleton";
 import { cn } from "@blinkdisk/utils/class";
+import firstSource from "@desktop/assets/first-source.webp";
 import { Artwork } from "@desktop/components/artwork";
 import { BackupIcon } from "@desktop/components/backups/icon";
+import {
+  BackupAllButton,
+  BackupPauseNotice,
+} from "@desktop/components/backups/pause";
 import { Empty } from "@desktop/components/empty";
 import { SourceList } from "@desktop/components/sources/list";
 import { ProviderArt } from "@desktop/components/vaults/provider-art";
@@ -26,6 +33,7 @@ import {
 import { useVaultHistory } from "@desktop/hooks/queries/core/use-vault-history";
 import type { VaultItem } from "@desktop/hooks/queries/use-vault";
 import { useCreateSourceDialog } from "@desktop/hooks/state/use-create-source-dialog";
+import { useBackupPause } from "@desktop/hooks/use-backup-pause";
 import { useLocalProfile } from "@desktop/hooks/use-local-profile";
 import type { SelectedProfile } from "@desktop/hooks/use-profile";
 import {
@@ -56,6 +64,7 @@ type VaultOverviewProps = {
 
 export function VaultOverview({ vault }: VaultOverviewProps) {
   const { t } = useAppTranslation("vault.overview");
+  const pause = useBackupPause()?.data;
 
   const navigate = useNavigate({ from: "/$accountId/$vaultId" });
   const { otherHostName, otherUserName } =
@@ -107,6 +116,9 @@ export function VaultOverview({ vault }: VaultOverviewProps) {
     [allSources, localProfile],
   );
   const currentSources = grouped?.current;
+  const hasActiveSources = currentSources?.some(
+    (source) => !source.policyPaused,
+  );
   const otherProfileSources = grouped?.others;
   const otherProfiles = grouped?.profiles;
 
@@ -128,15 +140,17 @@ export function VaultOverview({ vault }: VaultOverviewProps) {
     () =>
       currentSources?.some(
         (source) =>
-          source.status === "UPLOADING" || source.status === "PENDING",
+          !source.policyPaused &&
+          (source.status === "UPLOADING" || source.status === "PENDING"),
       ),
     [currentSources],
   );
-  const { startBackup, isStartingBackup } = useBackupStartFeedback({
-    profile: localProfile,
-    isRunning: isAnyBackupRunning,
-    sources: currentSources,
-  });
+  const { startBackup, isStartingBackup, canStartBackup } =
+    useBackupStartFeedback({
+      profile: localProfile,
+      isRunning: isAnyBackupRunning,
+      sources: currentSources,
+    });
 
   const stats = useMemo(() => {
     if (!allSources) return null;
@@ -162,41 +176,32 @@ export function VaultOverview({ vault }: VaultOverviewProps) {
 
   return (
     <div className="app-page min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col gap-6 compact:gap-4">
+      <div className="flex min-h-full flex-col gap-[clamp(1.5rem,3vh,2.25rem)] compact:gap-4">
         <header className="flex items-center justify-between gap-5">
-          <div className="flex min-w-0 items-center gap-3.5">
-            {vault ? (
-              <ProviderArt
-                provider={vault.provider}
-                className="size-14 compact:size-11"
-              />
-            ) : (
-              <Skeleton width={52} height={52} />
-            )}
-            <div className="min-w-0">
-              <h1
-                className="page-title ph-no-capture truncate"
-                title={vault?.name}
-              >
-                {vault?.name ?? <Skeleton width={180} />}
-              </h1>
-              <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-[13px]">
-                {vault ? (
-                  <>
-                    <span className="truncate">
-                      {t(
-                        `vault:providers.${resolveStorageProviderType(vault.provider)}.name`,
-                      )}
-                    </span>
-                    <span className="mx-0.5">·</span>
-                    <LockKeyholeIcon className="size-3.5 shrink-0" />
-                    <span className="shrink-0">{t("encrypted")}</span>
-                  </>
-                ) : (
-                  <Skeleton width={155} />
-                )}
-              </p>
-            </div>
+          <div className="min-w-0">
+            <h1
+              className="page-title ph-no-capture truncate"
+              title={vault?.name}
+            >
+              {vault?.name ?? <Skeleton width={180} />}
+            </h1>
+            <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-[13px]">
+              {vault ? (
+                <>
+                  <ProviderArt provider={vault.provider} className="size-4.5" />
+                  <span className="truncate">
+                    {t(
+                      `vault:providers.${resolveStorageProviderType(vault.provider)}.name`,
+                    )}
+                  </span>
+                  <span className="mx-0.5">·</span>
+                  <LockKeyholeIcon className="size-3.5 shrink-0" />
+                  <span className="shrink-0">{t("encrypted")}</span>
+                </>
+              ) : (
+                <Skeleton width={155} />
+              )}
+            </p>
           </div>
           {!isOverviewEmpty && !isError && (
             <div className="flex shrink-0 items-center gap-2.5">
@@ -206,32 +211,35 @@ export function VaultOverview({ vault }: VaultOverviewProps) {
                 <>
                   <Button
                     onClick={() => openCreateSource()}
-                    variant={currentSources?.length ? "secondary" : "default"}
+                    variant={hasActiveSources ? "secondary" : "default"}
                     className="h-10 px-4"
                   >
                     <PlusIcon />
                     {t("sources.addSource")}
                   </Button>
-                  {currentSources?.length ? (
-                    <Button
+                  {hasActiveSources ? (
+                    <BackupAllButton
                       onClick={() => startBackup({})}
-                      disabled={!localProfile || isStartingBackup}
-                      aria-busy={isStartingBackup}
-                      className="h-10 px-4 disabled:opacity-90"
-                    >
-                      {isStartingBackup ? <Loader small /> : <BackupIcon />}
-                      {t(
-                        isStartingBackup
-                          ? "sources.running"
-                          : "sources.backupAll",
-                      )}
-                    </Button>
+                      disabled={!localProfile || !canStartBackup}
+                      title={
+                        currentSources.some((source) => source.policyPaused)
+                          ? t("sources.backupScope")
+                          : undefined
+                      }
+                      busy={isStartingBackup}
+                      icon={<BackupIcon />}
+                    />
                   ) : null}
                 </>
               )}
             </div>
           )}
         </header>
+        {(!pause || pause.until || pause.error || hasActiveSources) && (
+          <BackupPauseNotice
+            network={!!vault && usesNetworkStorage(vault.provider)}
+          />
+        )}
 
         {stale && (
           <div
@@ -252,17 +260,24 @@ export function VaultOverview({ vault }: VaultOverviewProps) {
             {retry}
           </Empty>
         ) : isOverviewEmpty ? (
-          <Empty
-            icon={<Artwork name="archive" className="size-24" />}
-            title={t("sources.empty.title")}
-            description={t("sources.empty.description")}
-            containerClassName="flex-1 rounded-2xl border border-dashed bg-muted/40"
-          >
-            <Button onClick={() => openCreateSource()}>
+          <section className="m-auto flex max-w-sm flex-col items-center pt-2 pb-16 text-center compact:pb-6">
+            <img
+              src={firstSource}
+              alt=""
+              draggable={false}
+              width={720}
+              height={480}
+              className="mb-6 h-[clamp(7rem,18vh,12rem)] w-auto translate-x-[4%] compact:mb-4 compact:h-24"
+            />
+            <h2 className="page-title">{t("sources.empty.title")}</h2>
+            <p className="text-muted-foreground mt-2.5 mb-6 text-sm text-balance leading-relaxed">
+              {t("sources.empty.description")}
+            </p>
+            <Button className="h-10 px-4" onClick={() => openCreateSource()}>
               <PlusIcon />
               {t("sources.addSource")}
             </Button>
-          </Empty>
+          </section>
         ) : (
           <>
             <VaultStats key={vault?.id} stats={stats} history={statHistory} />
@@ -352,7 +367,6 @@ function SourceSection({
           }
           title={empty.title}
           description={empty.description}
-          containerClassName="rounded-2xl border border-dashed"
         />
       ) : (
         <SourceList

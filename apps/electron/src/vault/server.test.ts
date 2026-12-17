@@ -1,4 +1,7 @@
 vi.mock("@blinkdisk/utils/id", () => ({ generateId: vi.fn(() => "mock-id") }));
+vi.mock("@electron/backup-notifications", () => ({
+  handleBackupEvent: vi.fn(),
+}));
 vi.mock("node:fs", () => ({
   existsSync: vi.fn(() => false),
   renameSync: vi.fn(),
@@ -19,6 +22,7 @@ import { spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { VAULT_SERVER_START_TIMEOUT_MS } from "@blinkdisk/constants/vault";
+import { handleBackupEvent } from "@electron/backup-notifications";
 import { fetchVault } from "@electron/vault/fetch";
 import {
   calculateStatusPollDelay,
@@ -89,6 +93,28 @@ describe("parseServerLine", () => {
     expect(result).toEqual({ key: "NOTIFICATION" });
   });
 
+  it("only accepts explicit, anonymous backup events", () => {
+    const source = "2".repeat(64);
+    const id = "82f3d9fa-f7ce-4be6-a705-ce889de79307";
+    for (const status of ["FAILED", "PARTIAL", "SUCCESS", "REMOVED"]) {
+      expect(
+        parseServerLine(`BDC BACKUP EVENT: ${source} ${status} ${id}`),
+      ).toEqual({
+        key: "BDC BACKUP EVENT",
+        event: { source, status, id },
+      });
+    }
+
+    for (const payload of [
+      `/home/photos FAILED ${id}`,
+      `${source} FAILED private.txt`,
+      `${source} FAILED ${id} private.txt`,
+      `${source} CANCELED ${id}`,
+      `${source} RUNNING ${id}`,
+    ])
+      expect(parseServerLine(`BDC BACKUP EVENT: ${payload}`)).toBeNull();
+  });
+
   it("returns null for lines without delimiter", () => {
     const result = parseServerLine("no delimiter here");
     expect(result).toBeNull();
@@ -141,7 +167,7 @@ describe("startVaultServer", () => {
     const proc = createMockProcess();
     vi.mocked(spawn).mockReturnValue(proc);
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
-    const launch = startVaultServer("test");
+    const launch = startVaultServer("test", "scheduled");
 
     proc.stderr.write("SERVER ADDR");
     proc.stderr.write("ESS: https://127.0.0.1:12345\r\nSERVER PASSWORD: secre");
@@ -154,6 +180,25 @@ describe("startVaultServer", () => {
     proc.stderr.write("BDC SPACE UPDATE: invalid JSON\n");
     proc.stderr.write('BDC SPACE UPDATE: {"us');
     proc.stderr.write('ed":12}\n');
+    const source = "a".repeat(64);
+    const id = "536f2d8e-8499-4894-8ec2-5f20b04efa21";
+    proc.stderr.write(`BDC BACKUP EVENT: ${source} FAI`);
+    proc.stderr.write(`LED ${id}\nNOTIFICATION: private filename\n`);
+
+    expect(vi.mocked(spawn).mock.calls[0]?.[1]).not.toContain(
+      "--kopiaui-notifications",
+    );
+    expect(vi.mocked(spawn).mock.calls[0]?.[2]).toMatchObject({
+      env: {
+        BLINKDISK_BACKUP_EVENTS: "1",
+        BLINKDISK_BACKUP_PAUSE: "scheduled",
+      },
+    });
+    expect(handleBackupEvent).toHaveBeenCalledExactlyOnceWith({
+      source,
+      status: "FAILED",
+      id,
+    });
 
     expect(server).toMatchObject({
       address: "https://127.0.0.1:12345",

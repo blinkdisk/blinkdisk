@@ -62,7 +62,7 @@ describe("onboarding storage choices", () => {
   it.each([
     { online: false, space: undefined },
     { online: true, space: null },
-  ])("offers the trial alongside free custom storage when online=$online with space=$space", ({
+  ])("offers the trial without labeling custom storage as free when online=$online with space=$space", ({
     online,
     space,
   }) => {
@@ -73,7 +73,8 @@ describe("onboarding storage choices", () => {
     expect(markup).toContain("storage.cloudblink.price");
     expect(markup).toContain("storage.cloudblink.fits");
     expect(markup).toContain("storage.continue.trial");
-    expect(markup).toContain("storage.custom.free");
+    expect(markup).toContain("storage.custom.title");
+    expect(markup).not.toContain("storage.custom.free");
     expect(markup).toContain('tabindex="-1"');
     expect(markup).toContain("aria-describedby");
   });
@@ -91,7 +92,7 @@ describe("onboarding storage choices", () => {
     );
     expect(markup).not.toContain("storage.cloudblink.fits");
     expect(markup).not.toContain("storage.cloudblink.price");
-    expect(markup).toContain("storage.custom.free");
+    expect(markup).toContain("storage.custom.title");
   });
 
   it("quotes the smallest plan that can hold the selected folders", () => {
@@ -105,7 +106,7 @@ describe("onboarding storage choices", () => {
     state.bytes = 12_000_000_000_000;
     const markup = renderToStaticMarkup(<OnboardingStorage />);
     expect(markup).not.toContain("storage.cloudblink.price");
-    expect(markup).toContain("storage.custom.free");
+    expect(markup).toContain("storage.custom.title");
   });
 
   it("uses remaining space for existing accounts without advertising a new trial", () => {
@@ -132,7 +133,7 @@ describe("onboarding storage choices", () => {
     state.space = null;
     const markup = renderToStaticMarkup(<OnboardingStorage />);
     expect(markup).toContain("missingStorage");
-    expect(markup).toContain("storage.custom.free");
+    expect(markup).toContain("storage.custom.title");
     expect(markup).not.toContain("storage.cloudblink.trial");
     expect(markup).not.toContain("storage.cloudblink.fits");
     expect(markup).not.toContain("storage.continue.trial");

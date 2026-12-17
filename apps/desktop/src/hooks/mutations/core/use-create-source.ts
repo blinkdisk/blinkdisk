@@ -1,5 +1,9 @@
 import type { ZCreateSourceFormType } from "@blinkdisk/schemas/source";
-import { CustomError } from "@blinkdisk/utils/error";
+import {
+  CustomError,
+  getErrorCode,
+  mapCoreErrorCode,
+} from "@blinkdisk/utils/error";
 import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { tryCatch } from "@blinkdisk/utils/try-catch";
 import { useSpace } from "@desktop/hooks/queries/use-space";
@@ -20,9 +24,13 @@ import { useMemo } from "react";
 export function useCreateSource({
   onSuccess,
   onError,
+  isCurrent = () => true,
+  navigateOnSuccess = true,
 }: {
   onSuccess: () => void;
   onError?: (error: unknown) => void;
+  isCurrent?: () => boolean;
+  navigateOnSuccess?: boolean;
 }) {
   const posthog = usePostHog();
   const navigate = useNavigate({ from: "/$accountId/$vaultId" });
@@ -73,6 +81,7 @@ export function useCreateSource({
         }
       }
 
+      if (!isCurrent()) return;
       await vaultApi(vaultId).post("/api/v1/sources", {
         path: values.path,
         createSnapshot: false,
@@ -92,13 +101,15 @@ export function useCreateSource({
       return { accountId, id, profile, vaultId };
     },
     onError: (error) => {
+      if (!isCurrent()) return;
       onError?.(error);
 
       if (error.message === "SOURCE_TOO_LARGE") return;
 
-      showErrorToast(error);
+      showErrorToast({ code: mapCoreErrorCode(error) ?? getErrorCode(error) });
     },
     onSuccess: async (res) => {
+      if (!res) return;
       posthog.capture("source_add", {
         vaultId: res.vaultId,
       });
@@ -107,15 +118,18 @@ export function useCreateSource({
         policies: true,
       });
 
-      await navigate({
-        to: "/$accountId/$vaultId/$sourceId",
-        params: (params) => ({
-          ...params,
-          sourceId: res.id,
-        }),
-      });
+      if (!isCurrent()) return;
+      if (navigateOnSuccess)
+        await navigate({
+          to: "/$accountId/$vaultId/$sourceId",
+          params: {
+            accountId: res.accountId,
+            vaultId: res.vaultId,
+            sourceId: res.id,
+          },
+        });
 
-      onSuccess?.();
+      onSuccess();
     },
   });
 }

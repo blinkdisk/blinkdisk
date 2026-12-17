@@ -31,6 +31,7 @@ export function useLogin() {
         await navigate({
           to: "/auth/register",
           search: {
+            ...search,
             email: variables.email,
           },
         });

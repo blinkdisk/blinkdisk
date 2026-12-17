@@ -4,7 +4,11 @@ import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
 import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
 import {
+  isPolicyTargetEqual,
   type PolicyTarget,
+  type PolicyTreePolicy,
+  parseKopiaPolicyTarget,
+  policyEndpoint,
   policyTargetId,
   policyTargetToKopiaParams,
 } from "@desktop/lib/policy-target";
@@ -13,10 +17,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export function useDeletePolicy({
   target,
-  onSuccess,
 }: {
   target: PolicyTarget | null | undefined;
-  onSuccess?: () => void;
 }) {
   const queryClient = useQueryClient();
   const { queryKeys } = useQueryKey();
@@ -35,17 +37,31 @@ export function useDeletePolicy({
     mutationFn: async () => {
       if (!vaultId || !target) throw new CustomError("MISSING_REQUIRED_VALUE");
 
-      await vaultApi(vaultId).delete("/api/v1/policy", {
+      await vaultApi(vaultId).delete(policyEndpoint(target), {
         params: policyTargetToKopiaParams(target),
       });
-    },
-    onError: showErrorToast,
-    onSuccess: async () => {
+
+      const treeKey = queryKeys.policy.tree(vaultId);
+      await queryClient.cancelQueries({ queryKey: treeKey });
       await invalidateVaultSources(queryClient, queryKeys, vaultId, {
         policies: true,
+        refetchTargets: target.kind !== "DRAFT_SOURCE",
       });
 
-      onSuccess?.();
+      if (target.kind === "DRAFT_SOURCE") {
+        const tree = queryClient.getQueryState<PolicyTreePolicy[]>(treeKey);
+        if (
+          tree?.status === "error" ||
+          tree?.data?.some((policy) =>
+            isPolicyTargetEqual(
+              parseKopiaPolicyTarget(policy.target, policy.draft),
+              target,
+            ),
+          )
+        )
+          throw new CustomError("DRAFT_DISCARD_UNCONFIRMED");
+      }
     },
+    onError: showErrorToast,
   });
 }

@@ -94,15 +94,15 @@ describe("backup history requests", () => {
     ]);
   });
 
-  it("isolates history, directories, mounts, restores, tasks and logs by account and vault", () => {
+  it("isolates history, directories, mounts, tasks and logs by vault and restore activity by account", () => {
     const first = useQueryKey().queryKeys;
     mocks.accountId = "account-b";
     const second = useQueryKey().queryKeys;
+    expect(first.restores).not.toEqual(second.restores);
     for (const keys of [
       [first.backup.list, second.backup.list],
       [first.directory.detail, second.directory.detail],
       [first.directory.mount, second.directory.mount],
-      [first.source.restores, second.source.restores],
       [first.task.single, second.task.single],
       [first.task.logs, second.task.logs],
     ] as const) {

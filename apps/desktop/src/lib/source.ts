@@ -5,6 +5,11 @@ import {
 } from "@blinkdisk/schemas/source";
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
 
+export function getPathName(path: string) {
+  const parts = path.split(/[\\/]+/).filter(Boolean);
+  return parts.at(-1) || path;
+}
+
 export type RawSource = Omit<CoreSourceItem, "id" | "type"> & {
   type?: SourceType;
 };

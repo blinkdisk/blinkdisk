@@ -139,7 +139,7 @@ describe("CloudBlink plans", () => {
     expect(markup).toContain("newAccountTrial");
     expect(markup).toContain("fit.title");
     expect(markup).not.toContain("fit.estimate");
-    expect(markup).toContain("empty.terms");
+    expect(markup).not.toContain("empty.terms");
     expect(markup).toContain(formatPlanSize(plan));
     expect(markup).toContain(formatPrice(yearly.amount / 12, yearly.currency));
     expect(markup).toContain(formatPrice(yearly.amount, yearly.currency));
@@ -150,8 +150,8 @@ describe("CloudBlink plans", () => {
 
   it("offers a free trial when the server returns no CloudBlink space", () => {
     const markup = renderCloudBlink();
-    expect(markup).toContain("empty.terms");
-    expect(markup).toContain("trial");
+    expect(markup).not.toContain("empty.terms");
+    expect(markup).toContain(">trial ");
     expect(markup).not.toContain("inactive.title");
     expect(markup).not.toContain("plan.upgrade");
     expect(renderToStaticMarkup(<SubscriptionPlans />)).toContain(">button<");
@@ -194,7 +194,7 @@ describe("CloudBlink plans", () => {
     state.fetchingSubscription = fetching;
     const markup = renderCloudBlink();
     expect(markup).toContain(fetching ? "plan.loading" : "plan.retry");
-    expect(markup).not.toContain("empty.terms");
+    expect(markup).not.toContain(">trial ");
     expect(markup).not.toContain(">button<");
     expect(markup).not.toContain("plan.upgrade");
   });
@@ -218,7 +218,7 @@ describe("CloudBlink plans", () => {
     expect(markup).toContain("portal");
     expect(markup).toContain("plan.retry");
     expect(markup).not.toContain("inactive.title");
-    expect(markup).not.toContain("empty.terms");
+    expect(markup).not.toContain(">trial ");
     expect(markup).not.toContain(">button<");
     expect(markup).not.toContain("plan.upgrade");
   });
@@ -234,7 +234,7 @@ describe("CloudBlink plans", () => {
     expect(markup).toContain("loadError");
     expect(markup).toContain("plan.retry");
     expect(markup).not.toContain("plan.upgrade");
-    expect(markup).not.toContain("empty.terms");
+    expect(markup).not.toContain(">trial ");
   });
 
   it("doesn’t offer another trial on a failed refetch of a cached empty account", () => {
@@ -242,7 +242,7 @@ describe("CloudBlink plans", () => {
     const markup = renderCloudBlink();
     expect(markup).toContain("loadError");
     expect(markup).toContain("plan.retry");
-    expect(markup).not.toContain("empty.terms");
+    expect(markup).not.toContain(">trial ");
     expect(markup).not.toContain(">button<");
   });
 
@@ -284,7 +284,7 @@ describe("CloudBlink plans", () => {
     const markup = renderCloudBlink();
     expect(markup).toContain("pastDue.title");
     expect(markup).toContain("plan.manage");
-    expect(markup).not.toContain("empty.terms");
+    expect(markup).not.toContain(">trial ");
     expect(markup).not.toContain(">button<");
   });
 
@@ -292,7 +292,7 @@ describe("CloudBlink plans", () => {
     state.space = { used: 0, capacity: 0 };
     const markup = renderCloudBlink();
     expect(markup).toContain("inactive.title");
-    expect(markup).not.toContain("empty.terms");
+    expect(markup).not.toContain(">trial ");
     expect(markup).toContain("plan.upgrade");
   });
 
@@ -305,8 +305,9 @@ describe("CloudBlink plans", () => {
     };
     const markup = renderCloudBlink();
     expect(markup).toContain(trialEndsAt);
+    expect(markup).toContain("trial.description");
     expect(markup).toContain("68 GB");
-    expect(markup).not.toContain("empty.terms");
+    expect(markup).not.toContain(">trial ");
   });
 
   it("warns when storage is full and still offers the billing portal", () => {

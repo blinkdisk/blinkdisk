@@ -58,6 +58,8 @@ export async function validateVaultConfig(vault: {
   config: ProviderConfig;
   version?: number;
   password?: string;
+  probeOnly?: boolean;
+  expectedUniqueID?: string;
   token?: string;
 }) {
   const instance = await getValidationVault();
@@ -67,6 +69,10 @@ export async function validateVaultConfig(vault: {
       method: "POST",
       path: "/api/v1/repo/exists",
       data: {
+        ...(vault.probeOnly && { probeOnly: true }),
+        ...(vault.expectedUniqueID !== undefined && {
+          expectedUniqueID: vault.expectedUniqueID,
+        }),
         storage: {
           type: mapProviderType(vault.type),
           config: mapConfigFields(

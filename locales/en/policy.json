@@ -4,6 +4,7 @@
       "title": "Applies to",
       "description": "Each item inherits its parent’s settings.",
       "vault": "Vault defaults",
+      "paused": "Backups paused here",
       "user": "{{user}} on {{device}}",
       "source": "{{path}} · {{user}} on {{device}}",
       "collapse": "Collapse {{name}}",
@@ -39,12 +40,46 @@
       "badge": "Draft",
       "activate": {
         "folder": "Add folder",
-        "file": "Add file"
+        "file": "Add file",
+        "remote": "Open this draft as {{user}} on {{device}} to start backing it up."
       },
       "discard": {
         "button": "Discard draft"
       }
     }
+  },
+  "pause": {
+    "pause": "Pause",
+    "pauseHere": "Pause here too",
+    "confirm": "Pause backups",
+    "cancel": "Cancel",
+    "resume": "Resume",
+    "remove": "Remove this pause",
+    "vault": "Pause this vault?",
+    "scope": {
+      "GLOBAL": "Pause vault “{{name}}”?",
+      "HOST": "Pause backups on {{name}}?",
+      "USER": "Pause backups for {{name}}?",
+      "SOURCE": "Pause backups for {{name}}?"
+    },
+    "description": {
+      "GLOBAL": "This stops scheduled and manual backups to this vault on every computer until you resume.",
+      "HOST": "Scheduled and manual backups to this vault will pause for every profile on this computer until you resume.",
+      "USER": "Scheduled and manual backups to this vault will pause for this profile on {{device}} until you resume.",
+      "SOURCE": "Scheduled backups, manual backups and “Back up all” will skip this item until you resume."
+    },
+    "profile": "{{user}} on {{device}}",
+    "independent": "This pause will stay in place even after the parent policy resumes.",
+    "sync": "Other computers apply this change the next time they sync this vault.",
+    "paused": "Backups paused",
+    "restores": "Your schedule is saved. You can still browse and restore backups.",
+    "inherited": {
+      "GLOBAL": "Paused for every computer in this vault.",
+      "HOST": "Paused for {{device}} in this vault.",
+      "USER": "Paused for {{user}} on {{device}} in this vault."
+    },
+    "view": "View policy",
+    "error": "Couldn’t confirm the change. Check the vault connection and try again."
   },
   "schedule": {
     "title": "Backup schedule",
@@ -52,6 +87,7 @@
     "times": "Daily backup times",
     "trigger": {
       "label": "Back up",
+      "description": "Run backups on a schedule or start them yourself.",
       "clearsSchedules": "Saving manual mode removes the custom schedules saved in this policy.",
       "items": {
         "SCHEDULE": "Automatically",
@@ -60,6 +96,7 @@
     },
     "interval": {
       "label": "Repeat",
+      "description": "Set the time between automatic backups.",
       "custom": "Every {{duration}}",
       "parent": "With no interval set here, the parent policy’s interval applies.",
       "unscheduled": "Choose an interval or add a custom schedule for automatic backups.",
@@ -82,6 +119,7 @@
     },
     "cron": {
       "label": "Custom schedules",
+      "description": "Run backups on specific days or at set times.",
       "count_one": "{{count}} custom schedule",
       "count_other": "{{count}} custom schedules",
       "view": "View schedules",

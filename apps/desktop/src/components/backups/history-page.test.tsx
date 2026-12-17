@@ -12,9 +12,6 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 vi.mock("@desktop/components/artwork", () => ({ Artwork: () => null }));
-vi.mock("@desktop/components/vaults/restores", () => ({
-  VaultRestores: () => "restore-status",
-}));
 const lookup = vi.hoisted(() => ({ backupId: "folder" }));
 vi.mock("@desktop/hooks/use-backup-id", () => ({
   useBackupId: () => lookup,
@@ -87,7 +84,6 @@ describe("history and file lookup", () => {
     expect(markup).toContain(`href="${href}"`);
     expect(markup).toContain(`error.${issue}`);
     expect(markup).toContain("error.retry");
-    expect(markup).toContain("restore-status");
     expect(markup).not.toContain("private-directory");
   });
 

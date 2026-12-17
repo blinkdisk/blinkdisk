@@ -40,19 +40,24 @@ export function AuthListener() {
 
       await setAuthenticated(true);
       if (intent === "dismissed") return;
+      if (intent === "cloudblink-import") {
+        await selectAccount(accountId, { importCloudBlink: true });
+        return;
+      }
 
       const isOnboarding = isOnboardingActive(
         window.electron.store.get("onboarding") as OnboardingRecord | undefined,
       );
 
       if (isOnboarding) {
+        if (hasVaultSetupDraft()) return;
         const vaults = getVaultCollection(accountId);
         await vaults.isReady();
 
         // A canceled browser flow can still complete after storage was changed.
         const requestedCloudBlink = intent === "onboarding-cloudblink";
         const destination = getOnboardingAuthDestination(requestedCloudBlink);
-        if (!destination) return;
+        if (!destination || hasVaultSetupDraft()) return;
 
         if (!(await accountChanged(accountId, { promptVault: false }))) return;
         if (getOnboardingAuthDestination(requestedCloudBlink) !== destination)

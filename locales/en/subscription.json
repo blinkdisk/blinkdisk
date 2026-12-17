@@ -102,9 +102,9 @@
     }
   },
   "checkoutSuccess": {
-    "title": "Subscribed successfully!",
-    "description": "Your subscription has been successfully started. You can now close this window and return to your desktop app.",
-    "openApp": "Open Desktop App"
+    "title": "Your plan is active",
+    "description": "Return to the desktop app to manage your CloudBlink storage. You can close this tab.",
+    "openApp": "Open BlinkDisk"
   },
   "planChangeToast": {
     "START": {

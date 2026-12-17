@@ -6,13 +6,18 @@ import { useVaultStatus } from "@desktop/hooks/queries/use-vault-status";
 import { type SelectedProfile, useProfile } from "@desktop/hooks/use-profile";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
-import { isDraftPolicyUserName } from "@desktop/lib/policy-target";
 import { kopiaParamsFromProfile } from "@desktop/lib/profile";
 import { normalizeSource, type RawSource } from "@desktop/lib/source";
 import { vaultApi } from "@desktop/lib/vault";
 import { useQuery } from "@tanstack/react-query";
 
-type SourceStatus = "IDLE" | "PENDING" | "UPLOADING" | "REMOTE" | "FAILED";
+type SourceStatus =
+  | "IDLE"
+  | "PENDING"
+  | "UPLOADING"
+  | "REMOTE"
+  | "PAUSED"
+  | "FAILED";
 
 export type CoreSourceItem = {
   id: string;
@@ -26,6 +31,7 @@ export type CoreSourceItem = {
     path: string;
   };
   status: SourceStatus;
+  policyPaused?: boolean;
   lastSnapshotTask?: CoreTask;
   lastBackupOutcome?: {
     id: string;
@@ -100,12 +106,11 @@ export type CoreSourceItem = {
 
 type UseSourceListOptions = {
   unfiltered?: boolean;
-  includeDrafts?: boolean;
   profile?: SelectedProfile;
 };
 
 export function useSourceList(options: UseSourceListOptions = {}) {
-  const { includeDrafts = false, unfiltered = false } = options;
+  const { unfiltered = false } = options;
   const { profile: routeSelectedProfile } = useProfile();
   const { queryKeys } = useQueryKey();
   const { vaultId } = useVaultId();
@@ -118,10 +123,10 @@ export function useSourceList(options: UseSourceListOptions = {}) {
   return useQuery({
     networkMode: "always",
     refetchOnReconnect: true,
-    queryKey: [
-      ...queryKeys.source.list(vaultId, unfiltered ? "unfiltered" : profile),
-      includeDrafts ? "with-drafts" : "without-drafts",
-    ],
+    queryKey: queryKeys.source.list(
+      vaultId,
+      unfiltered ? "unfiltered" : profile,
+    ),
     queryFn: async () => {
       if (!unfiltered && !profile) return null;
 
@@ -135,10 +140,6 @@ export function useSourceList(options: UseSourceListOptions = {}) {
       const sources: CoreSourceItem[] = [];
 
       for (const source of res.data.sources) {
-        if (!includeDrafts && isDraftPolicyUserName(source.source.userName)) {
-          continue;
-        }
-
         if (source.status === "UPLOADING" && source.upload) {
           source.upload.progress = !source.upload.estimatedBytes
             ? 0

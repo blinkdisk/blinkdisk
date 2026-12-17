@@ -25,10 +25,10 @@ import { useVaultId } from "@desktop/hooks/use-vault-id";
 import { formatInt, formatSize } from "@desktop/lib/number";
 import {
   type BackupView,
-  getPathName,
   getRetryFolders,
   type summarizeBackup,
 } from "@desktop/lib/onboarding";
+import { getPathName } from "@desktop/lib/source";
 import {
   ArrowRightIcon,
   BellIcon,

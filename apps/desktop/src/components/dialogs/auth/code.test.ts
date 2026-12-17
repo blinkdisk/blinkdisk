@@ -71,6 +71,20 @@ describe("pasting a desktop sign-in code", () => {
     expect(token).not.toHaveBeenCalled();
   });
 
+  it("forwards the padded code copied by the Electron web proxy", async () => {
+    const clipboardCode = btoa(
+      JSON.stringify({ identifier: "a".repeat(32), state: "b".repeat(16) }),
+    );
+    expect(clipboardCode.endsWith("==")).toBe(true);
+    read.mockResolvedValue(` ${clipboardCode}\n`);
+    token.mockResolvedValue({ ok: true });
+
+    expect(await pasteAuthorizationCode(() => true)).toEqual({ ok: true });
+    expect(token).toHaveBeenCalledWith({ token: clipboardCode });
+    expect(isAuthorizationCode(`${clipboardCode}=`)).toBe(false);
+    expect(isAuthorizationCode(`${clipboardCode}text`)).toBe(false);
+  });
+
   it("ignores a late result after closing the dialog", async () => {
     let open = true;
     read.mockResolvedValue(` ${code}\n`);

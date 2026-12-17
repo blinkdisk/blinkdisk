@@ -3,6 +3,7 @@ import { cn } from "@blinkdisk/utils/class";
 import { BackupIssueBadge } from "@desktop/components/sources/backup-issue";
 import { SourceCard } from "@desktop/components/sources/card";
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
+import { getPathName } from "@desktop/lib/source";
 import { MonitorIcon, UserIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -38,7 +39,7 @@ export function SourcePreview({ source, size, detail }: SourcePreviewProps) {
             title={source?.source.path}
           >
             {source ? (
-              source.name || source.source.path
+              source.name || getPathName(source.source.path)
             ) : (
               <Skeleton width={100} />
             )}

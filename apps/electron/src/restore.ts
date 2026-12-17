@@ -4,6 +4,12 @@ import { dirname, join } from "node:path";
 import type { ZRestoreDirectoryType } from "@blinkdisk/schemas/directory";
 import { isValidPathComponent } from "@blinkdisk/utils/path-component";
 import { fileExists } from "@electron/fs";
+import {
+  activeVaultIds,
+  queueRestore,
+  type ReportProgress,
+  type RestoreResult,
+} from "@electron/restore-history";
 import { fetchVault } from "@electron/vault/fetch";
 import { getVault } from "@electron/vault/manage";
 import type { VaultInstance } from "@electron/vault/types";
@@ -11,28 +17,13 @@ import { window } from "@electron/window";
 import { app, dialog } from "electron";
 import pLimit from "p-limit";
 
-type RestoreResult =
-  | "COMPLETE"
-  | "CLEANUP_NEEDED"
-  | "PARTIAL"
-  | "FAILED"
-  | "CANCELED"
-  | "UNKNOWN";
-type ActiveStatus = "RUNNING" | "CANCELING";
-type ReportProgress = (progress: number, status?: ActiveStatus) => void;
+export { dismissRestores, listRestores } from "@electron/restore-history";
 
-type Restore = {
-  id: string;
-  status: ActiveStatus | RestoreResult;
-  vaultId: string;
-  sourceId: string;
-  destination: string;
-  progress: number;
-  files?: number;
-  directories?: number;
-};
-
-const restores: Restore[] = [];
+function restoreVault(accountId: string, vaultId: string) {
+  if (!activeVaultIds(accountId)?.has(vaultId))
+    throw new Error("VAULT_NOT_FOUND");
+  return getVault(vaultId);
+}
 
 type RestoreTask = {
   id?: string;
@@ -40,35 +31,6 @@ type RestoreTask = {
   counters?: Record<string, { value: number }> | null;
   error?: string;
 };
-
-function queueRestore(
-  details: Omit<Restore, "id" | "status" | "progress">,
-  run: (report: ReportProgress) => Promise<RestoreResult>,
-) {
-  const id = Math.random().toString(16);
-  restores.push({ ...details, id, status: "RUNNING", progress: 0 });
-
-  queueMicrotask(async () => {
-    let status: RestoreResult;
-    try {
-      status = await run((fraction, state = "RUNNING") =>
-        updateRestore(id, {
-          status: state,
-          // Reaching the item count doesn't mean the task has finished.
-          progress: Math.max(0, Math.min(0.99, fraction || 0)),
-        }),
-      );
-    } catch {
-      status = "FAILED";
-    }
-
-    updateRestore(
-      id,
-      status === "COMPLETE" ? { status, progress: 1 } : { status },
-    );
-    setTimeout(() => removeRestore(id), status === "COMPLETE" ? 5000 : 15000);
-  });
-}
 
 export type RestoreItem = {
   objectId: string;
@@ -184,38 +146,53 @@ async function restore(
   return "COMPLETE";
 }
 
+type RestoreScope = {
+  accountId: string;
+  vaultId: string;
+};
+
+async function chooseDestination(
+  accountId: string,
+  vaultId: string,
+  dialogTitle: string,
+) {
+  if (!window) throw new Error("WINDOW_NOT_INITIALIZED");
+  restoreVault(accountId, vaultId);
+
+  try {
+    const result = await dialog.showOpenDialog(window, {
+      defaultPath: app.getPath("downloads"),
+      properties: ["openDirectory"],
+      title: dialogTitle,
+    });
+    if (!result.canceled) return result.filePaths[0];
+  } catch {
+    throw new Error("Could not select restore destination");
+  }
+}
+
 export async function restoreSingle({
+  accountId,
   item,
   vaultId,
-  sourceId,
   dialogTitle,
-}: {
+}: RestoreScope & {
   item: RestoreItem;
-  vaultId: string;
-  sourceId: string;
   dialogTitle: string;
 }) {
-  if (!window) throw new Error("WINDOW_NOT_INITIALIZED");
-
-  const vault = getVault(vaultId);
-  if (!vault) throw new Error("VAULT_NOT_FOUND");
-
-  const result = await dialog.showOpenDialog(window, {
-    defaultPath: app.getPath("downloads"),
-    properties: ["openDirectory"],
-    title: dialogTitle,
-  });
-
-  if (result.canceled || !result.filePaths[0]) return false;
-  const destination = result.filePaths[0];
+  const destination = await chooseDestination(accountId, vaultId, dialogTitle);
+  if (!destination) return false;
+  // The account or vault may have changed while the native picker was open.
+  const vault = restoreVault(accountId, vaultId);
 
   queueRestore(
+    accountId,
     {
       destination,
+      label: item.name,
       files: item.type !== "DIRECTORY" ? 1 : 0,
       directories: item.type === "DIRECTORY" ? 1 : 0,
       vaultId,
-      sourceId,
     },
     (report) => restore(item, destination, vault, report),
   );
@@ -224,37 +201,27 @@ export async function restoreSingle({
 }
 
 export async function restoreMultiple({
+  accountId,
   vaultId,
-  sourceId,
   items,
   dialogTitle,
-}: {
-  vaultId: string;
-  sourceId: string;
+}: RestoreScope & {
   items: RestoreItem[];
   dialogTitle: string;
 }) {
-  if (!window) throw new Error("WINDOW_NOT_INITIALIZED");
-
-  const vault = getVault(vaultId);
-  if (!vault) throw new Error("VAULT_NOT_FOUND");
-
-  const result = await dialog.showOpenDialog(window, {
-    title: dialogTitle,
-    defaultPath: app.getPath("downloads"),
-    properties: ["openDirectory"],
-  });
-
-  if (result.canceled || !result.filePaths.length) return false;
-  const directory = result.filePaths[0] || app.getPath("downloads");
+  if (!items.length) return false;
+  const directory = await chooseDestination(accountId, vaultId, dialogTitle);
+  if (!directory) return false;
+  const vault = restoreVault(accountId, vaultId);
 
   queueRestore(
+    accountId,
     {
       destination: directory,
+      label: items.length === 1 ? items[0]?.name : undefined,
       files: items.filter((item) => item.type !== "DIRECTORY").length,
       directories: items.filter((item) => item.type === "DIRECTORY").length,
       vaultId,
-      sourceId,
     },
     async (report) => {
       const limit = pLimit(10);
@@ -293,21 +260,22 @@ export async function restoreMultiple({
 }
 
 export async function restoreDirectory({
+  accountId,
   vaultId,
-  sourceId,
   objectId,
+  label,
   options,
-}: {
-  vaultId: string;
-  sourceId: string;
+}: RestoreScope & {
   objectId: string;
+  label?: string;
   options: ZRestoreDirectoryType;
 }) {
-  const vault = getVault(vaultId);
-  if (!vault) throw new Error("VAULT_NOT_FOUND");
+  const vault = restoreVault(accountId, vaultId);
 
   queueRestore(
+    accountId,
     {
+      label,
       destination:
         options.type === "UNPACKED"
           ? options.directoryPath
@@ -315,7 +283,6 @@ export async function restoreDirectory({
       files: 0,
       directories: 1,
       vaultId,
-      sourceId,
     },
     async (report) => {
       const res = (await fetchVault(vault, {
@@ -421,14 +388,12 @@ async function finishFolder(
         if (!entry.isDirectory()) continue;
         try {
           await chmod(join(path, entry.name), 0o755);
-        } catch (error) {
-          console.warn("Failed to change folder permissions:", error);
+        } catch {
           if (result === "COMPLETE") result = "PARTIAL";
         }
       }
     }
-  } catch (error) {
-    console.warn("Failed to change folder permissions:", error);
+  } catch {
     if (result === "COMPLETE") return "PARTIAL";
   }
   return result;
@@ -454,29 +419,10 @@ async function getDirectoryItemCount(vault: VaultInstance, objectId: string) {
 }
 
 export async function checkEmpty({ directoryPath }: { directoryPath: string }) {
-  const files = await readdir(directoryPath);
-  return files.length === 0;
-}
-
-export async function listRestores({
-  vaultId,
-  sourceId,
-}: {
-  vaultId: string;
-  sourceId: string;
-}) {
-  return restores.filter(
-    (restore) => restore.vaultId === vaultId && restore.sourceId === sourceId,
-  );
-}
-
-function updateRestore(id: string, update: Partial<Restore>) {
-  const index = restores.findIndex((restore) => restore.id === id);
-  if (index !== -1 && restores[index])
-    restores[index] = { ...restores[index], ...update };
-}
-
-function removeRestore(id: string) {
-  const index = restores.findIndex((restore) => restore.id === id);
-  if (index !== -1) restores.splice(index, 1);
+  try {
+    const files = await readdir(directoryPath);
+    return files.length === 0;
+  } catch {
+    throw new Error("Could not check restore destination");
+  }
 }

@@ -122,13 +122,8 @@ export function OnboardingStorage() {
             )}
           </StorageOption>
           <StorageOption value="CUSTOM">
-            <span className="flex items-center justify-between gap-3">
-              <span className="font-semibold leading-5">
-                {t("custom.title")}
-              </span>
-              <Badge variant="muted" className="border-transparent">
-                {t("custom.free")}
-              </Badge>
+            <span className="block font-semibold leading-5">
+              {t("custom.title")}
             </span>
             <span className="text-muted-foreground mt-1.5 block text-sm leading-5">
               {t("custom.description")}

@@ -30,7 +30,9 @@ export function ProviderSubmitButton({
       <form.Submit className="mt-2 compact:mt-0">
         {action === "SETUP"
           ? t("setup.config.submit")
-          : t("createDialog.config.submit")}
+          : action === "IMPORT"
+            ? t("createDialog.config.import.submit")
+            : t("createDialog.config.submit")}
         <ArrowRightIcon />
       </form.Submit>
     </form.AppForm>

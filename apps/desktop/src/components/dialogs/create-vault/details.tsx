@@ -18,7 +18,7 @@ import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useTheme } from "@desktop/hooks/use-theme";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeftRightIcon, KeyRoundIcon } from "lucide-react";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 type CreateVaultDetailsProps = {
   creating: boolean;
@@ -81,6 +81,33 @@ export function PasswordStrengthMeter({
   );
 }
 
+export function PasswordNotice({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id?: string;
+  title: string;
+  description: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Alert
+      id={id}
+      role="note"
+      className="col-span-full border-orange-600/20 bg-orange-500/5 compact:py-2 [&>svg]:text-orange-700 dark:[&>svg]:text-orange-400"
+    >
+      <KeyRoundIcon />
+      <AlertTitle className="line-clamp-none font-semibold">{title}</AlertTitle>
+      <AlertDescription className="text-foreground/75 text-[13px] leading-5">
+        {description}
+      </AlertDescription>
+      {children}
+    </Alert>
+  );
+}
+
 export function CreateVaultDetails(props: CreateVaultDetailsProps) {
   const navigate = useNavigate({ from: "/$accountId" });
   if (props.providerType !== "CLOUDBLINK")
@@ -111,7 +138,6 @@ function VaultDetailsForm({
   const { t } = useAppTranslation("vault.createDialog.details");
   const { dark } = useTheme();
   const { accountId } = useAccountId();
-  const reconnectHintId = useId();
   const warningId = useId();
 
   const navigate = useNavigate({ from: "/$accountId" });
@@ -154,7 +180,7 @@ function VaultDetailsForm({
       className="flex shrink-0 flex-col gap-4 compact:gap-3"
     >
       {providerType === "CLOUDBLINK" ? (
-        <div className="border-primary/20 from-accent/75 to-card flex items-center gap-3 rounded-xl border bg-linear-to-r p-3 pr-4 compact:py-2">
+        <div className="bg-muted flex items-center gap-3 rounded-xl border p-3 pr-4 compact:py-2">
           <Artwork name="cloud" className="size-14 compact:size-11" />
           <div className="mr-auto grid gap-0.5">
             <p className="font-semibold">
@@ -215,11 +241,7 @@ function VaultDetailsForm({
               <field.Password
                 disabled={creating}
                 label={{ title: t("password.label") }}
-                aria-describedby={
-                  providerType === "CLOUDBLINK"
-                    ? warningId
-                    : `${reconnectHintId} ${warningId}`
-                }
+                aria-describedby={warningId}
                 aria-required
                 autoComplete="new-password"
                 placeholder={t("password.placeholder")}
@@ -251,27 +273,11 @@ function VaultDetailsForm({
           )}
         </form.AppField>
       </div>
-      {providerType !== "CLOUDBLINK" && (
-        <p
-          id={reconnectHintId}
-          className="text-muted-foreground -mt-2 text-[13px] leading-5"
-        >
-          {t("password.reconnect")}
-        </p>
-      )}
-      <Alert
+      <PasswordNotice
         id={warningId}
-        role="note"
-        className="border-amber-500/25 bg-amber-500/7 text-amber-900 compact:py-2 dark:text-amber-200"
-      >
-        <KeyRoundIcon />
-        <AlertTitle className="line-clamp-none font-semibold">
-          {t("warning.title")}
-        </AlertTitle>
-        <AlertDescription className="text-[13px] leading-5 text-inherit">
-          {t("warning.description")}
-        </AlertDescription>
-      </Alert>
+        title={t("warning.title")}
+        description={t("warning.description")}
+      />
       <form.AppForm>
         <form.Submit disabled={creating} className="mt-1 compact:mt-0">
           {t("submit")}

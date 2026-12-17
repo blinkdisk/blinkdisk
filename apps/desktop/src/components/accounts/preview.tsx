@@ -26,8 +26,8 @@ export function AccountPreview({ account, local }: AccountPreviewProps) {
 
   return (
     <div className="ph-no-capture flex min-w-0 items-center gap-2.5">
-      <Avatar className="size-8.5">
-        <AvatarFallback className="bg-linear-to-br from-indigo-100 to-violet-200 text-[13px] font-semibold text-indigo-800 dark:from-indigo-900 dark:to-violet-900 dark:text-indigo-100">
+      <Avatar className="size-8.5 rounded-[10px] after:rounded-[inherit]">
+        <AvatarFallback className="rounded-[inherit] bg-zinc-200 text-[13px] font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-100">
           {local ? (
             <HatGlassesIcon className="size-4" />
           ) : initials ? (

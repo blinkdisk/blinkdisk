@@ -7,7 +7,6 @@ import { BackupPreview } from "@desktop/components/backups/preview";
 import { DirectoryBreadcrumb } from "@desktop/components/directories/breadcrumb";
 import { DirectoryMount } from "@desktop/components/directories/mount";
 import { DirectoryTable } from "@desktop/components/directories/table";
-import { VaultRestores } from "@desktop/components/vaults/restores";
 import { useStartMount } from "@desktop/hooks/mutations/core/use-start-mount";
 import { useStartRestore } from "@desktop/hooks/mutations/core/use-start-restore";
 import { useDirectory } from "@desktop/hooks/queries/core/use-directory";
@@ -134,7 +133,6 @@ function RouteComponent() {
           </Button>
         </div>
       </header>
-      <VaultRestores />
       {mount && backup && (
         <DirectoryMount mount={mount} rootId={backup.rootID} />
       )}

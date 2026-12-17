@@ -60,7 +60,10 @@ export function DirectoryBreadcrumb({
           <ArrowUpIcon />
         </Button>
       ) : (
-        <FolderOpenIcon className="text-accent-foreground size-4.5 shrink-0" />
+        <FolderOpenIcon
+          aria-hidden="true"
+          className="text-muted-foreground size-4.5 shrink-0"
+        />
       )}
       <BreadcrumbList className="min-w-0 flex-nowrap whitespace-nowrap">
         <BreadcrumbItem className="shrink-0">

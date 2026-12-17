@@ -2,6 +2,7 @@ import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { useStartBackup } from "@desktop/hooks/mutations/core/use-start-backup";
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
 import { useBackupIssueText } from "@desktop/hooks/use-backup-issue-text";
+import { useBackupPause } from "@desktop/hooks/use-backup-pause";
 import type { SelectedProfile } from "@desktop/hooks/use-profile";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
 import {
@@ -28,6 +29,7 @@ export function useBackupStartFeedback({
 }: Options) {
   const { t } = useAppTranslation("folder.backupError");
   const getIssueText = useBackupIssueText();
+  const pause = useBackupPause();
   const { vaultId } = useVaultId();
   const resultTracker = useMemo(() => createBackupResultTracker(), [vaultId]);
   const coordinator = useMemo(
@@ -39,6 +41,13 @@ export function useBackupStartFeedback({
     () => sources ?? (source ? [source] : undefined),
     [sources, source],
   );
+  const eligible = observedSources?.filter((item) => !item.policyPaused);
+  const canStartBackup =
+    !!eligible?.length &&
+    !pause?.data?.until &&
+    !pause?.loading &&
+    !pause?.pending &&
+    !eligible.some((item) => item.status === "PAUSED");
   const { mutate, isPending } = useStartBackup({
     profile,
     onSuccess: coordinator.settle,
@@ -66,11 +75,12 @@ export function useBackupStartFeedback({
   const isStartingBackup = isPending || isAwaitingStatus || isRunning;
 
   const startBackup = (options: { path?: string }) => {
-    const targets = observedSources?.filter(
-      (source) => !options.path || source.source.path === options.path,
-    );
+    const targets = options.path
+      ? eligible?.filter((source) => source.source.path === options.path)
+      : eligible;
     if (
       !vaultId ||
+      !canStartBackup ||
       isPending ||
       isRunning ||
       !targets?.length ||
@@ -82,5 +92,5 @@ export function useBackupStartFeedback({
     mutate(options);
   };
 
-  return { startBackup, isStartingBackup };
+  return { startBackup, isStartingBackup, canStartBackup };
 }

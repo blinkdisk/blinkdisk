@@ -36,6 +36,30 @@ describe("validation server lifetime", () => {
 
   afterEach(stopValidationVault);
 
+  it("requests a read-only probe for both discovery and password checks", async () => {
+    await validateVaultConfig({ ...config, probeOnly: true });
+    await validateVaultConfig({
+      ...config,
+      probeOnly: true,
+      password: "test",
+      expectedUniqueID: "AAEC/w==",
+    });
+    await validateVaultConfig(config);
+    const storage = { type: "fake", config: {} };
+    expect(
+      vi.mocked(fetchVault).mock.calls.map(([, request]) => request.data),
+    ).toEqual([
+      { storage, probeOnly: true },
+      {
+        storage,
+        probeOnly: true,
+        password: "test",
+        expectedUniqueID: "AAEC/w==",
+      },
+      { storage },
+    ]);
+  });
+
   it("shares the startup and preserves repository validation responses", async () => {
     const invalid = { code: "INVALID_PASSWORD", error: "bad password" };
     vi.mocked(fetchVault).mockResolvedValueOnce(invalid);

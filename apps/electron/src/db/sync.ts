@@ -6,6 +6,7 @@ import {
   ACCOUNT_SYNC_FAILED_MARKER,
   getErrorCode,
 } from "@blinkdisk/utils/error";
+import { normalizeVaultCoreId } from "@blinkdisk/utils/vault-core-id";
 import { log } from "@electron/log";
 import { globalAccountDirectory } from "@electron/path";
 import { trpc } from "@electron/trpc";
@@ -17,6 +18,14 @@ export type SyncOptions = {
   accountId: string;
   type: "VAULT" | "CONFIG";
 };
+
+// Pending writes from older clients can predate encoded Kopia IDs. Only
+// change records that could never have been stored in a text column.
+function vaultForSync(vault: ZVaultType) {
+  return vault.coreId.includes("\0")
+    ? { ...vault, coreId: normalizeVaultCoreId(vault.coreId) }
+    : vault;
+}
 
 export const syncManager = new SyncManager({
   id: "sync",
@@ -57,8 +66,10 @@ export const syncManager = new SyncManager({
     if (options.type === "VAULT") {
       await trpc.vault.push.mutate(
         {
-          added: changes.added as unknown as ZVaultType[],
-          modified: changes.modified as unknown as ZVaultType[],
+          added: (changes.added as unknown as ZVaultType[]).map(vaultForSync),
+          modified: (changes.modified as unknown as ZVaultType[]).map(
+            vaultForSync,
+          ),
         },
         {
           context: { accountId: options.accountId },

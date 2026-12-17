@@ -15,7 +15,7 @@ export function useStartRestore(options?: { onSuccess?: () => void }) {
 
   const { vaultId } = useVaultId();
   const { sourceId } = useSourceId();
-  const { queryKeys } = useQueryKey();
+  const { accountId, queryKeys } = useQueryKey();
 
   return useMutation({
     mutationKey: ["file", "restore"],
@@ -27,41 +27,43 @@ export function useStartRestore(options?: { onSuccess?: () => void }) {
         | {
             variant: "directory";
             objectId: string;
+            label?: string;
             values: ZRestoreDirectoryType;
           },
     ) => {
-      if (!vaultId || !sourceId)
+      if (!accountId || !vaultId || !sourceId)
         throw new CustomError("MISSING_REQUIRED_VALUE");
 
       if (options.variant === "single")
         return await window.electron.vault.restore.single({
+          accountId,
           vaultId,
-          sourceId,
           item: options.item,
           dialogTitle: t("single.dialog.title"),
         });
 
       if (options.variant === "multiple")
         return await window.electron.vault.restore.multiple({
+          accountId,
           vaultId,
-          sourceId,
           items: options.items,
           dialogTitle: t("multiple.dialog.title"),
         });
 
       if (options.variant === "directory")
         return await window.electron.vault.restore.directory({
+          accountId,
           vaultId,
-          sourceId,
           options: options.values,
           objectId: options.objectId,
+          label: options.label,
         });
     },
     onError: showErrorToast,
     onSuccess: async (res) => {
       if (res !== true) return;
 
-      const queryKey = queryKeys.source.restores(vaultId, sourceId);
+      const queryKey = queryKeys.restores;
       // Discard any initial empty response that predates the new restore.
       await queryClient.cancelQueries({ queryKey });
       await queryClient.invalidateQueries({ queryKey });

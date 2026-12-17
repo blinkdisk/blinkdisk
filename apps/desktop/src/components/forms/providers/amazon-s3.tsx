@@ -1,32 +1,23 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ZAmazonS3ConfigType } from "@blinkdisk/schemas/providers";
-import { CreateVaultAlerts } from "@desktop/components/dialogs/create-vault/alerts";
-import { ProviderSubmitButton } from "@desktop/components/forms/providers/submit-button";
+import { StorageForm } from "@desktop/components/forms/providers/form";
 import { useAmazonS3Form } from "@desktop/hooks/forms/providers/use-amazon-s3-form";
-import type { VaultAction } from "@desktop/hooks/use-config-validation";
+import type { ProviderFormProps } from "@desktop/hooks/use-config-validation";
 
-export type AmazonS3FormProps = {
-  action: VaultAction;
-  config?: ZAmazonS3ConfigType;
-  onSubmit: (config: ZAmazonS3ConfigType) => void;
-};
+export type AmazonS3FormProps = ProviderFormProps<ZAmazonS3ConfigType>;
 
-export function AmazonS3Form({ action, config, onSubmit }: AmazonS3FormProps) {
+export function AmazonS3Form(props: AmazonS3FormProps) {
   const { t } = useAppTranslation("vault.providers.AMAZON_S3.fields");
 
-  const form = useAmazonS3Form({
-    action,
-    config,
-    onSubmit,
-  });
+  const { form, issue } = useAmazonS3Form(props);
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.handleSubmit(e);
-      }}
-      className="@container flex w-full flex-col gap-4 compact:gap-2.5"
+    <StorageForm
+      action={props.action}
+      form={form}
+      issue={issue}
+      onOpenExisting={props.onOpenExisting}
+      className="@container compact:gap-2.5"
     >
       <form.AppField name="endpoint">
         {(field) => (
@@ -90,8 +81,6 @@ export function AmazonS3Form({ action, config, onSubmit }: AmazonS3FormProps) {
           )}
         </form.AppField>
       </div>
-      <CreateVaultAlerts form={form} action={action} />
-      <ProviderSubmitButton action={action} form={form} />
-    </form>
+    </StorageForm>
   );
 }

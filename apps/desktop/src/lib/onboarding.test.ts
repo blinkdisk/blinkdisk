@@ -3,7 +3,6 @@ import {
   buildSuggestedFolders,
   folderPathKey,
   getBackupView,
-  getPathName,
   getPendingPaths,
   getPreviousView,
   getRetryFolders,
@@ -13,6 +12,7 @@ import {
   summarizeBackup,
   summarizeSelection,
 } from "@desktop/lib/onboarding";
+import { getPathName } from "@desktop/lib/source";
 
 const freshInstall = {
   record: undefined,

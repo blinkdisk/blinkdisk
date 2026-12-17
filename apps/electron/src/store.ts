@@ -1,3 +1,4 @@
+import type { BackupPausePreferences } from "@electron/backup-pause";
 import type { EncryptedString } from "@electron/encryption";
 import { globalConfigDirectory } from "@electron/path";
 import { initVaults } from "@electron/vault/manage";
@@ -26,6 +27,9 @@ export type GlobalStorageType = {
     theme: "system" | "dark" | "light";
     mode?: "basic" | "advanced";
     hideEmail?: boolean;
+    dismissedNotificationPrompt?: boolean;
+    developmentStartAtLogin?: boolean;
+    backupPause?: BackupPausePreferences;
   };
   passwords: {
     [vaultId: string]: EncryptedString;

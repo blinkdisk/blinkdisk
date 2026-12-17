@@ -7,7 +7,9 @@
     "refreshing": "Refreshing..."
   },
   "vaultMenu": {
-    "createVault": "Create vault"
+    "add": "Create or import a vault",
+    "createVault": "Create vault",
+    "importVault": "Import vault"
   },
   "accountListMenu": {
     "addAccount": "Add account"
@@ -68,8 +70,7 @@
     "description": "Some features may not work while your device is offline."
   },
   "localOnlyAlert": {
-    "title": "An off-site copy",
-    "description": "Keep a copy in CloudBlink in case you lose this computer or drive.",
+    "description": "Keep a copy online in case your computer or drive fails.",
     "button": "Explore CloudBlink",
     "dismiss": "Dismiss"
   },

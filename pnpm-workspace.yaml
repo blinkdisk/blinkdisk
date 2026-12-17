@@ -92,7 +92,6 @@ catalog:
   esbuild: '0.28.2'
   filesize: '^11.0.19'
   frimousse: '^0.3.0'
-  get-folder-size: '^5.0.0'
   hono: '4.13.11'
   i18next: '^26.3.3'
   i18next-browser-languagedetector: '^8.2.1'

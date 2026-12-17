@@ -1,38 +1,25 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ZGoogleCloudStorageConfigType } from "@blinkdisk/schemas/providers";
-import { CreateVaultAlerts } from "@desktop/components/dialogs/create-vault/alerts";
-import { ProviderSubmitButton } from "@desktop/components/forms/providers/submit-button";
+import { StorageForm } from "@desktop/components/forms/providers/form";
 import { useGoogleCloudStorageForm } from "@desktop/hooks/forms/providers/use-google-cloud-storage-form";
-import type { VaultAction } from "@desktop/hooks/use-config-validation";
+import type { ProviderFormProps } from "@desktop/hooks/use-config-validation";
 
-export type GoogleCloudStorageFormProps = {
-  action: VaultAction;
-  config?: ZGoogleCloudStorageConfigType;
-  onSubmit: (config: ZGoogleCloudStorageConfigType) => void;
-};
+export type GoogleCloudStorageFormProps =
+  ProviderFormProps<ZGoogleCloudStorageConfigType>;
 
-export function GoogleCloudStorageForm({
-  action,
-  config,
-  onSubmit,
-}: GoogleCloudStorageFormProps) {
+export function GoogleCloudStorageForm(props: GoogleCloudStorageFormProps) {
   const { t } = useAppTranslation(
     "vault.providers.GOOGLE_CLOUD_STORAGE.fields",
   );
 
-  const form = useGoogleCloudStorageForm({
-    action,
-    config,
-    onSubmit,
-  });
+  const { form, issue } = useGoogleCloudStorageForm(props);
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.handleSubmit(e);
-      }}
-      className="flex w-full flex-col gap-4"
+    <StorageForm
+      action={props.action}
+      form={form}
+      issue={issue}
+      onOpenExisting={props.onOpenExisting}
     >
       <div className="grid grid-cols-2 gap-3">
         <form.AppField name="bucket">
@@ -63,8 +50,6 @@ export function GoogleCloudStorageForm({
           />
         )}
       </form.AppField>
-      <CreateVaultAlerts form={form} action={action} />
-      <ProviderSubmitButton action={action} form={form} />
-    </form>
+    </StorageForm>
   );
 }

@@ -4,22 +4,22 @@ import {
   type ZSftpConfigType,
 } from "@blinkdisk/schemas/providers";
 import {
+  type ProviderFormProps,
   useConfigValidation,
-  type VaultAction,
 } from "@desktop/hooks/use-config-validation";
 
 export function useSftpForm({
   action,
   config,
   onSubmit,
-}: {
-  action: VaultAction;
-  config?: ZSftpConfigType;
-  onSubmit: (value: ZSftpConfigType) => void;
-}) {
-  const { onSubmitAsync } = useConfigValidation("SFTP", action);
+}: ProviderFormProps<ZSftpConfigType>) {
+  const { issue, ...validation } = useConfigValidation(
+    "SFTP",
+    action,
+    onSubmit,
+  );
 
-  return useAppForm({
+  const form = useAppForm({
     defaultValues: {
       host: "",
       user: "",
@@ -32,10 +32,9 @@ export function useSftpForm({
     } as ZSftpConfigType,
     validators: {
       onSubmit: ZSftpConfig,
-      onSubmitAsync,
     },
-    onSubmit: ({ value }) => {
-      onSubmit(value);
-    },
+    ...validation,
   });
+
+  return { form, issue };
 }

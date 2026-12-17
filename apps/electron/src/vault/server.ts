@@ -1,12 +1,18 @@
 import { spawn } from "node:child_process";
 import { existsSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
+import { env } from "node:process";
 import { createInterface } from "node:readline";
 import { VAULT_SERVER_START_TIMEOUT_MS } from "@blinkdisk/constants/vault";
 import { generateId } from "@blinkdisk/utils/id";
 import { tryCatch } from "@blinkdisk/utils/try-catch";
+import {
+  type BackupEvent,
+  handleBackupEvent,
+} from "@electron/backup-notifications";
 import { log } from "@electron/log";
 import { corePath, globalVaultDirectory } from "@electron/path";
+import type { BackupPauseMode } from "@electron/vault/backup-pause";
 import { vaultUnavailable } from "@electron/vault/error";
 import { fetchVault } from "@electron/vault/fetch";
 import { stopVaultProcess } from "@electron/vault/stop";
@@ -21,7 +27,10 @@ export function cancelPendingVaultStarts() {
   for (const fail of pendingStarts) fail("The app is shutting down");
 }
 
-export function startVaultServer(id: string) {
+export function startVaultServer(
+  id: string,
+  pauseMode: BackupPauseMode = "off",
+) {
   return new Promise<VaultServer>((res, rej) => {
     const cookies = new CookieJar();
 
@@ -47,7 +56,6 @@ export function startVaultServer(id: string) {
       "--tls-generate-cert",
       "--async-repo-connect",
       "--error-notifications=always",
-      "--kopiaui-notifications",
       `--auth-cookie-signing-key=${signingKey}`,
       "--shutdown-on-stdin",
       "--address=127.0.0.1:0",
@@ -59,7 +67,15 @@ export function startVaultServer(id: string) {
       resolve(globalVaultDirectory(), `${id}.config`),
     ];
 
-    const [process, error] = tryCatch(() => spawn(corePath(), args, {}));
+    const [process, error] = tryCatch(() =>
+      spawn(corePath(), args, {
+        env: {
+          ...env,
+          BLINKDISK_BACKUP_EVENTS: "1",
+          BLINKDISK_BACKUP_PAUSE: pauseMode,
+        },
+      }),
+    );
     if (error) {
       rej(
         vaultUnavailable(`Failed to start the backup engine: ${error.message}`),
@@ -149,7 +165,11 @@ export function startVaultServer(id: string) {
           // TODO: Clean up vault
           break;
 
-        // TODO: Handle notification events
+        case "BDC BACKUP EVENT":
+          handleBackupEvent(parsed.event);
+          break;
+
+        // Ignore legacy Kopia reports, which can include private paths.
         case "NOTIFICATION":
           break;
 
@@ -268,6 +288,7 @@ export type ParsedServerLine =
   | { key: "SERVER CERT SHA256"; value: string }
   | { key: "SERVER CERTIFICATE"; value: string; decoded: string }
   | { key: "BDC SPACE UPDATE"; value: string; parsed: unknown }
+  | { key: "BDC BACKUP EVENT"; event: BackupEvent }
   | { key: "BDC VAULT DELETED" }
   | { key: "NOTIFICATION" }
   | { key: "unknown"; raw: string }
@@ -301,6 +322,23 @@ export function parseServerLine(line: string): ParsedServerLine {
 
     case "BDC VAULT DELETED":
       return { key: "BDC VAULT DELETED" };
+
+    case "BDC BACKUP EVENT": {
+      const [source, status, id, ...extra] = value.split(" ");
+      if (
+        extra.length ||
+        !source ||
+        !/^[a-f0-9]{64}$/.test(source) ||
+        !id ||
+        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) ||
+        (status !== "FAILED" &&
+          status !== "PARTIAL" &&
+          status !== "SUCCESS" &&
+          status !== "REMOVED")
+      )
+        return null;
+      return { key, event: { source, status, id } };
+    }
 
     case "NOTIFICATION":
       return { key: "NOTIFICATION" };

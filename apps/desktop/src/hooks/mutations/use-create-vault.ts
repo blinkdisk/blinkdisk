@@ -8,7 +8,7 @@ import {
 } from "@blinkdisk/constants/vault";
 import { ZConfig, type ZConfigType } from "@blinkdisk/schemas/config";
 import type { ProviderConfig } from "@blinkdisk/schemas/providers";
-import type { ZCreateVaultType } from "@blinkdisk/schemas/vault";
+import { type ZCreateVaultType, ZVault } from "@blinkdisk/schemas/vault";
 import {
   CustomError,
   getErrorCode,
@@ -18,6 +18,10 @@ import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { generateId } from "@blinkdisk/utils/id";
 import { removeEmptyStrings } from "@blinkdisk/utils/object";
 import { tryCatch } from "@blinkdisk/utils/try-catch";
+import {
+  matchesVaultCoreId,
+  vaultCoreId,
+} from "@blinkdisk/utils/vault-core-id";
 import { useUpgradeDialog } from "@desktop/hooks/state/use-upgrade-dialog";
 import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useLogsnag } from "@desktop/hooks/use-logsnag";
@@ -26,6 +30,7 @@ import { getConfigCollection, getVaultCollection } from "@desktop/lib/db";
 import { convertPolicyToCore, defaultVaultPolicy } from "@desktop/lib/policy";
 import { telemetryErrorCode } from "@desktop/lib/telemetry-error";
 import { createTrpcClient, getAccountIdFromHash } from "@desktop/lib/trpc";
+import { vaultApi } from "@desktop/lib/vault";
 import {
   useIsMutating,
   useMutation,
@@ -36,6 +41,173 @@ import { usePostHog } from "posthog-js/react";
 export type CreateVaultResponse = {
   vaultId: string;
 };
+
+type VaultValues = Pick<ZCreateVaultType, "name" | "provider"> & {
+  password: string;
+  config: ProviderConfig;
+  importRepoId?: string;
+};
+type Provider = NonNullable<ReturnType<typeof getStorageProvider>>;
+
+async function prepareVault(
+  values: VaultValues,
+  provider: Provider,
+  vaultId: string,
+  coreId: string,
+  spaceId?: string,
+) {
+  const encrypted = await window.electron.vault.config.encrypt({
+    password: values.password,
+    config: removeEmptyStrings(values.config),
+  });
+  const createdAt = new Date().toISOString();
+  const config = ZConfig.parse({
+    id: generateId("Config"),
+    data: encrypted,
+    level: provider.level,
+    userName: window.electron.os.userName(vaultId),
+    hostName: window.electron.os.hostName(vaultId),
+    vaultId,
+    createdAt,
+  });
+  const identity = { id: vaultId, name: values.name, provider: provider.type };
+  return {
+    config,
+    connection: {
+      ...identity,
+      config: values.config,
+      password: values.password,
+    },
+    record: ZVault.parse({
+      ...identity,
+      coreId,
+      configLevel: provider.level,
+      spaceId,
+      status: "ACTIVE",
+      options: DEFAULT_VAULT_OPTIONS,
+      version: LATEST_VAULT_VERSION,
+      createdAt,
+    }),
+  };
+}
+
+function importError(error: unknown) {
+  const code = getErrorCode(error) ?? mapCoreErrorCode(error);
+  switch (code) {
+    case "NOT_ALLOWED":
+    case "INVALID_PASSWORD":
+    case "INCORRECT_VAULT":
+    case "VAULT_NOT_FOUND":
+    case "VAULT_ALREADY_EXISTS":
+    case "VAULT_SERVER_UNAVAILABLE":
+      return new CustomError(code);
+    case "REPOSITORY_ID_MISMATCH":
+      return new CustomError("INCORRECT_VAULT");
+    case "NOT_INITIALIZED":
+    case "PATH_NOT_FOUND":
+      return new CustomError("VAULT_NOT_FOUND");
+    case "ALREADY_CONNECTED":
+      return new CustomError("VAULT_ALREADY_EXISTS");
+    default:
+      return new CustomError("STORAGE_UNREACHABLE");
+  }
+}
+
+const pendingImports = new Set<string>();
+
+async function importVault(
+  values: VaultValues,
+  provider: Provider,
+  accountId: string,
+  expectedUniqueID: string,
+  currentAccount: () => boolean,
+) {
+  if (provider.type === "CLOUDBLINK") throw new CustomError("NOT_ALLOWED");
+  let coreId: string;
+  try {
+    if (!expectedUniqueID || btoa(atob(expectedUniqueID)) !== expectedUniqueID)
+      throw new Error();
+    coreId = vaultCoreId(expectedUniqueID);
+  } catch {
+    throw new CustomError("INCORRECT_VAULT");
+  }
+  if (!values.password) throw new CustomError("INVALID_PASSWORD");
+
+  const key = `${accountId}:${expectedUniqueID}`;
+  if (pendingImports.has(key)) throw new CustomError("VAULT_ALREADY_EXISTS");
+  pendingImports.add(key);
+  try {
+    const vaults = getVaultCollection(accountId);
+    const configs = getConfigCollection(accountId);
+    await Promise.all([vaults.isReady(), configs.isReady()]);
+    function checkAvailable() {
+      if (!currentAccount()) throw new CustomError("NOT_ALLOWED");
+      if (
+        vaults
+          .find({ status: "ACTIVE" })
+          .fetch()
+          .some((vault) => matchesVaultCoreId(vault.coreId, expectedUniqueID))
+      )
+        throw new CustomError("VAULT_ALREADY_EXISTS");
+    }
+
+    checkAvailable();
+    const validation = await window.electron.vault.validate({
+      type: provider.type,
+      config: values.config,
+      password: values.password,
+      probeOnly: true,
+      expectedUniqueID,
+    });
+    if (validation?.error || validation?.code || !validation?.uniqueID)
+      throw importError(validation);
+    if (validation.uniqueID !== expectedUniqueID)
+      throw new CustomError("INCORRECT_VAULT");
+
+    const vaultId = generateId("Vault");
+    const { connection, record, config } = await prepareVault(
+      values,
+      provider,
+      vaultId,
+      coreId,
+    );
+    checkAvailable();
+    // The target may be replaced even after password validation. The Core must
+    // verify its identity again when opening it. Import never applies policies.
+    const result = await window.electron.vault.connect({
+      ...connection,
+      expectedUniqueID,
+    });
+    if (result?.error === "ALREADY_CONNECTED")
+      throw new CustomError("VAULT_ALREADY_EXISTS");
+    if (!result || result.error || result.code) throw importError(result);
+    try {
+      // Older Electron/Core builds can return before the connection is ready.
+      if (result.connected !== true || !result.uniqueID)
+        throw new CustomError("VAULT_SERVER_UNAVAILABLE");
+      if (result.uniqueID !== expectedUniqueID)
+        throw new CustomError("INCORRECT_VAULT");
+      checkAvailable();
+      await window.electron.vault.password.set({
+        vaultId,
+        password: values.password,
+      });
+      checkAvailable();
+      vaults.insert(record);
+    } catch (error) {
+      // Disconnect only the unpublished local client. Never delete repository data.
+      await tryCatch(vaultApi(vaultId).post("/api/v1/repo/disconnect"));
+      throw error;
+    }
+    configs.insert(config);
+    return { vaultId };
+  } catch (error) {
+    // Provider errors can contain private paths, credentials or filenames.
+    throw importError(error);
+  } finally {
+    pendingImports.delete(key);
+  }
+}
 
 function creationKey(accountId?: string) {
   return ["vault", "create", accountId];
@@ -67,39 +239,36 @@ export function useCreateVault(
         ? "always"
         : "online",
     mutationKey: creationKey(accountId),
-    mutationFn: async (
-      values: Pick<ZCreateVaultType, "name" | "provider"> & {
-        password: string;
-        config: ProviderConfig;
-      },
-    ) => {
+    mutationFn: async (values: VaultValues) => {
       if (!accountId || !currentAccount()) throw new CustomError("NOT_ALLOWED");
       const provider = getStorageProvider(values.provider);
 
       if (!provider) throw new Error("Invalid provider");
 
-      let initialised = false;
-      let coreId: string | undefined;
+      if (values.importRepoId !== undefined)
+        return importVault(
+          values,
+          provider,
+          accountId,
+          values.importRepoId,
+          currentAccount,
+        );
+
       if (provider.type !== "CLOUDBLINK") {
         const validation = await window.electron.vault.validate({
           type: provider.type,
           config: values.config,
-          password: values.password,
+          probeOnly: true,
         });
 
-        if (validation.code === "INVALID_PASSWORD")
-          throw new CustomError("INVALID_PASSWORD");
-        if (validation.code !== "NOT_INITIALIZED" && !validation.uniqueID)
+        if (validation?.uniqueID || validation?.code === "ALREADY_INITIALIZED")
+          throw new CustomError("VAULT_ALREADY_EXISTS");
+        if (
+          validation?.code !== "NOT_INITIALIZED" ||
+          validation.uniqueID !== undefined
+        )
           throw new CustomError("STORAGE_UNREACHABLE");
-
-        initialised = !!validation.uniqueID;
-        if (validation.uniqueID) {
-          coreId = atob(validation.uniqueID);
-          if (
-            getVaultCollection(accountId).findOne({ coreId, status: "ACTIVE" })
-          )
-            throw new CustomError("VAULT_ALREADY_EXISTS");
-        }
+        if (!currentAccount()) throw new CustomError("NOT_ALLOWED");
       }
 
       let vaultId: string;
@@ -137,68 +306,36 @@ export function useCreateVault(
 
       let config: ZConfigType;
       try {
-        const encryptedConfig = await window.electron.vault.config.encrypt({
-          password: values.password,
-          config: removeEmptyStrings(values.config),
-        });
-
-        const createdAt = new Date().toISOString();
-        config = ZConfig.parse({
-          id: generateId("Config"),
-          data: encryptedConfig,
-          level: provider.level,
-          userName: window.electron.os.userName(vaultId),
-          hostName: window.electron.os.hostName(vaultId),
+        const prepared = await prepareVault(
+          values,
+          provider,
           vaultId,
-          createdAt,
+          vaultId,
+          spaceId,
+        );
+        config = prepared.config;
+        if (!cloud && !currentAccount()) throw new CustomError("NOT_ALLOWED");
+        const result = await window.electron.vault.create({
+          vault: {
+            ...prepared.connection,
+            options: DEFAULT_VAULT_OPTIONS,
+            ...(cloudBlinkToken ? { token: cloudBlinkToken } : {}),
+          },
+          userPolicy: {},
+          globalPolicy: convertPolicyToCore(defaultVaultPolicy),
         });
-
-        const vault = {
-          id: vaultId,
-          name: values.name,
-          provider: provider.type,
-          config: values.config,
-          password: values.password,
-        };
-
-        if (initialised) {
-          const result = await window.electron.vault.connect(vault);
-          if (
-            (result.error || result.code) &&
-            result.error !== "ALREADY_CONNECTED" &&
-            result.code !== "ALREADY_CONNECTED"
-          )
-            throw new Error(result.error || result.code);
-        } else {
-          const result = await window.electron.vault.create({
-            vault: {
-              ...vault,
-              options: DEFAULT_VAULT_OPTIONS,
-              ...(cloudBlinkToken ? { token: cloudBlinkToken } : {}),
-            },
-            userPolicy: {},
-            globalPolicy: convertPolicyToCore(defaultVaultPolicy),
-          });
-          if (result.error) throw new Error(result.error);
-        }
+        const code = getErrorCode(result);
+        if (code === "ALREADY_INITIALIZED" || code === "ALREADY_CONNECTED")
+          throw new CustomError("VAULT_ALREADY_EXISTS");
+        if (!result || result.error || code)
+          throw new CustomError("STORAGE_UNREACHABLE");
 
         // Cache credentials before publishing a vault to sync.
         await window.electron.vault.password.set({
           vaultId,
           password: values.password,
         });
-        getVaultCollection(accountId).insert({
-          id: vaultId,
-          name: values.name,
-          provider: provider.type,
-          coreId: coreId || vaultId,
-          configLevel: provider.level,
-          spaceId,
-          status: "ACTIVE",
-          options: DEFAULT_VAULT_OPTIONS,
-          version: LATEST_VAULT_VERSION,
-          createdAt,
-        });
+        getVaultCollection(accountId).insert(prepared.record);
       } catch (error) {
         // Only roll back this attempt's newly provisioned, empty cloud vault.
         if (cloud) await tryCatch(cloud.deleteVault.mutate({ vaultId }));
@@ -225,7 +362,7 @@ export function useCreateVault(
       return { vaultId };
     },
     onError: (error, values) => {
-      if (!currentAccount()) return;
+      if (!currentAccount() || values.importRepoId !== undefined) return;
       const code = getErrorCode(error) || mapCoreErrorCode(error);
 
       posthog.capture("vault_create_failed", {

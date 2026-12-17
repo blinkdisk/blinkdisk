@@ -345,6 +345,18 @@ describe("authenticateToken", () => {
     expect(mocks.captureException).not.toHaveBeenCalled();
   });
 
+  it("asks for a fresh code if the app restarted after opening the browser", async () => {
+    mocks.authenticate.mockRejectedValueOnce(
+      new Error("Code verifier not found."),
+    );
+    expect(await tryAuthenticateToken({ token: "code" })).toEqual({
+      ok: false,
+      reason: "invalidCode",
+    });
+    expect(mocks.storeSet).not.toHaveBeenCalled();
+    expect(mocks.captureException).not.toHaveBeenCalled();
+  });
+
   it("distinguishes a failed fetch from a collection TypeError", async () => {
     mocks.authenticate.mockRejectedValueOnce(new TypeError("fetch failed"));
     expect(await tryAuthenticateToken({ token: "code" })).toEqual({

@@ -26,7 +26,10 @@ describe("final destination check", () => {
     });
     client = new QueryClient();
     function Probe() {
-      form = useRestoreDirectoryForm({ objectId: "folder" });
+      form = useRestoreDirectoryForm({
+        objectId: "folder",
+        label: "Documents",
+      });
       return null;
     }
     renderToStaticMarkup(
@@ -76,6 +79,7 @@ describe("final destination check", () => {
     await form.handleSubmit();
     expect(startRestore).toHaveBeenCalledExactlyOnceWith({
       variant: "directory",
+      label: "Documents",
       objectId: "folder",
       values: expect.objectContaining({
         directoryPath: destination,

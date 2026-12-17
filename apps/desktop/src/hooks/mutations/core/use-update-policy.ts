@@ -7,6 +7,7 @@ import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
 import { convertPolicyToCore } from "@desktop/lib/policy";
 import {
   type PolicyTarget,
+  policyEndpoint,
   policyTargetId,
   policyTargetToKopiaParams,
 } from "@desktop/lib/policy-target";
@@ -37,7 +38,7 @@ export function useUpdatePolicy({
       if (!vaultId || !target) throw new CustomError("MISSING_REQUIRED_VALUE");
 
       await vaultApi(vaultId).put(
-        "/api/v1/policy",
+        policyEndpoint(target),
         convertPolicyToCore(values),
         {
           params: policyTargetToKopiaParams(target),

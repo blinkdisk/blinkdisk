@@ -7,6 +7,10 @@ import { getAccountCache } from "@electron/cache";
 import { collections } from "@electron/db";
 import { log } from "@electron/log";
 import { getHostName, getUserName } from "@electron/profile";
+import {
+  getVaultPauseMode,
+  trackVaultPause,
+} from "@electron/vault/backup-pause";
 import { asVaultError, vaultUnavailable } from "@electron/vault/error";
 import { fetchVault } from "@electron/vault/fetch";
 import { mapConfigFields, mapProviderType } from "@electron/vault/mapping";
@@ -22,7 +26,12 @@ import { stopValidationVault } from "@electron/vault/validate";
 export const vaults: Record<string, VaultInstance> = Object.create(null);
 const vaultStartupStates = new Map<string, "STARTING" | "FAILED">();
 
-type RepoResponse = { error?: string; code?: string };
+type RepoResponse = {
+  error?: string;
+  code?: string;
+  connected?: boolean;
+  uniqueID?: string;
+};
 const launches = new Map<string, Promise<RepoResponse>>();
 const configuring = new Set<VaultInstance>();
 let generation = 0;
@@ -36,6 +45,7 @@ function stopWorker(vault: VaultInstance) {
 // Serialize them per vault, including any initial repository request.
 function withVault(
   id: string,
+  provider: StorageProviderType,
   configure?: (vault: VaultInstance) => Promise<unknown>,
 ) {
   const startedIn = generation;
@@ -47,16 +57,18 @@ function withVault(
       if (startedIn !== generation) throw vaultUnavailable();
     }
     const existing = vaults[id];
+    const startupMode = getVaultPauseMode(provider);
     const vault: VaultInstance = existing ?? {
       id,
       status: "STARTING",
-      server: await startVaultServer(id),
+      server: await startVaultServer(id, startupMode),
     };
     const child = vault.server.process;
     const exited = () => child.exitCode != null || child.signalCode != null;
 
     try {
       if (startedIn !== generation || exited()) throw vaultUnavailable();
+      if (!existing) trackVaultPause(vault, provider, startupMode);
       if (!existing && configure) configuring.add(vault);
       const response = configure
         ? ((await configure(vault)) as RepoResponse)
@@ -102,11 +114,11 @@ export async function createVault(payload: {
   };
   userPolicy: object;
   globalPolicy: object;
-}): Promise<{ error?: string }> {
+}): Promise<RepoResponse> {
   const options = payload.vault.options;
 
   try {
-    return await withVault(payload.vault.id, (vault) =>
+    return await withVault(payload.vault.id, payload.vault.provider, (vault) =>
       fetchVault(vault, {
         method: "POST",
         path: "/api/v1/repo/create",
@@ -145,7 +157,7 @@ export async function createVault(payload: {
       }),
     );
   } catch (e) {
-    log.error("Failed to create vault", e);
+    log.error("Failed to create vault");
     throw asVaultError(e);
   }
 }
@@ -158,6 +170,7 @@ export async function connectVault({
   provider,
   token,
   version,
+  expectedUniqueID,
 }: {
   id: string;
   name: string;
@@ -166,13 +179,15 @@ export async function connectVault({
   password: string;
   version?: number;
   token?: string | null;
+  expectedUniqueID?: string;
 }) {
   try {
-    return await withVault(id, (vault) =>
-      fetchVault(vault, {
+    return await withVault(id, provider, async (vault) => {
+      const response = (await fetchVault(vault, {
         method: "POST",
         path: "/api/v1/repo/connect",
         data: {
+          ...(expectedUniqueID !== undefined && { expectedUniqueID }),
           clientOptions: {
             description: name,
             username: getUserName(id),
@@ -184,8 +199,21 @@ export async function connectVault({
           },
           password,
         },
-      }),
-    );
+      })) as RepoResponse;
+      if (
+        expectedUniqueID !== undefined &&
+        !response?.error &&
+        !response?.code
+      ) {
+        if (response?.connected !== true) throw vaultUnavailable();
+        if (!expectedUniqueID || response.uniqueID !== expectedUniqueID)
+          return {
+            error: "The selected repository has changed",
+            code: "REPOSITORY_ID_MISMATCH",
+          };
+      }
+      return response;
+    });
   } catch (e) {
     const error = asVaultError(e);
     return { error: error.message, code: error.code };
@@ -210,9 +238,9 @@ export function retryVault(id: string) {
   return initVaults(id);
 }
 
-function getActiveVaultIds() {
+function getActiveVaults() {
   const accounts = getAccountCache();
-  const ids = new Set<string>();
+  const providers = new Map<string, StorageProviderType>();
   for (const [accountId, collection] of Object.entries(collections)) {
     if (
       accountId !== LOCAL_ACCOUNT_ID &&
@@ -220,13 +248,13 @@ function getActiveVaultIds() {
     )
       continue;
     const active = collection.vault.find({ status: "ACTIVE" }).fetch();
-    for (const vault of active) ids.add(vault.id);
+    for (const vault of active) providers.set(vault.id, vault.provider);
   }
-  return ids;
+  return providers;
 }
 
 async function reconcileVaults(startedIn: number, vaultId?: string) {
-  const active = getActiveVaultIds();
+  const active = getActiveVaults();
 
   // Prune before awaiting launches. A newly connected vault may be added
   // while a different engine is starting and won't be in this snapshot.
@@ -237,13 +265,13 @@ async function reconcileVaults(startedIn: number, vaultId?: string) {
     if (!active.has(id)) vaultStartupStates.delete(id);
   }
 
-  for (const id of active) {
+  for (const [id, provider] of active) {
     if (vaultId && id !== vaultId) continue;
     if (vaults[id]) continue;
 
     vaultStartupStates.set(id, "STARTING");
     try {
-      await withVault(id);
+      await withVault(id, provider);
     } catch (error) {
       if (startedIn !== generation) return;
       vaultStartupStates.set(id, "FAILED");

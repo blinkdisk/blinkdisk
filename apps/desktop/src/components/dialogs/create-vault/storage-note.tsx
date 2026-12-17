@@ -21,6 +21,15 @@ export function CloudBlinkStorageNote() {
 
   if (!space)
     return t(subscription && space === null ? "missingStorage" : "managed");
+  if (space.trialEndsAt) {
+    const end = new Date(space.trialEndsAt);
+    if (end.getTime() <= Date.now()) return t("trialExpired");
+    if (space.capacity <= space.used) return t("trialFull");
+    return t("activeTrial", {
+      trialDays: TRIAL_DAYS,
+      trialStorage: formatSize(space.capacity),
+    });
+  }
   if (space.capacity <= space.used) return t("noSpace");
   return t("available", { size: formatSize(space.capacity - space.used) });
 }

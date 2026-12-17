@@ -12,10 +12,12 @@ import {
   getDefinedFields,
 } from "@desktop/lib/policy";
 import {
+  type KopiaPolicyTarget,
   type PolicyTarget,
+  parseKopiaPolicyTarget,
+  policyEndpoint,
   policyTargetId,
   policyTargetToKopiaParams,
-  policyTargetToResolveParams,
 } from "@desktop/lib/policy-target";
 import { vaultApi } from "@desktop/lib/vault";
 import { useQuery } from "@tanstack/react-query";
@@ -33,23 +35,25 @@ export function usePolicy(target: PolicyTarget | null | undefined) {
 
   return useQuery({
     networkMode: "always",
+    gcTime: target?.kind === "DRAFT_SOURCE" ? 0 : undefined,
     refetchOnReconnect: true,
     queryKey: queryKeys.policy.target(vaultId, targetId),
     queryFn: async () => {
       if (!vaultId || !target) return null;
 
+      const params = policyTargetToKopiaParams(target);
       const [definedRes, definedError] = await tryCatch(
         vaultApi(vaultId).get<CorePolicy & { code?: string }>(
-          "/api/v1/policy",
-          {
-            params: policyTargetToKopiaParams(target),
-          },
+          policyEndpoint(target),
+          { params },
         ),
       );
 
       const definedErrorCode = getErrorCode(definedError);
 
       if (definedError && definedErrorCode !== "NOT_FOUND") throw definedError;
+      if (definedErrorCode === "NOT_FOUND" && target.kind === "DRAFT_SOURCE")
+        return null;
 
       const fallbackDefined =
         target.kind === "GLOBAL" ? defaultVaultPolicy : emptyPolicy;
@@ -67,6 +71,8 @@ export function usePolicy(target: PolicyTarget | null | undefined) {
           target,
           defined,
           effective: defined,
+          pausedHere: !!definedCore?.paused,
+          pauseOrigin: definedCore?.paused ? target : undefined,
           definedFields: getDefinedFields(defined),
         };
       }
@@ -74,15 +80,14 @@ export function usePolicy(target: PolicyTarget | null | undefined) {
       const res = await vaultApi(vaultId).post<{
         defined: CorePolicy;
         effective: CorePolicy;
+        definition?: { paused?: KopiaPolicyTarget };
       }>(
         "/api/v1/policy/resolve",
         {
           ...(target.kind === "DRAFT_SOURCE" ? { updates: definedCore } : {}),
           numUpcomingSnapshotTimes: 0,
         },
-        {
-          params: policyTargetToResolveParams(target),
-        },
+        { params },
       );
 
       const effective = convertPolicyFromCore(res.data.effective);
@@ -92,6 +97,11 @@ export function usePolicy(target: PolicyTarget | null | undefined) {
         target,
         defined,
         effective,
+        pausedHere: !!res.data.defined?.paused,
+        pauseOrigin:
+          res.data.effective.paused && res.data.definition?.paused
+            ? parseKopiaPolicyTarget(res.data.definition.paused)
+            : undefined,
         definedFields: getDefinedFields(defined),
       };
     },

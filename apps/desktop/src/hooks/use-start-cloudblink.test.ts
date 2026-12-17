@@ -157,6 +157,77 @@ describe("starting CloudBlink", () => {
     expectCloudBlink();
   });
 
+  it.each([
+    true,
+    false,
+  ])("goes to the CloudBlink list after import sign-in, even with local vaults (online vaults %s)", async (hasVaults) => {
+    session.hasOnlineVaults = hasVaults;
+    useCreateVaultDialog().openImportVault();
+    await useAuthDialog().openAuthDialog("login", "cloudblink-import");
+    await useAuthDialog().openAuthDialog("login");
+    await signIn();
+    expect(session.navigate).toHaveBeenLastCalledWith({
+      to: "/$accountId",
+      params: { accountId: "acc" },
+      replace: true,
+    });
+    expect(useCreateVaultDialog()).toMatchObject({
+      isOpen: true,
+      options: { step: "CLOUD_VAULTS", importOrigin: "direct" },
+    });
+    expect(useMoveVaultsDialog().isOpen).toBe(false);
+  });
+
+  it("keeps onboarding open until a linked vault is selected", async () => {
+    startOnboarding();
+    useCreateVaultDialog().openImportVault();
+    useCreateVaultDialog().setOptions({ step: "CLOUD_ACCOUNTS" });
+    await useAuthDialog().openAuthDialog("login", "cloudblink-import");
+    await signIn();
+    expect(session.navigate).toHaveBeenCalledExactlyOnceWith({
+      to: "/onboarding/$accountId",
+      params: { accountId: "acc" },
+      replace: true,
+    });
+    expect(session.set).toHaveBeenCalledExactlyOnceWith(
+      "currentAccountId",
+      "acc",
+    );
+    expect(useOnboarding().view).toBe("welcome");
+    expect(useCreateVaultDialog().options.step).toBe("CLOUD_VAULTS");
+  });
+
+  it("ignores an import sign-in after the user goes on to configure a different provider", async () => {
+    useCreateVaultDialog().openImportVault();
+    await useAuthDialog().openAuthDialog("login", "cloudblink-import");
+    useCreateVaultDialog().setOptions({ step: "CONFIG", provider: "WEBDAV" });
+    await signIn();
+    expect(session.navigate).not.toHaveBeenCalled();
+    expect(useCreateVaultDialog().options.step).toBe("CONFIG");
+  });
+
+  it("keeps storage selection open if an import sign-in is dismissed", async () => {
+    useCreateVaultDialog().openImportVault();
+    await useAuthDialog().openAuthDialog("login", "cloudblink-import");
+    useAuthDialog().setIsOpen(false);
+    await signIn();
+    expect(session.navigate).not.toHaveBeenCalled();
+    expect(useCreateVaultDialog().options.step).toBe("PROVIDER");
+  });
+
+  it("returns to the import picker if the chosen account fails to open", async () => {
+    session.ready.mockRejectedValueOnce(new Error("Unavailable"));
+    useCreateVaultDialog().openImportVault();
+    await useAuthDialog().openAuthDialog("login", "cloudblink-import");
+    await signIn();
+    expect(session.error).toHaveBeenCalledWith("switchError");
+    expect(useCreateVaultDialog()).toMatchObject({
+      isOpen: true,
+      options: { step: "PROVIDER", importOrigin: "direct" },
+    });
+    expect(useMoveVaultsDialog().isOpen).toBe(false);
+  });
+
   it("preserves the regular move prompt after canceling and signing in separately", async () => {
     useStartCloudBlink().startCloudBlink();
     useAuthDialog().setIsOpen(false);

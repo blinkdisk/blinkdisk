@@ -12,7 +12,11 @@ export function estimateBackupFit(
   space?: ComparisonSpace | null,
 ) {
   if (!health || health.isUnavailable) return { state: "unavailable" } as const;
-  if (health.hasPending || health.sourcesWithIssues)
+  if (
+    health.hasPending ||
+    health.sourcesWithIssues ||
+    health.hasUnknownPausedSize
+  )
     return { state: "partial" } as const;
   if (
     !health.latest ||

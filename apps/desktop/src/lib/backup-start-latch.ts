@@ -3,7 +3,10 @@ import { Store } from "@tanstack/react-store";
 
 const BACKUP_START_TIMEOUT_MS = 30_000;
 
-type BackupStartSource = Pick<CoreSourceItem, "id" | "status"> & {
+export type BackupStartSource = Pick<
+  CoreSourceItem,
+  "id" | "status" | "policyPaused"
+> & {
   lastSnapshot?: { id: string };
   lastSnapshotTask?: { id: string };
   lastBackupOutcome?: { id: string };
@@ -52,7 +55,9 @@ export function createBackupStartLatch() {
         if (!target) continue;
 
         if (
+          source.policyPaused ||
           source.status === "PENDING" ||
+          source.status === "PAUSED" ||
           source.status === "UPLOADING" ||
           (source.lastBackupOutcome?.id !== undefined &&
             source.lastBackupOutcome.id !== target.outcomeId) ||

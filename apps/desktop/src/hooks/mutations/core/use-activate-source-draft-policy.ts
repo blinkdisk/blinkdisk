@@ -5,6 +5,7 @@ import { tryCatch } from "@blinkdisk/utils/try-catch";
 import { useSpace } from "@desktop/hooks/queries/use-space";
 import { useVault } from "@desktop/hooks/queries/use-vault";
 import { useAccountId } from "@desktop/hooks/use-account-id";
+import { useLocalProfile } from "@desktop/hooks/use-local-profile";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
 import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
@@ -36,8 +37,13 @@ export function useActivateSourceDraftPolicy({
   const { vaultId } = useVaultId();
   const { data: vault } = useVault();
   const { data: space } = useSpace();
+  const { localHostName, localUserName } = useLocalProfile();
+  const canActivate =
+    !!target &&
+    target.hostName === localHostName &&
+    target.userName === localUserName;
 
-  return useMutation({
+  const { mutateAsync, isPending } = useMutation({
     networkMode: "always",
     mutationKey: ["core", "source", "policy", "draft", "activate"],
     mutationFn: async ({
@@ -51,6 +57,7 @@ export function useActivateSourceDraftPolicy({
 
       if (!accountId || !vaultId || !draftTarget)
         throw new CustomError("MISSING_REQUIRED_VALUE");
+      if (!canActivate) throw new CustomError("NOT_ALLOWED");
 
       if (!force && space && vault && vault.provider === "CLOUDBLINK") {
         const [size] = await tryCatch(
@@ -63,22 +70,15 @@ export function useActivateSourceDraftPolicy({
         }
       }
 
-      await vaultApi(vaultId).post("/api/v1/sources", {
-        path: draftTarget.path,
-        createSnapshot: false,
-        policy: convertPolicyToCore(policy),
+      await vaultApi(vaultId).post(
+        "/api/v1/policy/draft/activate",
+        convertPolicyToCore(policy),
+        { params: policyTargetToKopiaParams(draftTarget) },
+      );
+      await invalidateVaultSources(queryClient, queryKeys, vaultId, {
+        policies: true,
+        refetchTargets: false,
       });
-
-      // Creating the source succeeded even if removing its draft fails.
-      try {
-        await vaultApi(vaultId).delete("/api/v1/policy", {
-          params: policyTargetToKopiaParams(draftTarget),
-        });
-      } finally {
-        await invalidateVaultSources(queryClient, queryKeys, vaultId, {
-          policies: true,
-        });
-      }
 
       const id = buildSourceId({
         device: draftTarget.hostName,
@@ -117,4 +117,6 @@ export function useActivateSourceDraftPolicy({
       onSuccess?.();
     },
   });
+
+  return { mutateAsync, isPending, canActivate };
 }

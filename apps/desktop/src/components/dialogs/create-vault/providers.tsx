@@ -1,22 +1,35 @@
 import type { StorageProviderType } from "@blinkdisk/constants/providers";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Input } from "@blinkdisk/ui/input";
+import { Loader } from "@blinkdisk/ui/loader";
 import { cn } from "@blinkdisk/utils/class";
 import { providerIcons } from "@desktop/components/icons/providers";
 import { useProviderSearch } from "@desktop/hooks/use-provider-search";
-import { SearchIcon, SearchXIcon, XIcon } from "lucide-react";
+import { ArrowRightIcon, SearchIcon, SearchXIcon, XIcon } from "lucide-react";
 import { useRef } from "react";
 
 export type CreateVaultProvidersProps = {
   selectProvider: (provider: StorageProviderType) => void;
+  cloudBlink?: {
+    description: string;
+    label: string;
+    onSelect?: () => void;
+  };
 };
 
 export function CreateVaultProviders({
   selectProvider,
+  cloudBlink,
 }: CreateVaultProvidersProps) {
   const { t } = useAppTranslation("vault.createDialog.providers");
   const { search, setSearch, filteredProviders } = useProviderSearch();
   const searchInput = useRef<HTMLInputElement>(null);
+  const query = search.toLowerCase().replace(/\s/g, "");
+  const showCloudBlink =
+    cloudBlink &&
+    ["cloudblink", "blinkdisk", "account", "signin"].some((keyword) =>
+      keyword.includes(query),
+    );
 
   function clearSearch() {
     setSearch("");
@@ -34,11 +47,10 @@ export function CreateVaultProviders({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           onKeyDown={(event) => {
-            if (
-              event.key === "Enter" &&
-              !event.nativeEvent.isComposing &&
-              filteredProviders.length === 1
-            ) {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            if (showCloudBlink) {
+              if (!filteredProviders.length) cloudBlink.onSelect?.();
+            } else if (filteredProviders.length === 1) {
               const provider = filteredProviders[0];
               if (provider) selectProvider(provider.type);
             }
@@ -56,7 +68,43 @@ export function CreateVaultProviders({
           </button>
         )}
       </div>
-      <div className="-m-1 flex h-[min(27rem,58vh)] min-h-0 flex-col gap-5 overflow-y-auto p-1 compact:gap-3">
+      <div
+        className={cn(
+          "-m-1 flex min-h-0 flex-col gap-5 overflow-y-auto p-1 compact:gap-3",
+          cloudBlink ? "h-131 compact:h-96" : "h-[min(27rem,58vh)]",
+        )}
+      >
+        {showCloudBlink && (
+          <button
+            type="button"
+            className="bg-card hover:border-primary/40 hover:bg-accent/50 grid shrink-0 grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 rounded-xl border p-3.5 text-left transition-colors @md:grid-cols-[auto_1fr_auto] compact:py-2"
+            onClick={cloudBlink.onSelect}
+            disabled={!cloudBlink.onSelect}
+          >
+            <span aria-hidden="true">
+              <providerIcons.CLOUDBLINK className="size-9 compact:size-7" />
+            </span>
+            <span className="grid min-w-0 gap-0.5">
+              <span className="font-semibold">
+                {t("vault:providers.CLOUDBLINK.name")}
+              </span>
+              <span
+                className="text-muted-foreground text-[13px] leading-[1.4] [overflow-wrap:anywhere]"
+                aria-live="polite"
+              >
+                {cloudBlink.description}
+              </span>
+            </span>
+            <span className="bg-secondary col-start-2 inline-flex items-center gap-2 justify-self-start rounded-lg border px-3 py-2 text-[13px] font-medium shadow-xs @md:col-start-3 compact:py-1.5">
+              {cloudBlink.label}
+              {cloudBlink.onSelect ? (
+                <ArrowRightIcon className="size-3.5" />
+              ) : (
+                <Loader small />
+              )}
+            </span>
+          </button>
+        )}
         <ProviderGroup
           title={t("drives")}
           providers={filteredProviders.filter((provider) => provider.local)}
@@ -68,7 +116,7 @@ export function CreateVaultProviders({
           providers={filteredProviders.filter((provider) => !provider.local)}
           selectProvider={selectProvider}
         />
-        {!filteredProviders.length && (
+        {!showCloudBlink && !filteredProviders.length && (
           <div
             role="status"
             className="m-auto flex flex-col items-center gap-2 p-5 text-center"
@@ -89,7 +137,8 @@ export function CreateVaultProviders({
   );
 }
 
-type ProviderGroupProps = CreateVaultProvidersProps & {
+type ProviderGroupProps = {
+  selectProvider: CreateVaultProvidersProps["selectProvider"];
   title: string;
   providers: ReturnType<typeof useProviderSearch>["filteredProviders"];
   local?: boolean;

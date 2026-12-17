@@ -13,12 +13,14 @@ type WelcomeSceneProps = {
   title: string;
   description: string;
   children: ReactNode;
+  secondaryAction?: ReactNode;
 };
 
 export function WelcomeScene({
   title,
   description,
   children,
+  secondaryAction,
 }: WelcomeSceneProps) {
   const { t } = useAppTranslation("onboarding.welcome.facts");
   const { heading, descriptionId } = useStepHeading();
@@ -30,7 +32,7 @@ export function WelcomeScene({
         className="scene-valley absolute inset-x-0 bottom-0 -z-10"
       />
       <Logo className="absolute left-9 top-7 h-5" />
-      <div className="animate-in fade-in zoom-in-75 duration-500 motion-reduce:animate-none">
+      <div className="animate-in fade-in zoom-in-75 flex duration-500 motion-reduce:animate-none">
         <Artwork
           name="folder"
           className="size-[clamp(4rem,13vh,8.5rem)] transition-transform duration-300 motion-safe:hover:-rotate-6 motion-safe:hover:scale-105"
@@ -54,9 +56,10 @@ export function WelcomeScene({
       </OnboardingSection>
       <OnboardingSection
         order={2}
-        className="mt-[clamp(1.25rem,3.8vh,2.5rem)] flex items-center justify-center gap-3"
+        className="mt-[clamp(1.25rem,3.8vh,2.5rem)] flex flex-col items-center gap-2"
       >
-        {children}
+        <div className="flex items-center justify-center gap-3">{children}</div>
+        {secondaryAction}
       </OnboardingSection>
       <OnboardingSection
         order={3}

@@ -16,6 +16,10 @@ import { FilesSettings } from "@desktop/components/policy/files";
 import { focusFormError } from "@desktop/components/policy/form-focus";
 import { RetentionSettings } from "@desktop/components/policy/retention";
 import { ScheduleSettings } from "@desktop/components/policy/schedule";
+import {
+  activeSubLink,
+  navLinkColors,
+} from "@desktop/components/sidebar/navigation";
 import { SourceCard } from "@desktop/components/sources/card";
 import { SourceGeneralSettings } from "@desktop/components/sources/general-settings";
 import {
@@ -29,11 +33,10 @@ import {
   type CoreSourceItem,
   useSourceList,
 } from "@desktop/hooks/queries/core/use-source-list";
+import { useCreateSourceDialog } from "@desktop/hooks/state/use-create-source-dialog";
 import { useAppStorage } from "@desktop/hooks/use-app-storage";
 import { useLocalProfile } from "@desktop/hooks/use-local-profile";
 import {
-  getRealPolicyUserName,
-  isDraftPolicyUserName,
   isPolicyTargetEqual,
   type PolicySearch,
   type PolicyTarget,
@@ -47,8 +50,10 @@ import {
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ChevronRightIcon,
+  CirclePauseIcon,
   FileIcon,
   FolderIcon,
+  ListChecksIcon,
   MonitorIcon,
   PlusIcon,
   SaveIcon,
@@ -107,21 +112,25 @@ function RouteComponent() {
     [search],
   );
 
-  const selectTarget = (target: PolicyTarget) =>
+  const selectTarget = (target: PolicyTarget, replace = false) =>
     navigate({
       search: policyTargetToSearch(target),
+      replace,
     });
 
   return (
     <div
       key={JSON.stringify([accountId, vaultId])}
-      className="ph-no-capture ph-mask app-page mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-cols-[clamp(11.5rem,20vw,17rem)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-5 compact:pt-4 compact:pb-0 xl:gap-x-8"
+      className="ph-no-capture ph-mask app-page grid min-h-0 flex-1 grid-cols-[clamp(11.5rem,20vw,17rem)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-5 compact:pb-0 xl:gap-x-8"
     >
       <PolicyTreePanel
         selectedTarget={selectedTarget}
         onSelectTarget={selectTarget}
       />
-      <PolicyEditor target={selectedTarget} onSelectTarget={selectTarget} />
+      <PolicyEditor
+        target={selectedTarget}
+        onSelectTarget={(parent) => selectTarget(parent, true)}
+      />
     </div>
   );
 }
@@ -164,9 +173,9 @@ function PolicyTreePanel({
   };
 
   return (
-    <aside className="col-start-1 row-start-2 min-w-0 overflow-y-auto pt-6 pr-1 compact:py-4">
+    <aside className="col-start-1 row-start-2 -mr-3 -ml-1.5 min-w-0 overflow-y-auto pt-6 pr-1 pl-2.5 [scrollbar-gutter:stable] compact:py-4">
       <section className="grid gap-3 compact:gap-2">
-        <div className="px-1">
+        <div>
           <h2 className="text-[17px] font-semibold tracking-tight compact:text-base">
             {t("tree.title")}
           </h2>
@@ -221,10 +230,9 @@ function PolicyTreeItem({
     <div className="flex min-w-0 flex-col gap-1 compact:gap-0.5">
       <div
         className={cn(
-          "flex h-9 w-full min-w-0 items-center rounded-lg pr-1 text-[13px] font-medium transition-colors compact:h-8",
-          active
-            ? "bg-accent text-accent-foreground"
-            : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          "flex h-9 w-full min-w-0 items-center rounded-[10px] pr-1 text-[13px] font-medium compact:h-8",
+          navLinkColors,
+          active && activeSubLink,
         )}
       >
         <button
@@ -232,7 +240,7 @@ function PolicyTreeItem({
           aria-current={active ? "true" : undefined}
           title={"path" in node.target ? node.target.path : label}
           onClick={() => onSelectTarget(node.target)}
-          className="ph-no-capture ph-mask focus-visible:ring-ring flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
+          className="ph-no-capture ph-mask focus-visible:ring-foreground/55 flex h-full min-w-0 flex-1 items-center gap-2 rounded-[inherit] px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
         >
           {node.source ? (
             <SourceCard
@@ -245,10 +253,19 @@ function PolicyTreeItem({
           )}
           <span className="flex min-w-0 flex-1 items-center gap-2">
             <span className="min-w-0 truncate">{label}</span>
+            {node.pausedHere && (
+              <span
+                title={t("tree.paused")}
+                className="text-muted-foreground shrink-0"
+              >
+                <CirclePauseIcon aria-hidden="true" className="size-3.5" />
+                <span className="sr-only">{t("tree.paused")}</span>
+              </span>
+            )}
             {node.target.kind === "DRAFT_SOURCE" ? (
               <Badge
-                variant="subtle"
-                className="text-accent-foreground shrink-0 px-1.5 text-[11px]"
+                variant="outline"
+                className="border-foreground/10 bg-foreground/5 shrink-0 px-1.5 text-[11px]"
               >
                 {t("draft.badge")}
               </Badge>
@@ -263,7 +280,7 @@ function PolicyTreeItem({
               name: label,
             })}
             onClick={() => onToggleNode(node.id)}
-            className="ph-no-capture ph-mask hover:bg-foreground/5 focus-visible:ring-ring flex size-7 shrink-0 items-center justify-center rounded-md text-current transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            className="ph-no-capture ph-mask hover:bg-foreground/5 focus-visible:ring-foreground/55 flex size-7 shrink-0 items-center justify-center rounded-md text-current transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
           >
             <ChevronRightIcon
               className={cn(
@@ -275,7 +292,7 @@ function PolicyTreeItem({
         ) : null}
       </div>
       {hasChildren && (expanded || !collapsible) ? (
-        <div className="ml-2 flex min-w-32 flex-col gap-1 border-l pl-1 compact:gap-0.5 lg:ml-3 lg:pl-1.5">
+        <div className="ml-3 flex min-w-32 flex-col gap-1 compact:gap-0.5 lg:ml-4">
           {node.children.map((child) => (
             <PolicyTreeItem
               key={child.id}
@@ -444,10 +461,7 @@ function PolicyEditorForm({
   });
   const mode = storedMode ?? "basic";
   const showAdvanced = mode === "advanced";
-  const { data: sources } = useSourceList({
-    unfiltered: true,
-    includeDrafts: true,
-  });
+  const { data: sources } = useSourceList({ unfiltered: true });
   const policySourceType =
     getPolicyTargetSource(target, sources)?.type || policy.initialSourceType;
   const isFileLikePolicy = isFileLikeSource(policySourceType);
@@ -511,8 +525,10 @@ function PolicyEditorForm({
         ) : null}
         <ScheduleSettings
           form={form}
+          sourceType={policySourceType}
           showAdvanced={showAdvanced}
           onShowAdvanced={() => setMode("advanced")}
+          onSelectTarget={onSelectTarget}
         />
         {isFileLikePolicy ? null : (
           <FilesSettings form={form} showAdvanced={showAdvanced} />
@@ -539,16 +555,12 @@ function getPolicyTargetSource(
   target: PolicyTarget,
   sources: CoreSourceItem[] | null | undefined,
 ) {
-  if (target.kind !== "SOURCE" && target.kind !== "DRAFT_SOURCE") {
-    return undefined;
-  }
+  if (target.kind !== "SOURCE") return undefined;
 
   return sources?.find(
     (source) =>
       source.source.host === target.hostName &&
-      isDraftPolicyUserName(source.source.userName) ===
-        (target.kind === "DRAFT_SOURCE") &&
-      getRealPolicyUserName(source.source.userName) === target.userName &&
+      source.source.userName === target.userName &&
       source.source.path === target.path,
   );
 }
@@ -597,6 +609,7 @@ function PolicyEditorHeader({
 }) {
   const { t } = useAppTranslation("policy.page");
   const draftTarget = target.kind === "DRAFT_SOURCE" ? target : undefined;
+  const { resumeDraft } = useCreateSourceDialog();
   const scope =
     target.kind === "GLOBAL"
       ? t("tree.vault")
@@ -617,6 +630,9 @@ function PolicyEditorHeader({
   const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
   const activate = useActivateSourceDraftPolicy({
     target: draftTarget,
+    onSuccess: () => {
+      if (draftTarget) resumeDraft(draftTarget);
+    },
     onError: (error) => {
       if (
         error &&
@@ -627,18 +643,17 @@ function PolicyEditorHeader({
         setAlertShown(true);
     },
   });
-  const discard = useDeletePolicy({
-    target: draftTarget,
-    onSuccess: () => {
-      if (!draftTarget) return;
-
-      const parent = policyTargetParent(draftTarget);
-      if (parent) onSelectTarget(parent);
-    },
-  });
+  const discard = useDeletePolicy({ target: draftTarget });
   const busy = isSubmitting || activate.isPending || discard.isPending;
+  const remoteHint =
+    draftTarget && !activate.canActivate
+      ? t("draft.activate.remote", {
+          user: draftTarget.userName,
+          device: draftTarget.hostName,
+        })
+      : undefined;
   const submitDraft = (force = false) => {
-    if (!draftTarget || busy) return;
+    if (!activate.canActivate || busy) return;
     void settleMutation(
       form.handleSubmit({
         activate: (policy) => activate.mutateAsync({ policy, force }),
@@ -651,12 +666,7 @@ function PolicyEditorHeader({
       <header className={policyEditorHeaderClassName}>
         <div className="min-w-0 flex-1">
           <h1 className="page-title compact:text-2xl">{t("editor.title")}</h1>
-          <p
-            className="ph-no-capture ph-mask text-muted-foreground mt-1 truncate text-[13px] compact:mt-0.5 compact:text-xs"
-            title={scope}
-          >
-            {scope}
-          </p>
+          <p className="ph-no-capture ph-mask sr-only">{scope}</p>
         </div>
         <Tabs
           value={mode}
@@ -664,10 +674,12 @@ function PolicyEditorHeader({
           className="shrink-0"
         >
           <TabsList className="h-9" aria-label={t("editor.mode.label")}>
-            <TabsTrigger value="basic" className="px-3 text-[13px]">
+            <TabsTrigger value="basic" className="px-2.5 text-[13px]">
+              <ListChecksIcon className="size-4" />
               {t("editor.mode.basic")}
             </TabsTrigger>
-            <TabsTrigger value="advanced" className="px-3 text-[13px]">
+            <TabsTrigger value="advanced" className="px-2.5 text-[13px]">
+              <SlidersHorizontalIcon className="size-3.5" />
               {t("editor.mode.advanced")}
             </TabsTrigger>
           </TabsList>
@@ -693,7 +705,15 @@ function PolicyEditorHeader({
               variant="destructive-secondary"
               aria-label={t("draft.discard.button")}
               title={t("draft.discard.button")}
-              onClick={() => discard.mutate()}
+              onClick={() =>
+                discard.mutate(undefined, {
+                  onSuccess: () => {
+                    const parent = policyTargetParent(draftTarget);
+                    if (parent) onSelectTarget(parent);
+                    resumeDraft(draftTarget);
+                  },
+                })
+              }
               disabled={busy}
               loading={discard.isPending}
             >
@@ -710,16 +730,22 @@ function PolicyEditorHeader({
             >
               <SaveIcon />
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => submitDraft()}
-              disabled={busy}
-              loading={activate.isPending}
+            <span
+              className="ph-no-capture ph-mask inline-flex"
+              title={remoteHint}
             >
-              <PlusIcon />
-              {t(fileLike ? "draft.activate.file" : "draft.activate.folder")}
-            </Button>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => submitDraft()}
+                disabled={busy || !activate.canActivate}
+                aria-description={remoteHint}
+                loading={activate.isPending}
+              >
+                <PlusIcon />
+                {t(fileLike ? "draft.activate.file" : "draft.activate.folder")}
+              </Button>
+            </span>
           </div>
         ) : (
           <Button
@@ -751,9 +777,8 @@ function PolicyEditorLoading({ target }: { target: PolicyTarget }) {
       <div className={policyEditorHeaderClassName}>
         <div className="flex-1">
           <Skeleton width={180} height="1.75rem" />
-          <Skeleton width={90} height="1rem" />
         </div>
-        <Skeleton width={174} height="2.25rem" />
+        <Skeleton width={202} height="2.25rem" />
         <Skeleton width={90} height="2.25rem" />
       </div>
       <div className={policyEditorBodyClassName}>

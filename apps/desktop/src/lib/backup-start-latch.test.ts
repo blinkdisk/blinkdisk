@@ -6,7 +6,7 @@ import {
 import { Store } from "@tanstack/react-store";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-type SourceStatus = "IDLE" | "PENDING" | "UPLOADING" | "REMOTE";
+type SourceStatus = "IDLE" | "PENDING" | "UPLOADING" | "REMOTE" | "PAUSED";
 
 function source(id: string, status: SourceStatus, snapshotId?: string) {
   return {
@@ -52,6 +52,23 @@ describe("backup start latch", () => {
     latch.settle();
 
     expect(latch.observe([source("a", "IDLE", "new")])).toBe(true);
+  });
+
+  it("releases the start guard if a backup was paused before the first status poll", () => {
+    const latch = createBackupStartLatch();
+    latch.tryStart([source("a", "IDLE")]);
+    latch.settle();
+    expect(latch.observe([source("a", "PAUSED")])).toBe(true);
+  });
+
+  it("stops waiting for a source paused by policy during a bulk request", () => {
+    const latch = createBackupStartLatch();
+    latch.tryStart([source("a", "IDLE"), source("b", "IDLE")]);
+    latch.settle();
+    expect(
+      latch.observe([{ ...source("a", "IDLE"), policyPaused: true }]),
+    ).toBe(false);
+    expect(latch.observe([source("b", "PENDING")])).toBe(true);
   });
 
   it("unlocks when a backup fails before creating a snapshot between polls", () => {

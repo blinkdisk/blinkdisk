@@ -8,8 +8,12 @@ import { useDeleteSource } from "@desktop/hooks/mutations/core/use-delete-source
 import { useStartBackup } from "@desktop/hooks/mutations/core/use-start-backup";
 import { useUpdatePolicy } from "@desktop/hooks/mutations/core/use-update-policy";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
-import { emptyPolicy } from "@desktop/lib/policy";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { convertPolicyToCore, emptyPolicy } from "@desktop/lib/policy";
+import {
+  QueryClient,
+  QueryClientProvider,
+  QueryObserver,
+} from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const core = vi.hoisted(() => ({
@@ -40,6 +44,14 @@ vi.mock("@blinkdisk/utils/error-toast", () => ({ showErrorToast: vi.fn() }));
 const file = { name: "Notes", path: "/notes", type: "file" } as const;
 const draft = { ...file, hostName: "pc", userName: "alex" };
 const target = { ...draft, kind: "SOURCE" } as const;
+const draftTarget = { ...draft, kind: "DRAFT_SOURCE" } as const;
+const params = { host: "pc", userName: "alex", path: file.path };
+const edited = {
+  ...emptyPolicy,
+  name: "Notes",
+  initialSourceType: file.type,
+  files: { exclusions: [{ rule: "*.tmp" }] },
+};
 
 function useWrites() {
   const { queryKeys: keys } = useQueryKey();
@@ -49,11 +61,17 @@ function useWrites() {
   const create = useCreateSource({ onSuccess: vi.fn() });
   const remove = useDeleteSource({});
   const createDraft = useCreateSourceDraftPolicy();
-  const activate = useActivateSourceDraftPolicy({
-    target: { ...draft, kind: "DRAFT_SOURCE" },
+  const activate = useActivateSourceDraftPolicy({ target: draftTarget });
+  const remote = useActivateSourceDraftPolicy({
+    target: { ...draftTarget, hostName: "another-pc" },
   });
+  const otherUser = useActivateSourceDraftPolicy({
+    target: { ...draftTarget, userName: "other-user" },
+  });
+  const editDraft = useUpdatePolicy({ target: draftTarget });
   const updatePolicy = useUpdatePolicy({ target });
   const deletePolicy = useDeletePolicy({ target });
+  const discard = useDeletePolicy({ target: draftTarget });
   return {
     keys,
     start: () => start.mutateAsync({ path: file.path }),
@@ -62,9 +80,13 @@ function useWrites() {
     create: () => create.mutateAsync({ ...file, size: 12 }),
     remove: () => remove.mutateAsync({ path: file.path }),
     createDraft: () => createDraft.mutateAsync(draft),
-    activate: () => activate.mutateAsync({ policy: emptyPolicy }),
+    editDraft: () => editDraft.mutateAsync(edited),
+    activate: () => activate.mutateAsync({ policy: edited }),
+    remote,
+    otherUser,
     updatePolicy: () => updatePolicy.mutateAsync(emptyPolicy),
     deletePolicy: () => deletePolicy.mutateAsync(),
+    discard: () => discard.mutateAsync(),
   };
 }
 
@@ -90,30 +112,24 @@ describe("source cache updates", () => {
 
     const { source, policy } = writes.keys;
     lists = [
-      [
-        ...source.list("drive", { deviceName: "pc", userName: "alex" }),
-        "without-drafts",
-      ],
-      [
-        ...source.list("drive", { deviceName: "other", userName: "sam" }),
-        "without-drafts",
-      ],
-      [...source.list("drive", "unfiltered"), "without-drafts"],
-      [...source.list("drive", "unfiltered"), "with-drafts"],
+      source.list("drive", { deviceName: "pc", userName: "alex" }),
+      source.list("drive", { deviceName: "other", userName: "sam" }),
+      source.list("drive", "unfiltered"),
       source.health("drive"),
     ];
     policies = [policy.tree("drive"), policy.target("drive", "GLOBAL")];
     untouched = [
-      source.restores("drive", "notes"),
+      writes.keys.restores,
       source.size("drive", "task"),
       source.health("archive"),
-      [...source.list("archive", "unfiltered"), "without-drafts"],
+      source.list("archive", "unfiltered"),
       policy.tree("archive"),
       policy.target("archive", "GLOBAL"),
       ...[...lists, ...policies].map((key) => ["work", ...key.slice(1)]),
     ];
     for (const key of [...lists, ...policies, ...untouched])
       client.setQueryData(key, {});
+    client.setQueryData(policy.tree("drive"), []);
   });
 
   afterEach(() => client.clear());
@@ -140,6 +156,7 @@ describe("source cache updates", () => {
     "create",
     "remove",
     "createDraft",
+    "editDraft",
     "activate",
     "updatePolicy",
     "deletePolicy",
@@ -149,11 +166,96 @@ describe("source cache updates", () => {
     expectInvalidated(untouched, false);
   });
 
-  it("refreshes successfully added sources even if cleaning up their draft fails", async () => {
-    core.delete.mockRejectedValueOnce(new Error("draft still exists"));
-    await expect(writes.activate()).rejects.toThrow("draft still exists");
+  it("creates and edits only a draft without registering a source or writing a normal policy", async () => {
+    await writes.createDraft();
+    expect(core.post).toHaveBeenCalledExactlyOnceWith(
+      "/api/v1/policy/draft",
+      expect.objectContaining({
+        name: file.name,
+        initialSourceType: file.type,
+      }),
+      { params },
+    );
+    expect(core.put).not.toHaveBeenCalled();
+    await writes.editDraft();
+    expect(core.put).toHaveBeenCalledExactlyOnceWith(
+      "/api/v1/policy/draft",
+      convertPolicyToCore(edited),
+      { params },
+    );
+  });
+
+  it("activates only on explicit confirmation with the latest settings in a single request", async () => {
+    await writes.activate();
+    expect(core.post).toHaveBeenCalledExactlyOnceWith(
+      "/api/v1/policy/draft/activate",
+      convertPolicyToCore(edited),
+      { params },
+    );
+    expect(core.delete).not.toHaveBeenCalled();
+    expect(core.put).not.toHaveBeenCalled();
+  });
+
+  it("prevents activation for another device or another user even if forced", async () => {
+    for (const draft of [writes.remote, writes.otherUser]) {
+      expect(draft.canActivate).toBe(false);
+      await expect(
+        draft.mutateAsync({ policy: edited, force: true }),
+      ).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+    }
+    expect(core.post).not.toHaveBeenCalled();
+    expect(core.delete).not.toHaveBeenCalled();
+    expectInvalidated([...lists, ...policies, ...untouched], false);
+  });
+
+  it("only discards the draft, even if an active source has the same path", async () => {
+    client.setQueryData(writes.keys.policy.tree("drive"), [{ target: params }]);
+    await writes.discard();
+    expect(core.delete).toHaveBeenCalledExactlyOnceWith(
+      "/api/v1/policy/draft",
+      {
+        params,
+      },
+    );
     expectInvalidated([...lists, ...policies], true);
     expectInvalidated(untouched, false);
+  });
+
+  it.each([
+    "discard",
+    "activate",
+  ] as const)("keeps the editor mounted until navigation after %s", async (action) => {
+    const queryKey = writes.keys.policy.target(
+      "drive",
+      "DRAFT_SOURCE:pc:alex:/notes",
+    );
+    const queryFn = vi.fn(async () => null);
+    client.setQueryData(queryKey, edited);
+    const observer = new QueryObserver(client, {
+      queryKey,
+      queryFn,
+      staleTime: Infinity,
+    });
+    const unsubscribe = observer.subscribe(() => {});
+    try {
+      await writes[action]();
+      expect(queryFn).not.toHaveBeenCalled();
+      expectInvalidated([queryKey], true);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it("does not report success when the policy list still contains the draft", async () => {
+    client.setQueryData(writes.keys.policy.tree("drive"), [
+      {
+        target: params,
+        draft: true,
+      },
+    ]);
+    await expect(writes.discard()).rejects.toMatchObject({
+      code: "DRAFT_DISCARD_UNCONFIRMED",
+    });
   });
 
   it("does not invalidate any data if the source was never created", async () => {

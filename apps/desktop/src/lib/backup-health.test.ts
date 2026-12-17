@@ -64,10 +64,11 @@ describe("home summary", () => {
     source: { host: "Laptop", userName: "alex", path: "/documents" },
     lastSnapshot: snapshot,
   } as CoreSourceItem;
+  const localProfile = { deviceName: "Laptop", userName: "alex" };
 
   function summarize(sources: CoreSourceItem[]) {
     return summarizeBackupHealth([
-      { ...checked, data: getVaultHealth(sources) },
+      { ...checked, data: getVaultHealth(sources, localProfile) },
     ]);
   }
 
@@ -85,13 +86,24 @@ describe("home summary", () => {
     });
   });
 
-  it("excludes policy drafts and incomplete snapshots from the totals", () => {
+  it("counts active sources across vaults without counting paused items", () => {
+    const active = { ...source, status: "UPLOADING" } as const;
+    const other = getVaultHealth([
+      { ...source, status: "PENDING" },
+      { ...active, policyPaused: true },
+      source,
+    ]);
+    expect(
+      summarizeBackupHealth([
+        { ...checked, data: getVaultHealth([active]) },
+        { ...checked, data: other },
+      ]),
+    ).toMatchObject({ state: "running", sourcesRunning: 2 });
+  });
+
+  it("excludes incomplete snapshots from the totals", () => {
     const health = getVaultHealth([
       source,
-      {
-        ...source,
-        source: { ...source.source, userName: "BLINKDISK-DRAFT-alex" },
-      },
       {
         ...source,
         lastSnapshot: { ...snapshot, incomplete: "checkpoint" },
@@ -153,6 +165,150 @@ describe("home summary", () => {
     );
   });
 
+  it("keeps a paused vault available for browsing and size comparison", () => {
+    const health = getVaultHealth([{ ...source, status: "PAUSED" }]);
+    expect(health).toMatchObject({
+      isUnavailable: false,
+      isRunning: false,
+      totalSize: 400,
+    });
+    expect(health.recent).toHaveLength(1);
+    expect(estimateBackupFit(health)).toMatchObject({
+      state: "ready",
+      size: 400,
+    });
+  });
+
+  it("counts completed backups from paused policies, including other computers", () => {
+    const health = getVaultHealth(
+      [
+        { ...source, policyPaused: true, status: "PAUSED" },
+        {
+          ...source,
+          source: { ...source.source, host: "Other" },
+          status: "REMOTE",
+          policyPaused: true,
+        },
+      ],
+      localProfile,
+    );
+    expect(health).toMatchObject({
+      sourceCount: 2,
+      localPause: "policy",
+      localSources: [{ id: "alex@Laptop:/documents", policyPaused: true }],
+      totalSize: 800,
+      recent: [{ policyPaused: true }, { policyPaused: true }],
+    });
+    expect(estimateBackupFit(health)).toMatchObject({
+      state: "ready",
+      size: 800,
+    });
+    expect(
+      summarizeBackupHealth([checked, { ...checked, data: health }]).state,
+    ).toBe("policyPaused");
+    expect(
+      summarizeBackupHealth([
+        { ...checked, data: getVaultHealth([source], localProfile) },
+        { ...checked, data: health },
+      ]).state,
+    ).toBe("excellent");
+  });
+
+  it("reports the most recent active backup even if all four recent items are paused", () => {
+    const paused = [2, 3, 4, 5].map((day) => ({
+      ...source,
+      source: { ...source.source, path: `/paused-${day}` },
+      status: "PAUSED" as const,
+      policyPaused: true,
+      lastSnapshot: { ...snapshot, endTime: `2026-03-0${day}T08:30:00Z` },
+    }));
+    const health = getVaultHealth([...paused, source], localProfile);
+    expect(health.recent).toHaveLength(4);
+    expect(health.recent.every((item) => item.policyPaused)).toBe(true);
+    expect(health.latest).toBe(Date.parse("2026-03-05T08:30:00Z"));
+    expect(summarizeBackupHealth([{ ...checked, data: health }])).toMatchObject(
+      {
+        latest: Date.parse(snapshot.endTime),
+        state: "excellent",
+      },
+    );
+  });
+
+  it("requires a confirmed pause on every local source before labeling this computer paused", () => {
+    const paused = { ...source, policyPaused: true, status: "PAUSED" as const };
+    const remote = {
+      ...source,
+      source: { ...source.source, host: "Other" },
+      status: "REMOTE" as const,
+    };
+    const pausedVault = {
+      ...checked,
+      data: getVaultHealth([paused], localProfile),
+    };
+    expect(summarize([paused, remote]).state).toBe("policyPaused");
+    expect(
+      summarize([{ ...remote, status: "PAUSED", policyPaused: true }]).state,
+    ).toBe("excellent");
+    expect(summarize([paused, { ...source, status: "PAUSED" }]).state).toBe(
+      "excellent",
+    );
+    expect(
+      summarizeBackupHealth([
+        pausedVault,
+        { ...checked, data: getVaultHealth([paused], null) },
+      ]).state,
+    ).toBe("excellent");
+    expect(
+      summarizeBackupHealth([pausedVault, { ...checked, isPending: true }])
+        .state,
+    ).not.toBe("policyPaused");
+    expect(
+      summarizeBackupHealth([pausedVault, { ...checked, isError: true }]).state,
+    ).toBe("unavailable");
+  });
+
+  it("avoids stale alerts for paused policies while still flagging active sources", () => {
+    const paused: CoreSourceItem = {
+      ...source,
+      status: "PAUSED",
+      policyPaused: true,
+      lastSnapshot: { ...snapshot, incomplete: "checkpoint" },
+      lastBackupOutcome: {
+        id: "old",
+        status: "FAILED",
+        startTime: "2026-03-02T10:00:00Z",
+        endTime: "2026-03-02T10:05:00Z",
+      },
+    };
+    const health = getVaultHealth([source, paused], localProfile);
+    expect(health).toMatchObject({
+      sourcesWithIssues: 0,
+      hasPending: false,
+      hasIncomplete: false,
+      localPause: null,
+      totalSize: 400,
+    });
+    expect(estimateBackupFit(health)).toEqual({ state: "partial" });
+    expect(summarize([{ ...paused, lastSnapshot: undefined }]).state).toBe(
+      "policyPaused",
+    );
+    expect(
+      summarize([paused, { ...source, lastSnapshot: undefined }]).state,
+    ).toBe("pending");
+    expect(summarize([paused, { ...source, status: "UPLOADING" }]).state).toBe(
+      "running",
+    );
+    expect(
+      summarize([
+        paused,
+        { ...source, lastBackupOutcome: paused.lastBackupOutcome },
+      ]),
+    ).toMatchObject({
+      state: "backupErrors",
+      sourcesWithIssues: 1,
+    });
+  });
+
   it("agrees on the saved size across Home, recent backups, Overview and CloudBlink", () => {
     const item = {
       ...source,
@@ -194,11 +350,12 @@ describe("home summary", () => {
       })),
     );
     expect(health.latest).toBe(Date.parse("2026-03-06T08:30:00Z"));
+    expect(health.recent[0]?.path).toBe("/day-6");
     expect(health.recent.map((item) => item.name)).toEqual([
-      "/day-6",
-      "/day-5",
-      "/day-4",
-      "/day-3",
+      "day-6",
+      "day-5",
+      "day-4",
+      "day-3",
     ]);
   });
 

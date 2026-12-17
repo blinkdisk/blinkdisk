@@ -45,6 +45,11 @@
         "title": "Backup paused",
         "description": "Resume the backup to finish saving your changes."
       },
+      "policyPaused": {
+        "title": "Backups paused in Policies",
+        "description": "You can still restore previous backups. Open the policy to resume backups.",
+        "noBackups": "There are no backups yet. Open the policy to allow the first backup."
+      },
       "initial": {
         "title": "Backing up",
         "description": "The first backup can take a while. Next time, BlinkDisk only needs to save what’s changed."

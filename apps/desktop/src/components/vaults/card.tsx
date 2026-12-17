@@ -1,10 +1,17 @@
-import { resolveStorageProviderType } from "@blinkdisk/constants/providers";
+import {
+  resolveStorageProviderType,
+  usesNetworkStorage,
+} from "@blinkdisk/constants/providers";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ZVaultType } from "@blinkdisk/schemas/vault";
 import { Skeleton } from "@blinkdisk/ui/skeleton";
 import { cn } from "@blinkdisk/utils/class";
 import { ProviderArt } from "@desktop/components/vaults/provider-art";
 import { useVaultStatus } from "@desktop/hooks/queries/use-vault-status";
+import {
+  scheduledHolds,
+  useBackupPause,
+} from "@desktop/hooks/use-backup-pause";
 import type { VaultHealth } from "@desktop/lib/backup-health";
 import { formatInt, formatSize } from "@desktop/lib/number";
 import { Link } from "@tanstack/react-router";
@@ -23,6 +30,8 @@ const statusColor = {
   FAILED: "text-destructive",
   ISSUES: "text-destructive",
   UPLOADING: "text-accent-foreground",
+  PAUSED: "text-muted-foreground",
+  WAITING: "text-muted-foreground",
   UNAVAILABLE: "text-muted-foreground",
 };
 
@@ -30,18 +39,32 @@ export function VaultCard({ vault, health, unavailable }: VaultCardProps) {
   const provider = resolveStorageProviderType(vault.provider);
   const { t } = useAppTranslation("vault");
   const { status, isError } = useVaultStatus(vault.id);
-  const displayStatus = isError
-    ? "UNAVAILABLE"
-    : status !== "RUNNING"
-      ? (status ?? "STARTING")
-      : health?.sourcesWithIssues ||
-          (health?.hasIncomplete && !health.isRunning)
-        ? "ISSUES"
-        : unavailable
-          ? "UNAVAILABLE"
-          : health?.isRunning
-            ? "UPLOADING"
-            : "RUNNING";
+  const pause = useBackupPause()?.data;
+  const { battery, metered } = scheduledHolds(
+    pause,
+    usesNetworkStorage(provider),
+  );
+  const paused =
+    (!!pause?.until && !pause.error) || health?.localPause === "manual";
+  const waiting =
+    !pause?.error &&
+    (battery || metered) &&
+    health?.localSources.some((source) => !source.policyPaused);
+
+  function getDisplayStatus(): keyof typeof statusColor {
+    if (isError) return "UNAVAILABLE";
+    if (status !== "RUNNING") return status ?? "STARTING";
+    if (health?.sourcesWithIssues) return "ISSUES";
+    if (unavailable) return "UNAVAILABLE";
+    if (health?.isRunning) return "UPLOADING";
+    if (paused) return "PAUSED";
+    if (waiting) return "WAITING";
+    if (health?.hasIncomplete) return "ISSUES";
+    if (health?.localPause === "policy") return "PAUSED";
+    return "RUNNING";
+  }
+
+  const displayStatus = getDisplayStatus();
 
   return (
     <Link

@@ -2,6 +2,7 @@ import { SourceCard } from "@desktop/components/sources/card";
 import type { CoreBackupItem } from "@desktop/hooks/queries/core/use-backup-list";
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
 import { getBackupSourceType } from "@desktop/lib/backup";
+import { getPathName } from "@desktop/lib/source";
 import { CalendarClockIcon } from "lucide-react";
 
 type BackupPreviewProps = {
@@ -10,7 +11,7 @@ type BackupPreviewProps = {
 };
 
 export function BackupPreview({ backup, source }: BackupPreviewProps) {
-  const name = source.name || source.source.path;
+  const name = source.name || getPathName(source.source.path);
   const date = new Date(backup.startTime).toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -24,7 +25,7 @@ export function BackupPreview({ backup, source }: BackupPreviewProps) {
         size={3.5}
       />
       <div className="min-w-0">
-        <h1 className="page-title truncate" title={name}>
+        <h1 className="page-title truncate" title={source.source.path}>
           {name}
         </h1>
         <div className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px]">

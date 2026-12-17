@@ -27,6 +27,7 @@ export function OnboardingFolders() {
     sizes,
     summary,
     isMeasuring,
+    checkSizes,
     suggestionsFailed,
     retrySuggestions,
     retrySizes,
@@ -88,15 +89,29 @@ export function OnboardingFolders() {
           : [1, 2, 3, 4, 5, 6].map((key) => (
               <Skeleton key={key} height="4.5rem" className="rounded-xl" />
             ))}
-        <button
+        <Button
           type="button"
+          variant="secondary"
           disabled={choosing || !folders}
           onClick={chooseFolder}
-          className="ph-no-capture ph-mask text-muted-foreground hover:text-foreground hover:bg-muted/50 hover:border-foreground/30 compact:h-10 col-span-full flex h-12 items-center justify-center gap-2.5 rounded-xl border border-dashed text-sm font-medium transition-colors"
+          className="ph-no-capture ph-mask compact:h-10 col-span-full h-12 rounded-xl"
         >
           <FolderPlusIcon className="size-4" />
           {t("add")}
-        </button>
+        </Button>
+        {checkSizes && (
+          <div className="text-muted-foreground col-span-full flex items-center justify-between gap-3 text-xs">
+            <p>{t("permission")}</p>
+            <Button
+              size="sm"
+              variant="link"
+              className="px-0"
+              onClick={checkSizes}
+            >
+              {t("checkSizes")}
+            </Button>
+          </div>
+        )}
         {duplicate && (
           <p
             role="status"
@@ -181,15 +196,11 @@ function FolderTile({ folder, size, isMeasuring, onToggle }: FolderTileProps) {
           {folder.name}
         </span>
         <span className="text-muted-foreground ph-no-capture ph-mask mt-0.5 block truncate text-xs tabular-nums">
-          {!folder.selected || (!isMeasuring && size === undefined)
-            ? folder.path
-            : size === undefined
-              ? t("calculating")
-              : size === null
-                ? t("unavailable")
-                : size === 0
-                  ? t("noFiles")
-                  : formatSize(size, { round: 1 })}
+          {size === undefined
+            ? t(isMeasuring ? "calculating" : "notMeasured")
+            : size === null
+              ? t("unavailable")
+              : formatSize(size, { round: 1 })}
         </span>
       </span>
       <Checkbox

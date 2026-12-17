@@ -120,6 +120,16 @@
     "createZip": "Create ZIP archive"
   },
   "restore": {
+    "title": "Restores",
+    "show": "View restores · {{status}}",
+    "running_other": "{{count}} in progress",
+    "finished_other": "{{count}} results",
+    "attention": "Check restores",
+    "unavailable": "Restores unavailable",
+    "dismiss": "Dismiss result",
+    "dismissItem": "Dismiss result for {{name}}",
+    "dismissFailed": "Couldn’t dismiss the restore result. Try again.",
+    "clear": "Clear successful restores",
     "refresh": {
       "failed": "Couldn’t refresh restore progress.",
       "retry": "Try again"

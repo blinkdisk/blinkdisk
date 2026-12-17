@@ -29,7 +29,7 @@ type AuthError =
 
 export function AuthDialog() {
   const { t } = useAppTranslation("auth.dialog");
-  const { isOpen, browserFailed, page, setIsOpen, openAuthDialog } =
+  const { isOpen, browserFailed, page, intent, setIsOpen, openAuthDialog } =
     useAuthDialog();
   const posthog = usePostHog();
 
@@ -100,7 +100,9 @@ export function AuthDialog() {
             {t(`${page}.title`)}
           </DialogTitle>
           <DialogDescription className="max-w-86 text-balance leading-5">
-            {t(`${page}.description`)}
+            {intent === "cloudblink-import"
+              ? t("login.cloudBlinkImport")
+              : t(`${page}.description`)}
           </DialogDescription>
         </DialogHeader>
 

@@ -32,11 +32,15 @@ const vault = {
     address: "https://127.0.0.1:12345",
     certificate: "test",
     password: "test",
+    controlPassword: "control-test",
   },
 } as VaultInstance;
 const object = { method: "GET", path: "/api/v1/objects/test" } as const;
 
-function mockResponse(statusCode = 200, headers: Record<string, string> = {}) {
+function mockResponse(
+  statusCode = 200,
+  headers: Record<string, string | string[]> = {},
+) {
   const body = Object.assign(new PassThrough(), {
     statusCode,
     headers,
@@ -55,6 +59,50 @@ function mockResponse(statusCode = 200, headers: Record<string, string> = {}) {
   );
   return { body, timeout: () => timeout() };
 }
+
+describe("server control", () => {
+  it("keeps control cookies out of the renderer session", async () => {
+    const setCookieSync = vi.fn();
+    const server = { ...vault.server, cookies: { setCookieSync } };
+    const { body } = mockResponse(200, {
+      "set-cookie": ["Kopia-Auth-Cookie=control; Path=/"],
+    });
+    const request = fetchVault(
+      { ...vault, server } as unknown as VaultInstance,
+      {
+        method: "POST",
+        variant: "main",
+        path: "/api/v1/control/backup-pause",
+      },
+    );
+    body.end('{"mode":"scheduled"}');
+    await expect(request).resolves.toEqual({ mode: "scheduled" });
+    expect(setCookieSync).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    404, 405, 500,
+  ])("rejects unsuccessful control responses (HTTP %i)", async (statusCode) => {
+    mockResponse(statusCode);
+    await expect(
+      fetchVault(vault, {
+        variant: "main",
+        method: "POST",
+        path: "/api/v1/control/backup-pause",
+      }),
+    ).rejects.toThrow(
+      statusCode === 500 ? "VAULT_CONTROL_FAILED" : "UNSUPPORTED_VAULT_CONTROL",
+    );
+    expect(request).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        headers: {
+          Authorization: `Basic ${Buffer.from("server-control:control-test").toString("base64")}`,
+        },
+      }),
+      expect.any(Function),
+    );
+  });
+});
 
 describe("restore downloads", () => {
   let directory: string;
@@ -197,6 +245,18 @@ describe("restore downloads", () => {
     const error = { code: "NOT_FOUND", error: "mount point not found" };
     body.end(JSON.stringify(error));
     await expect(fetchVault(vault, object)).resolves.toEqual(error);
+  });
+
+  it.each([
+    "renderer",
+    "main",
+  ] as const)("keeps malformed %s response bodies out of logs and errors", async (variant) => {
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    mockResponse().body.end("/private/financial-records.txt");
+    await expect(fetchVault(vault, { ...object, variant })).rejects.toThrow(
+      /^Invalid vault response$/,
+    );
+    expect(log).not.toHaveBeenCalled();
   });
 
   it("rejects an unsolicited partial body even if the server says HTTP 200", async () => {

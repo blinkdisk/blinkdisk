@@ -4,7 +4,7 @@ import { Button } from "@blinkdisk/ui/button";
 import { OnboardingPlan } from "@desktop/components/onboarding/plan";
 import { OnboardingStepper } from "@desktop/components/onboarding/stepper";
 import { getViewStep, type OnboardingView } from "@desktop/lib/onboarding";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, ChevronsRightIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 type OnboardingShellProps = {
@@ -31,11 +31,13 @@ export function OnboardingShell({
     <Button
       variant="ghost"
       size="sm"
-      className="text-muted-foreground hover:text-foreground"
+      className="text-muted-foreground hover:text-foreground px-3"
+      innerClassName="gap-1"
       onClick={onSkip}
       disabled={navigationDisabled}
     >
       {t("skip")}
+      <ChevronsRightIcon aria-hidden="true" className="size-4" />
     </Button>
   ) : null;
 
@@ -74,7 +76,7 @@ export function OnboardingShell({
                 ) : null}
                 <OnboardingStepper step={step} complete={complete} />
                 {skip && (
-                  <div className="compact:block -mr-4 hidden">{skip}</div>
+                  <div className="compact:block -mr-3 hidden">{skip}</div>
                 )}
               </div>
               {children}

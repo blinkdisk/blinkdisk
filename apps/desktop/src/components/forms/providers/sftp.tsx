@@ -3,29 +3,20 @@ import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ZSftpConfigType } from "@blinkdisk/schemas/providers";
 import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
 import { Button } from "@blinkdisk/ui/button";
-import { CreateVaultAlerts } from "@desktop/components/dialogs/create-vault/alerts";
-import { ProviderSubmitButton } from "@desktop/components/forms/providers/submit-button";
+import { StorageForm } from "@desktop/components/forms/providers/form";
 import { useSftpForm } from "@desktop/hooks/forms/providers/use-sftp-form";
-import type { VaultAction } from "@desktop/hooks/use-config-validation";
+import type { ProviderFormProps } from "@desktop/hooks/use-config-validation";
 import { useMutation } from "@tanstack/react-query";
 import { TriangleAlertIcon } from "lucide-react";
 import { useContext } from "react";
 
-export type SftpFormProps = {
-  action: VaultAction;
-  config?: ZSftpConfigType;
-  onSubmit: (config: ZSftpConfigType) => void;
-};
+export type SftpFormProps = ProviderFormProps<ZSftpConfigType>;
 
-export function SftpForm({ action, config, onSubmit }: SftpFormProps) {
+export function SftpForm(props: SftpFormProps) {
   const { t } = useAppTranslation("vault.providers.SFTP.fields");
   const disabledContext = useContext(FormDisabledContext);
 
-  const form = useSftpForm({
-    action,
-    config,
-    onSubmit,
-  });
+  const { form, issue } = useSftpForm(props);
 
   const values = useStore(form.store, (store) => store.values);
 
@@ -43,12 +34,12 @@ export function SftpForm({ action, config, onSubmit }: SftpFormProps) {
   });
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.handleSubmit(e);
-      }}
-      className="@container flex w-full flex-col gap-4 compact:gap-2.5"
+    <StorageForm
+      action={props.action}
+      form={form}
+      issue={issue}
+      onOpenExisting={props.onOpenExisting}
+      className="@container compact:gap-2.5"
     >
       <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
         <form.AppField name="host">
@@ -149,8 +140,6 @@ export function SftpForm({ action, config, onSubmit }: SftpFormProps) {
           )}
         </form.AppField>
       </div>
-      <CreateVaultAlerts form={form} action={action} />
-      <ProviderSubmitButton action={action} form={form} />
-    </form>
+    </StorageForm>
   );
 }

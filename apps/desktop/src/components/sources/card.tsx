@@ -47,7 +47,10 @@ export function SourceCard({
   const { color, symbol: FolderIcon } = getFolderArt(emoji);
   const marker = (
     <span
-      className="absolute inset-x-0 bottom-[13%] flex h-[36%] items-center justify-center leading-none"
+      className={cn(
+        "absolute inset-x-0 flex h-[36%] items-center justify-center leading-none",
+        isFile ? "top-[62.5%] -translate-y-1/2" : "bottom-[13%]",
+      )}
       style={{ fontSize: `${size * 0.32}rem` }}
     >
       {FolderIcon && typeof FolderIcon !== "string" ? (

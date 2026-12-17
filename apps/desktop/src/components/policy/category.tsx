@@ -1,27 +1,22 @@
 import { Skeleton } from "@blinkdisk/ui/skeleton";
+import { Artwork } from "@desktop/components/artwork";
 import { PolicyContext } from "@desktop/components/policy/context";
 import { SettingsPanel } from "@desktop/components/settings";
-import {
-  ArchiveIcon,
-  CalendarClockIcon,
-  FilePenLineIcon,
-  FolderMinusIcon,
-  HistoryIcon,
-} from "lucide-react";
 import { type ReactNode, useContext } from "react";
 
 const categoryIcons = {
-  general: FilePenLineIcon,
-  schedule: CalendarClockIcon,
-  files: FolderMinusIcon,
-  compression: ArchiveIcon,
-  retention: HistoryIcon,
-};
+  general: "note",
+  schedule: "calendar",
+  files: "exclude",
+  compression: "bundle",
+  retention: "history",
+} as const;
 
 type SettingsCategoryProps = {
   id: keyof typeof categoryIcons;
   title: string;
   description: string;
+  action?: ReactNode;
   children: ReactNode;
 };
 
@@ -29,10 +24,10 @@ export function SettingsCategory({
   id,
   title,
   description,
+  action,
   children,
 }: SettingsCategoryProps) {
   const { loading } = useContext(PolicyContext);
-  const Icon = categoryIcons[id];
   if (loading) return <SettingsCategorySkeleton id={id} />;
 
   return (
@@ -40,12 +35,12 @@ export function SettingsCategory({
       id={id}
       className="ph-no-capture ph-mask grid min-w-0 scroll-mt-6 gap-3 compact:gap-2"
     >
-      <div className="flex items-start gap-3">
-        <Icon
-          className="text-accent-foreground mt-0.5 size-5 shrink-0"
-          aria-hidden="true"
+      <div className="flex items-center gap-3">
+        <Artwork
+          name={categoryIcons[id]}
+          className="-ml-1 size-12 compact:size-9"
         />
-        <div>
+        <div className="min-w-0 flex-1">
           <h2 className="text-[17px] font-semibold tracking-tight compact:text-base">
             {title}
           </h2>
@@ -53,6 +48,7 @@ export function SettingsCategory({
             {description}
           </p>
         </div>
+        {action}
       </div>
       <SettingsPanel>{children}</SettingsPanel>
     </section>
