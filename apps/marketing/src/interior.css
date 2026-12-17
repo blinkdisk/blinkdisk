@@ -195,11 +195,54 @@
   text-underline-offset: 0.2em;
   text-decoration-thickness: 1px;
 }
-.reading-grid .prose table {
+.prose table:not(:where(.not-prose, .not-prose *)) {
   display: block;
+  width: fit-content;
   max-width: 100%;
+  margin: 2rem auto;
   overflow-x: auto;
   overflow-wrap: normal;
+  --tw-prose-bold: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: var(--lift);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+
+  & :is(th, td) {
+    min-width: 7rem;
+    padding: 0.875rem clamp(0.875rem, 2vw, 1.25rem);
+    vertical-align: top;
+  }
+
+  & thead {
+    background: color-mix(in srgb, var(--foreground) 7%, var(--panel));
+    border-color: var(--border);
+  }
+
+  & thead th {
+    color: var(--foreground);
+    font-weight: 700;
+    vertical-align: middle;
+  }
+
+  & tbody tr {
+    border-color: var(--border);
+  }
+
+  & tbody tr:nth-child(even) {
+    background: color-mix(in srgb, var(--foreground) 2%, transparent);
+  }
+
+  & tbody tr:hover {
+    background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+
+  & tbody :is(th, td):first-child {
+    color: var(--foreground);
+    font-weight: 600;
+  }
 }
 .reading-grid .prose pre {
   max-width: 100%;
