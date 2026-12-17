@@ -4,22 +4,22 @@ import {
   type ZGoogleCloudStorageConfigType,
 } from "@blinkdisk/schemas/providers";
 import {
+  type ProviderFormProps,
   useConfigValidation,
-  type VaultAction,
 } from "@desktop/hooks/use-config-validation";
 
 export function useGoogleCloudStorageForm({
   action,
   config,
   onSubmit,
-}: {
-  action: VaultAction;
-  config?: ZGoogleCloudStorageConfigType;
-  onSubmit: (value: ZGoogleCloudStorageConfigType) => void;
-}) {
-  const { onSubmitAsync } = useConfigValidation("GOOGLE_CLOUD_STORAGE", action);
+}: ProviderFormProps<ZGoogleCloudStorageConfigType>) {
+  const { issue, ...validation } = useConfigValidation(
+    "GOOGLE_CLOUD_STORAGE",
+    action,
+    onSubmit,
+  );
 
-  return useAppForm({
+  const form = useAppForm({
     defaultValues: {
       bucket: "",
       prefix: "",
@@ -28,8 +28,9 @@ export function useGoogleCloudStorageForm({
     } as ZGoogleCloudStorageConfigType,
     validators: {
       onSubmit: ZGoogleCloudStorageConfig,
-      onSubmitAsync,
     },
-    onSubmit: ({ value }) => onSubmit(value),
+    ...validation,
   });
+
+  return { form, issue };
 }

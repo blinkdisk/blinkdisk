@@ -114,22 +114,40 @@ export const ZUpdateVaultForm = z.object({
 
 export type ZUpdateVaultFormType = z.infer<typeof ZUpdateVaultForm>;
 
+export const BITS_PER_UNIT = {
+  bps: 1,
+  Kbps: 1_000,
+  Mbps: 1_000_000,
+  Gbps: 1_000_000_000,
+} as const;
+
 const ZBandwith = z.object({
-  value: z.number().min(1).optional(),
+  value: z.number().optional(),
   unit: z.enum(["bps", "Kbps", "Mbps", "Gbps"]),
 });
 
 export type ZBandwithType = z.infer<typeof ZBandwith>;
 
+const ZThrottleDirection = z
+  .object({
+    enabled: z.boolean(),
+    limit: ZBandwith,
+  })
+  .superRefine(({ enabled, limit }, ctx) => {
+    if (!enabled) return;
+    const bits = (limit.value ?? 0) * BITS_PER_UNIT[limit.unit];
+    if (!Number.isFinite(bits) || bits / 8 <= 0) {
+      ctx.addIssue({
+        path: ["limit"],
+        code: "custom",
+        message: "invalid_transfer_limit",
+      });
+    }
+  });
+
 export const ZVaultThrottle = z.object({
-  upload: z.object({
-    enabled: z.boolean(),
-    limit: ZBandwith,
-  }),
-  download: z.object({
-    enabled: z.boolean(),
-    limit: ZBandwith,
-  }),
+  upload: ZThrottleDirection,
+  download: ZThrottleDirection,
 });
 
 export type ZVaultThrottleType = z.infer<typeof ZVaultThrottle>;

@@ -1,34 +1,29 @@
 import { DynamicField } from "@blinkdisk/components/dynamic-field";
-import { SourceCard } from "@blinkdisk/components/source-card";
-import { FormDisabledContext, useStore } from "@blinkdisk/forms/use-app-form";
+import { useStore } from "@blinkdisk/forms/use-app-form";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import {
   isFileLikeSource,
-  sourceTypeWithFallback,
+  type SourceType,
+  ZCreateSourceForm,
 } from "@blinkdisk/schemas/source";
-import { Button } from "@blinkdisk/ui/button";
-import { EmojiPicker } from "@blinkdisk/ui/emoji-picker";
 import { Input } from "@blinkdisk/ui/input";
 import { SettingsCategory } from "@desktop/components/policy/category";
-import { PolicyContext } from "@desktop/components/policy/context";
+import { SourceIconPicker } from "@desktop/components/sources/icon-picker";
 import type { PolicyForm } from "@desktop/hooks/forms/use-policy-form";
-import { useSource } from "@desktop/hooks/use-source";
-import { useContext } from "react";
 
-export function SourceGeneralSettings({ form }: { form: PolicyForm }) {
+type SourceGeneralSettingsProps = {
+  form: PolicyForm;
+  path: string;
+  type?: SourceType;
+};
+
+export function SourceGeneralSettings({
+  form,
+  path,
+  type = "directory",
+}: SourceGeneralSettingsProps) {
   const { t } = useAppTranslation("settings.folder.general");
-  const { language } = useAppTranslation();
-  const { sourceId, profile, target } = useContext(PolicyContext);
-  const { data: source } = useSource(sourceId, { profile });
-
-  const values = useStore(form.store, (state) => state.values);
-  const disabledContext = useContext(FormDisabledContext);
-  const path =
-    target && "path" in target ? target.path : source?.source?.path || "";
-  const sourceType = sourceTypeWithFallback(
-    source?.type || values.initialSourceType,
-  );
-  const fileLike = isFileLikeSource(sourceType);
+  const emoji = useStore(form.store, (state) => state.values.emoji);
 
   return (
     <SettingsCategory
@@ -36,54 +31,45 @@ export function SourceGeneralSettings({ form }: { form: PolicyForm }) {
       title={t("title")}
       description={t("description")}
     >
-      <div>
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-row items-center justify-center gap-3">
-            <EmojiPicker
-              locale={language}
-              clearLabel={t("emoji.clear")}
-              onEmojiClear={
-                values.emoji
-                  ? () => form.setFieldValue("emoji", undefined)
-                  : undefined
-              }
-              onEmojiSelect={(emoji) => form.setFieldValue("emoji", emoji)}
-            >
-              <button disabled={disabledContext} type="button">
-                <SourceCard emoji={values.emoji} type={sourceType} size={3.5} />
-              </button>
-            </EmojiPicker>
-            <EmojiPicker
-              locale={language}
-              clearLabel={t("emoji.clear")}
-              onEmojiClear={
-                values.emoji
-                  ? () => form.setFieldValue("emoji", undefined)
-                  : undefined
-              }
-              onEmojiSelect={(emoji) => form.setFieldValue("emoji", emoji)}
-            >
-              <Button
-                disabled={disabledContext}
-                variant="secondary"
-                type="button"
-              >
-                {t("emoji.change")}
-              </Button>
-            </EmojiPicker>
-          </div>
-          <form.AppField name="name">
+      <div className="grid gap-4 px-5 py-4 compact:gap-2 compact:px-4 compact:py-3">
+        <div className="flex items-start gap-4">
+          <SourceIconPicker
+            type={type}
+            emoji={emoji}
+            onChange={(value) => form.setFieldValue("emoji", value)}
+          />
+          <form.AppField
+            name="name"
+            validators={{
+              onSubmit: ({ value, fieldApi }) => {
+                if (!fieldApi.state.meta.isDirty) return;
+                return ZCreateSourceForm.shape.name.safeParse(value ?? "").error
+                  ?.issues;
+              },
+            }}
+          >
             {(field) => (
               <field.Text
                 label={{ title: t("name.label"), required: true }}
                 placeholder={t("name.placeholder")}
+                aria-invalid={field.state.meta.errors.length > 0}
+                className="ph-no-capture ph-mask"
               />
             )}
           </form.AppField>
-          <DynamicField title={t(fileLike ? "path.fileLabel" : "path.label")}>
-            <Input value={path} disabled />
-          </DynamicField>
         </div>
+        <DynamicField
+          name="source-path"
+          title={t(isFileLikeSource(type) ? "path.fileLabel" : "path.label")}
+        >
+          <Input
+            id="source-path"
+            className="ph-no-capture ph-mask bg-muted text-muted-foreground"
+            title={path}
+            value={path}
+            readOnly
+          />
+        </DynamicField>
       </div>
     </SettingsCategory>
   );

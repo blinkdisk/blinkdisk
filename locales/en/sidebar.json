@@ -7,55 +7,71 @@
     "refreshing": "Refreshing..."
   },
   "vaultMenu": {
-    "createVault": "Create vault"
+    "add": "Create or import a vault",
+    "createVault": "Create vault",
+    "importVault": "Import vault"
   },
   "accountListMenu": {
     "addAccount": "Add account"
   },
+  "vaults": "Vaults",
   "links": {
+    "main": "Main",
+    "skip": "Skip to main content",
+    "show": "Show sidebar",
     "home": "Home",
     "cloudblink": "CloudBlink",
     "account": "Account",
     "overview": "Overview",
     "settings": "Settings",
-    "backToAccount": "Back to home",
     "policies": "Policies"
   },
   "storageAlert": {
     "high": {
       "title": "Storage is running low",
-      "description": "Please upgrade your storage to avoid backups from failing."
+      "description": "Add space to keep your backups running."
     },
     "full": {
-      "title": "Cloud storage is full",
-      "description": "Please upgrade your storage to continue using BlinkDisk."
+      "title": "CloudBlink is full",
+      "description": "Free up space or choose a larger plan to keep backing up."
     },
-    "button": "Upgrade storage"
+    "inactive": {
+      "title": "No active storage plan",
+      "description": "Choose a plan to resume your CloudBlink backups."
+    },
+    "button": "See plans"
   },
+  "showAlert": "Go to alert {{number}}",
   "trialAlert": {
+    "compact": "Trial ends {{trialEndsIn}}",
     "active": {
-      "title": "CloudBlink trial active",
-      "description": "{{capacity}} available until your trial ends {{trialEndsIn}}."
+      "title": "CloudBlink trial",
+      "description": "Your {{capacity}} trial ends {{trialEndsIn}}."
     },
     "warning": {
       "title": "Trial ending soon",
-      "description": "Your CloudBlink trial ends {{trialEndsIn}}. Upgrade to keep backups running."
+      "description": "Your trial ends {{trialEndsIn}}. Upgrade to keep your backups."
     },
-    "button": "Upgrade storage"
+    "button": "Choose a plan"
   },
   "updateAlert": {
-    "title": "Update available",
-    "description": "A new version is available.",
-    "button": "Update"
+    "title": {
+      "checking": "Checking for updates",
+      "downloading": "Downloading update",
+      "ready": "Ready to install",
+      "installing": "Restarting BlinkDisk",
+      "error": "Update failed"
+    },
+    "description": "BlinkDisk {{version}}",
+    "button": "View update"
   },
   "offlineAlert": {
     "title": "You're offline",
     "description": "Some features may not work while your device is offline."
   },
   "localOnlyAlert": {
-    "title": "No cloud backup",
-    "description": "Add a cloud vault to protect against drive failure or loss.",
-    "button": "Create cloud vault",
+    "description": "Keep a copy online in case your computer or drive fails.",
+    "button": "Explore CloudBlink",
     "dismiss": "Dismiss"
   },
   "reviewAlert": {

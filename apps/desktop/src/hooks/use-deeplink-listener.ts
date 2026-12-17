@@ -1,18 +1,32 @@
-import { usePlanChange } from "@desktop/hooks/use-plan-change";
-import { useEffect } from "react";
+import { useAccountId } from "@desktop/hooks/use-account-id";
+import { useQueryKey } from "@desktop/hooks/use-query-key";
+import { queryClient } from "@desktop/routes/__root";
+import { useEffect, useRef } from "react";
 
 export function useDeeplinkListener() {
-  const { onPlanChange } = usePlanChange();
+  const { isOnlineAccount } = useAccountId();
+  const { queryKeys } = useQueryKey();
+  const pendingCheckout = useRef(false);
 
   useEffect(() => {
-    return window.electron.deeplink.onOpen(
-      async (payload: { event: string }) => {
-        switch (payload.event) {
-          case "checkout_completed":
-            onPlanChange();
-            break;
-        }
-      },
-    );
-  }, [onPlanChange]);
+    if (isOnlineAccount === false) return;
+
+    function refreshSubscription() {
+      if (!isOnlineAccount) {
+        pendingCheckout.current = true;
+        return;
+      }
+
+      pendingCheckout.current = false;
+      // The return link has no account or payment data. Only the API can confirm a change.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.subscription.all,
+      });
+    }
+
+    if (pendingCheckout.current) refreshSubscription();
+    return window.electron.deeplink.onOpen(({ event }) => {
+      if (event === "checkout_completed") refreshSubscription();
+    });
+  }, [isOnlineAccount, queryKeys.subscription.all]);
 }

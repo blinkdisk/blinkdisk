@@ -1,6 +1,8 @@
+import { sentryPrivacy } from "@electron/sentry-privacy";
 import * as Sentry from "@sentry/electron/renderer";
 
 Sentry.init({
+  ...sentryPrivacy,
   enabled: process.env.NODE_ENV !== "development",
 });
 
@@ -17,6 +19,11 @@ import type {
   tryAuthenticateToken,
   updateAccount,
 } from "@electron/auth";
+import type { getBackupNotifications } from "@electron/backup-notifications";
+import type {
+  BackupPausePreferences,
+  BackupPauseState,
+} from "@electron/backup-pause";
 import type { readClipboard } from "@electron/clipboard";
 import type { syncAccount } from "@electron/db/sync";
 import type {
@@ -24,9 +31,11 @@ import type {
   encryptVaultConfig,
 } from "@electron/encryption";
 import type { sourceType, suggestedFolders } from "@electron/fs";
+import type { BackupNotificationPermission } from "@electron/notification-permission";
 import type { getPasswordCache, setPasswordCache } from "@electron/password";
 import type {
   checkEmpty,
+  dismissRestores,
   listRestores,
   restoreDirectory,
   restoreMultiple,
@@ -44,6 +53,7 @@ import type {
   getVault,
   getVaultStatus,
   retryVault,
+  rollbackVaultImport,
 } from "@electron/vault/manage";
 import type { validateVaultConfig } from "@electron/vault/validate";
 import {
@@ -75,8 +85,19 @@ function listener<Payload>(event: string) {
 }
 
 const api = {
+  backupPause: {
+    get: () =>
+      ipcRenderer.invoke("backupPause.get") as Promise<BackupPauseState>,
+    set: (patch: Partial<BackupPausePreferences>) =>
+      ipcRenderer.invoke("backupPause.set", patch) as Promise<BackupPauseState>,
+    change: listener<BackupPauseState>("backupPause.change"),
+  },
   app: {
     version: () => ipcRenderer.invoke("app.version") as Promise<string>,
+    getStartAtLogin: () =>
+      ipcRenderer.invoke("app.getStartAtLogin") as Promise<boolean>,
+    setStartAtLogin: (enabled: boolean) =>
+      ipcRenderer.invoke("app.setStartAtLogin", enabled) as Promise<boolean>,
   },
   window: {
     reload: () => ipcRenderer.send("window.reload"),
@@ -102,6 +123,29 @@ const api = {
         capacity: number;
       };
     }>("space.update"),
+  },
+  backupNotifications: {
+    permission: () =>
+      ipcRenderer.invoke(
+        "backupNotifications.permission",
+      ) as Promise<BackupNotificationPermission>,
+    requestPermission: () =>
+      ipcRenderer.invoke(
+        "backupNotifications.requestPermission",
+      ) as Promise<BackupNotificationPermission>,
+    openSettings: () =>
+      ipcRenderer.invoke("backupNotifications.openSettings") as Promise<void>,
+    get: () =>
+      ipcRenderer.invoke("backupNotifications.get") as Promise<
+        ReturnType<typeof getBackupNotifications>
+      >,
+    set: (
+      key: keyof ReturnType<typeof getBackupNotifications>,
+      enabled: boolean,
+    ) =>
+      ipcRenderer.invoke("backupNotifications.set", key, enabled) as Promise<
+        ReturnType<typeof getBackupNotifications>
+      >,
   },
   clipboard: {
     read: () =>
@@ -138,8 +182,6 @@ const api = {
   fs: {
     folderSize: (path: string) =>
       ipcRenderer.invoke("fs.folderSize", path) as Promise<number>,
-    isDirectory: (path: string) =>
-      ipcRenderer.invoke("fs.isDirectory", path) as Promise<boolean>,
     sourceType: (path: string) =>
       ipcRenderer.invoke("fs.sourceType", path) as Promise<
         Awaited<ReturnType<typeof sourceType>>
@@ -165,6 +207,10 @@ const api = {
       ipcRenderer.invoke("vault.connect", payload) as Promise<
         Awaited<ReturnType<typeof connectVault>>
       >,
+    rollbackImport: (id: string) =>
+      ipcRenderer.invoke("vault.rollbackImport", id) as ReturnType<
+        typeof rollbackVaultImport
+      >,
     status: (payload: Parameters<typeof getVault>[0]) =>
       ipcRenderer.invoke("vault.status", payload) as Promise<
         ReturnType<typeof getVaultStatus>
@@ -189,24 +235,28 @@ const api = {
     },
     restore: {
       single: (payload: Parameters<typeof restoreSingle>[0]) =>
-        ipcRenderer.invoke("vault.restore.single", payload) as Promise<
-          ReturnType<typeof restoreSingle>
+        ipcRenderer.invoke("vault.restore.single", payload) as ReturnType<
+          typeof restoreSingle
         >,
       multiple: (payload: Parameters<typeof restoreMultiple>[0]) =>
-        ipcRenderer.invoke("vault.restore.multiple", payload) as Promise<
-          ReturnType<typeof restoreMultiple>
+        ipcRenderer.invoke("vault.restore.multiple", payload) as ReturnType<
+          typeof restoreMultiple
         >,
       directory: (payload: Parameters<typeof restoreDirectory>[0]) =>
-        ipcRenderer.invoke("vault.restore.directory", payload) as Promise<
-          ReturnType<typeof restoreDirectory>
+        ipcRenderer.invoke("vault.restore.directory", payload) as ReturnType<
+          typeof restoreDirectory
         >,
       list: (payload: Parameters<typeof listRestores>[0]) =>
-        ipcRenderer.invoke("vault.restore.list", payload) as Promise<
-          ReturnType<typeof listRestores>
+        ipcRenderer.invoke("vault.restore.list", payload) as ReturnType<
+          typeof listRestores
+        >,
+      dismiss: (payload: Parameters<typeof dismissRestores>[0]) =>
+        ipcRenderer.invoke("vault.restore.dismiss", payload) as ReturnType<
+          typeof dismissRestores
         >,
       checkEmpty: (payload: Parameters<typeof checkEmpty>[0]) =>
-        ipcRenderer.invoke("vault.restore.checkEmpty", payload) as Promise<
-          ReturnType<typeof checkEmpty>
+        ipcRenderer.invoke("vault.restore.checkEmpty", payload) as ReturnType<
+          typeof checkEmpty
         >,
     },
   },
@@ -227,13 +277,15 @@ const api = {
   update: {
     change: listener<UpdateStatus>("update.available"),
     status: () => ipcRenderer.invoke("update.status") as Promise<UpdateStatus>,
-    install: () => ipcRenderer.invoke("update.install") as Promise<void>,
+    retry: (version: string) =>
+      ipcRenderer.invoke("update.retry", version) as Promise<void>,
+    install: (version: string) =>
+      ipcRenderer.invoke("update.install", version) as Promise<void>,
   },
   auth: {
-    open: (page?: Parameters<typeof openAuth>[0]) =>
-      ipcRenderer.invoke("auth.open", page) as Promise<
-        ReturnType<typeof openAuth>
-      >,
+    open: (...args: Parameters<typeof openAuth>) =>
+      ipcRenderer.invoke("auth.open", ...args) as ReturnType<typeof openAuth>,
+    dismiss: (attemptId: string) => ipcRenderer.send("auth.dismiss", attemptId),
     logout: (accountId: string) =>
       ipcRenderer.invoke("auth.logout", accountId) as Promise<
         ReturnType<typeof logout>
@@ -252,7 +304,9 @@ const api = {
           ReturnType<typeof getAccount>
         >,
     },
-    onAccountAdd: listener<{ accountId: string }>("auth.onAccountAdd"),
+    onAccountAdd: listener<{ accountId: string; attemptId: string }>(
+      "auth.onAccountAdd",
+    ),
   },
   sync: {
     account: (payload: Parameters<typeof syncAccount>[0]) =>

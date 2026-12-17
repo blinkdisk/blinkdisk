@@ -2,6 +2,7 @@
 // Original copyright (c) 2021 Xavier Rutayisire
 // https://github.com/xrutayisire/react-js-cron
 
+import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import {
   Select,
   SelectContent,
@@ -14,6 +15,7 @@ import type { CustomSelectProps } from "@desktop/components/cron/types";
 import { useCallback, useMemo } from "react";
 
 export function CustomSelect(props: CustomSelectProps) {
+  const { t } = useAppTranslation("cron.labels");
   const {
     value,
     optionsList,
@@ -87,6 +89,11 @@ export function CustomSelect(props: CustomSelectProps) {
     [readOnly, setValue, unit.total],
   );
 
+  const selected = options
+    .filter((option) => stringValue?.includes(option.value))
+    .map((option) => option.label)
+    .join(", ");
+
   return (
     <Select
       items={options}
@@ -95,12 +102,20 @@ export function CustomSelect(props: CustomSelectProps) {
       disabled={disabled || readOnly}
       multiple
     >
-      <SelectTrigger className="h-10 text-xs">
-        <SelectValue placeholder={placeholder} />
+      <SelectTrigger
+        aria-label={t(unit.type)}
+        title={selected || placeholder}
+        className="ph-no-capture ph-mask w-auto max-w-48 gap-1 px-2.5 text-[13px] tabular-nums data-[size=default]:h-9"
+      >
+        <SelectValue className="min-w-0 truncate" placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="ph-no-capture ph-mask">
         {options.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
+          <SelectItem
+            key={item.value}
+            value={item.value}
+            className="ph-no-capture"
+          >
             {item.label}
           </SelectItem>
         ))}

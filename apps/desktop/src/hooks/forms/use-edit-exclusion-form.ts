@@ -11,10 +11,18 @@ import {
 } from "@desktop/lib/exclusion";
 import { useMemo } from "react";
 
+export function normalizeExclusionExtension(input: string) {
+  const extension = input.trim().replace(/^\*?\./, "");
+  if (!extension || extension.startsWith(".") || /[\\/*?[\]]/.test(extension))
+    return;
+  return extension;
+}
+
 export function useEditExclusionForm(
   rule: string | undefined,
   root: string | undefined,
   onSubmit?: (rule: string) => void,
+  onSubmitInvalid?: () => void,
 ) {
   const parsed = useMemo(
     () => (rule ? parseExclusionRule(rule) : null),
@@ -39,7 +47,20 @@ export function useEditExclusionForm(
     validators: {
       onSubmit: ZExclusionForm,
     },
-    onSubmit: async ({ value }) => onSubmit?.(buildExclusionRule(value, root)),
+    onSubmitInvalid,
+    onSubmit: async ({ value }) => {
+      if (value.type !== "EXTENSION")
+        return onSubmit?.(buildExclusionRule(value, root));
+      if (
+        rule &&
+        parsed?.type === "EXTENSION" &&
+        value.extension === parsed.extension
+      ) {
+        return onSubmit?.(rule);
+      }
+      const extension = normalizeExclusionExtension(value.extension);
+      if (extension) onSubmit?.(buildExclusionRule({ ...value, extension }));
+    },
   });
 
   return form;

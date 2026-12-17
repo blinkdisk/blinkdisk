@@ -18,17 +18,15 @@ import {
   TableRow,
 } from "@blinkdisk/ui/table";
 import { cn } from "@blinkdisk/utils/class";
-import {
-  DirectoryBreadcrumb,
-  useDirectoryBreadcrumbPath,
-} from "@desktop/components/directories/breadcrumb";
-import { DirectoryMount } from "@desktop/components/directories/mount";
+import { Artwork } from "@desktop/components/artwork";
 import { DirectoryNameCell } from "@desktop/components/directories/name";
+import {
+  focusDirectoryRow,
+  nextDirectoryRow,
+} from "@desktop/components/directories/navigation";
 import { DirectoryItemRow } from "@desktop/components/directories/row";
-import { Empty } from "@desktop/components/empty";
-import type { DirectoryItem as DirectoryItemType } from "@desktop/hooks/queries/core/use-directory";
-import { useTheme } from "@desktop/hooks/use-theme";
-import { formatSize } from "@desktop/lib/number";
+import type { DirectoryItem } from "@desktop/hooks/queries/core/use-directory";
+import { formatInt, formatSize } from "@desktop/lib/number";
 import {
   type ColumnFiltersState,
   createColumnHelper,
@@ -36,9 +34,9 @@ import {
   getCoreRowModel,
   getFilteredRowModel,
   getSortedRowModel,
-  type Row,
+  type OnChangeFn,
+  type RowSelectionState,
   type SortingState,
-  type Table as TableType,
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
@@ -46,39 +44,47 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
-  ChevronDownIcon,
-  FileSearchIcon,
+  Columns3Icon,
   SearchIcon,
+  XIcon,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
-export type Item = DirectoryItemType & {
-  skeleton?: boolean;
-};
-
-const columnHelper = createColumnHelper<Item>();
+const columnHelper = createColumnHelper<DirectoryItem>();
+const emptyItems: DirectoryItem[] = [];
+const minimumNameWidth = 180;
+const actionsWidth = 48;
+const rowHeight = 48;
 
 type DirectoryTableProps = {
-  items: Item[] | undefined | null;
-  onSelectionChange?: (selection: {
-    items: Item[];
-    allSelected: boolean;
-  }) => void;
+  directoryId: string;
+  items?: DirectoryItem[];
+  selection: RowSelectionState;
+  selectedIds: string[];
+  onSelectionChange: OnChangeFn<RowSelectionState>;
+  breadcrumb: ReactNode;
 };
 
 export function DirectoryTable({
+  directoryId,
   items,
+  selection,
+  selectedIds,
   onSelectionChange,
+  breadcrumb,
 }: DirectoryTableProps) {
   "use no memo";
 
   const { t } = useAppTranslation("directory.table");
-  const { dark } = useTheme();
-  const breadcrumbPath = useDirectoryBreadcrumbPath();
-  const hasBreadcrumb = !!breadcrumbPath?.length;
-
   const [sorting, setSorting] = useState<SortingState>([]);
-  const [selection, setSelection] = useState({});
   const [filters, setFilters] = useState<ColumnFiltersState>([]);
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
     mode: false,
@@ -86,114 +92,113 @@ export function DirectoryTable({
     gid: false,
   });
 
-  const parent = useRef<HTMLTableElement>(null);
+  const parent = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const pendingFocus = useRef<{
+    index: number;
+    action: boolean;
+    origin: Element;
+    rowId: string;
+  } | null>(null);
+  const isLoaded = items !== undefined;
 
-  const columns = useMemo(() => {
-    return [
-      {
+  useEffect(() => {
+    setFilters([]);
+    if (isLoaded) parent.current?.scrollTo(0, 0);
+  }, [directoryId, isLoaded]);
+
+  useEffect(() => {
+    function focusSearch(event: KeyboardEvent) {
+      if (
+        !(event.metaKey || event.ctrlKey) ||
+        event.altKey ||
+        event.shiftKey ||
+        event.key.toLowerCase() !== "f" ||
+        event.defaultPrevented ||
+        !search.current ||
+        search.current.disabled ||
+        document.querySelector('[role="dialog"]')
+      )
+        return;
+      event.preventDefault();
+      search.current.focus();
+      search.current.select();
+    }
+
+    document.addEventListener("keydown", focusSearch);
+    return () => document.removeEventListener("keydown", focusSearch);
+  }, []);
+
+  const columns = useMemo(
+    () => [
+      columnHelper.display({
         id: "select",
-        header: ({ table }: { table: TableType<Item> }) => (
-          <Checkbox
-            checked={
-              table.getIsAllPageRowsSelected() ||
-              (table.getIsSomePageRowsSelected() && false)
-            }
-            onCheckedChange={(value) =>
-              table.toggleAllPageRowsSelected(!!value)
-            }
-            aria-label="Select all"
-            className="size-4.5 mb-1"
-          />
-        ),
-        cell: ({ row }: { row: Row<Item> }) => (
+        cell: ({ row }) => (
           <Checkbox
             checked={row.getIsSelected()}
-            onCheckedChange={(value) => row.toggleSelected(!!value)}
+            onCheckedChange={(value) => row.toggleSelected(value)}
             disabled={!row.getCanSelect()}
-            aria-label="Select row"
-            className="size-4.5 mb-1 ml-1"
+            aria-label={t("select", { name: row.original.name })}
+            className="ph-no-capture ph-mask border-muted-foreground/35"
             preventPropagation
           />
         ),
-        size: 37,
-        enableSorting: false,
+        size: 44,
         enableHiding: false,
-      },
+      }),
       columnHelper.accessor("name", {
-        header: () => t("name"),
+        header: t("name"),
         size: 0,
         minSize: 0,
-        cell: (info) => <DirectoryNameCell info={info} dark={dark} />,
+        enableHiding: false,
+        cell: (info) => <DirectoryNameCell item={info.row.original} />,
       }),
       columnHelper.accessor("stats.size", {
         id: "size",
-        header: () => t("size"),
-        cell: (info) =>
-          info.row.original?.skeleton ? (
-            <Skeleton width={80} />
-          ) : (
-            formatSize(info.getValue() || 0)
-          ),
-        size: 120,
+        header: t("size"),
+        cell: (info) => formatSize(info.getValue() || 0),
+        size: 108,
       }),
       columnHelper.accessor("modifiedAt", {
         id: "modified",
-        header: () => t("modified"),
-        cell: (info) =>
-          info.row.original?.skeleton ? (
-            <Skeleton width={100} />
-          ) : (
-            new Date(info.getValue() || 0).toLocaleString(undefined, {
+        header: t("modified"),
+        cell: (info) => (
+          <time dateTime={info.getValue()} className="truncate">
+            {new Date(info.getValue()).toLocaleString(undefined, {
               timeStyle: "short",
-              dateStyle: "short",
-            })
-          ),
-        size: 150,
+              dateStyle: "medium",
+            })}
+          </time>
+        ),
+        size: 192,
       }),
       columnHelper.accessor("meta.mode", {
         id: "mode",
-        header: () => t("mode"),
-        cell: (info) =>
-          info.row.original?.skeleton ? (
-            <Skeleton width={70} />
-          ) : (
-            info.getValue()
-          ),
-        size: 100,
+        header: t("mode"),
+        size: 116,
       }),
       columnHelper.accessor("meta.uid", {
         id: "uid",
-        header: () => t("uid"),
-        cell: (info) =>
-          info.row.original?.skeleton ? (
-            <Skeleton width={50} />
-          ) : (
-            info.getValue()
-          ),
-        size: 80,
+        header: t("uid"),
+        size: 82,
       }),
       columnHelper.accessor("meta.gid", {
         id: "gid",
-        header: () => t("gid"),
-        cell: (info) =>
-          info.row.original?.skeleton ? (
-            <Skeleton width={50} />
-          ) : (
-            info.getValue()
-          ),
-        size: 80,
+        header: t("gid"),
+        size: 82,
       }),
-    ];
-  }, [t, dark]);
+    ],
+    [t],
+  );
 
   const table = useReactTable({
-    data: items || [],
+    data: items ?? emptyItems,
     columns,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     onSortingChange: setSorting,
-    onRowSelectionChange: setSelection,
+    onRowSelectionChange: onSelectionChange,
     onColumnFiltersChange: setFilters,
     onColumnVisibilityChange: setColumnVisibility,
     getRowId: (row) => row.id,
@@ -205,176 +210,316 @@ export function DirectoryTable({
     },
   });
 
-  const { rows } = table.getRowModel();
+  const { rows, rowsById } = table.getRowModel();
 
   const virtualizer = useVirtualizer({
-    count: rows?.length || 0,
+    count: rows.length,
     getScrollElement: () => parent.current,
-    estimateSize: () => 50,
+    estimateSize: () => rowHeight,
     overscan: 5,
   });
 
-  const virtualisedItems = virtualizer.getVirtualItems();
-
-  const selectedFiles = useMemo(() => {
-    return Object.keys(selection)
-      .map((key) => items?.find((dir) => dir.id === key))
-      .filter(Boolean) as Item[];
-  }, [selection, items]);
-
-  const columnLabels = useMemo<Record<string, string>>(
-    () => ({
-      name: t("name"),
-      size: t("size"),
-      modified: t("modified"),
-      mode: t("mode"),
-      uid: t("uid"),
-      gid: t("gid"),
-    }),
-    [t],
+  const nameColumn = table.getColumn("name");
+  const query = (nameColumn?.getFilterValue() as string) ?? "";
+  const visibleSize = useMemo(
+    () => rows.reduce((size, row) => size + row.original.stats.size, 0),
+    [rows],
   );
+  const selectionCount = selectedIds.length;
+  const hiddenCount = useMemo(
+    () =>
+      query
+        ? selectedIds.reduce((count, id) => count + (rowsById[id] ? 0 : 1), 0)
+        : 0,
+    [query, rowsById, selectedIds],
+  );
+  const visibleSelectedCount = selectionCount - hiddenCount;
+  const virtualRows = virtualizer.getVirtualItems();
 
-  useEffect(() => {
-    onSelectionChange?.({
-      items: selectedFiles,
-      allSelected: selectedFiles.length === items?.length,
-    });
-  }, [items?.length, onSelectionChange, selectedFiles]);
+  useLayoutEffect(() => {
+    const pending = pendingFocus.current;
+    const container = parent.current;
+    if (!pending || !container) return;
+    if (
+      rows[pending.index]?.id !== pending.rowId ||
+      (document.activeElement !== pending.origin &&
+        document.activeElement !== document.body) ||
+      focusDirectoryRow(container, pending.index, pending.action)
+    )
+      pendingFocus.current = null;
+  }, [rows, virtualRows]);
+
+  function navigateRows(event: ReactKeyboardEvent<HTMLTableElement>) {
+    if (event.defaultPrevented || event.altKey || event.shiftKey) return;
+    if (event.metaKey || event.ctrlKey) {
+      if (event.key.toLowerCase() === "a") {
+        event.preventDefault();
+        table.toggleAllRowsSelected(true);
+      }
+      return;
+    }
+    if (event.key === "Escape" && selectionCount) {
+      event.preventDefault();
+      onSelectionChange({});
+      return;
+    }
+
+    const container = parent.current;
+    if (!container) return;
+    const origin = event.target as Element;
+    const row = origin.closest("tr[aria-rowindex]");
+    if (!row) return;
+    const index = Number(row.getAttribute("aria-rowindex")) - 2;
+    const headerHeight = event.currentTarget.tHead?.offsetHeight ?? 0;
+    const pageSize = Math.floor(
+      (container.clientHeight - headerHeight) / rowHeight,
+    );
+    const next = nextDirectoryRow(event.key, index, rows.length, pageSize);
+    if (next === undefined) return;
+    event.preventDefault();
+    const action = !!origin.closest("[data-directory-action]");
+    const target = rows[next];
+    if (!target || focusDirectoryRow(container, next, action)) return;
+    pendingFocus.current = { index: next, action, origin, rowId: target.id };
+    virtualizer.scrollToIndex(next, { align: "center" });
+  }
+
+  function setQuery(value: string) {
+    nameColumn?.setFilterValue(value);
+    parent.current?.scrollTo({ top: 0 });
+  }
+
+  function clearSearch() {
+    setQuery("");
+    search.current?.focus();
+  }
 
   return (
     <>
-      <div className="flex items-center justify-between gap-4">
-        {items !== null && items !== undefined && !items[0]?.skeleton ? (
-          <>
-            <div className="relative">
-              <SearchIcon className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2" />
-              <Input
-                placeholder={t("search.placeholder")}
-                className="h-10 pl-9"
-                value={
-                  (table.getColumn("name")?.getFilterValue() as string) ?? ""
-                }
-                onChange={(e) =>
-                  table.getColumn("name")?.setFilterValue(e.target.value)
-                }
-              />
-            </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button variant="secondary" className="h-10 min-w-28 px-3">
-                    {t("columns.button")}
-                    <ChevronDownIcon className="ml-auto" />
-                  </Button>
-                }
-              />
-              <DropdownMenuContent align="end" className="w-40">
-                <DropdownMenuGroup>
-                  {table
-                    .getAllColumns()
-                    .filter((column) => column.getCanHide())
-                    .map((column) => (
-                      <DropdownMenuCheckboxItem
-                        key={column.id}
-                        checked={column.getIsVisible()}
-                        onCheckedChange={(value) =>
-                          column.toggleVisibility(!!value)
-                        }
-                      >
-                        {columnLabels[column.id] ?? column.id}
-                      </DropdownMenuCheckboxItem>
-                    ))}
-                </DropdownMenuGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </>
-        ) : (
-          <>
-            <Skeleton width="20rem" height="2.5rem" />
-            <Skeleton width="7rem" height="2.5rem" />
-          </>
-        )}
-      </div>
-      <DirectoryBreadcrumb />
-      <DirectoryMount />
-      {table.getColumn("name")?.getFilterValue() && rows.length === 0 ? (
-        <Empty
-          icon={<FileSearchIcon />}
-          title={t("emptySearch.title")}
-          description={t("emptySearch.description")}
-        />
-      ) : (
-        <Table
-          ref={parent}
-          className="h-full w-full"
-          containerClassName={cn(
-            "h-full w-full",
-            hasBreadcrumb ? "mt-4" : "mt-6",
-            items?.[0]?.skeleton ? "overflow-y-hidden" : "overflow-y-auto",
-          )}
-        >
-          <TableHeader className="sticky top-0 z-10 grid">
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow
-                key={headerGroup.id}
-                className="bg-muted hover:bg-muted flex w-full rounded-lg border"
+      <div className="mb-3.5 flex shrink-0 items-center justify-between gap-4 compact:mb-2.5">
+        {breadcrumb}
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="relative">
+            <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+            <Input
+              ref={search}
+              aria-label={t("search.placeholder")}
+              placeholder={t("search.placeholder")}
+              className="ph-no-capture ph-mask h-9 w-55 pr-9 pl-9 md:text-[13px]"
+              value={query}
+              disabled={!items?.length}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") clearSearch();
+              }}
+            />
+            {query && (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground absolute top-1/2 right-1.5 -translate-y-1/2"
+                onClick={clearSearch}
+                aria-label={t("search.clear")}
               >
-                {headerGroup.headers.map((header, index) => {
-                  return (
-                    <TableHead
-                      key={header.id}
-                      style={{
-                        width:
-                          header.getSize() !== 0 ? header.getSize() : "100%",
-                        flexShrink: header.getSize() !== 0 ? 0 : 1,
-                      }}
-                      className={cn(
-                        "flex cursor-default select-none items-center",
-                        index === 0 && "pl-3",
-                      )}
-                      onClick={(...args) => {
-                        const handler = header.column.getToggleSortingHandler();
-                        if (handler) handler(args);
-                      }}
+                <XIcon className="size-3.5" />
+              </Button>
+            )}
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="secondary"
+                  size="icon-sm"
+                  aria-label={t("columns.button")}
+                  title={t("columns.button")}
+                >
+                  <Columns3Icon />
+                </Button>
+              }
+            />
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuGroup>
+                {table
+                  .getAllColumns()
+                  .filter((column) => column.getCanHide())
+                  .map((column) => (
+                    <DropdownMenuCheckboxItem
+                      key={column.id}
+                      checked={column.getIsVisible()}
+                      onCheckedChange={(value) =>
+                        column.toggleVisibility(value)
+                      }
                     >
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
+                      {t(column.id)}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+      <div className="ph-no-capture ph-mask surface flex min-h-44 flex-1 flex-col overflow-hidden">
+        {!items ? (
+          <div className="space-y-4 overflow-hidden p-4">
+            <Skeleton width="50%" />
+            <Skeleton height={36} count={10} />
+          </div>
+        ) : !rows.length ? (
+          <div className="m-auto flex w-full flex-col items-center overflow-y-auto p-5 text-center">
+            <Artwork
+              name={query ? "search" : "folder"}
+              className="mb-3 size-18"
+            />
+            <h2 className="font-semibold">
+              {t(query ? "emptySearch.title" : "empty.title")}
+            </h2>
+            <p className="text-muted-foreground mt-1 text-[13px]">
+              {t(query ? "emptySearch.description" : "empty.description")}
+            </p>
+            {query && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-4"
+                onClick={clearSearch}
+              >
+                {t("search.clear")}
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div
+            ref={parent}
+            className="min-h-0 flex-1 scroll-pt-10 overflow-auto"
+          >
+            <Table
+              aria-label={t("label")}
+              aria-rowcount={rows.length + 1}
+              onKeyDown={navigateRows}
+              className="grid"
+              style={{
+                minWidth:
+                  table.getTotalSize() + minimumNameWidth + actionsWidth,
+              }}
+              containerClassName="overflow-visible"
+            >
+              <TableHeader className="sticky top-0 z-10 grid">
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <TableRow
+                    key={headerGroup.id}
+                    className="bg-muted hover:bg-muted flex w-full"
+                  >
+                    {headerGroup.headers.map((header) => {
+                      const sort = header.column.getIsSorted();
+                      const content =
+                        header.id === "select" ? (
+                          <Checkbox
+                            checked={visibleSelectedCount === rows.length}
+                            indeterminate={
+                              visibleSelectedCount > 0 &&
+                              visibleSelectedCount < rows.length
+                            }
+                            onCheckedChange={(value) =>
+                              table.toggleAllRowsSelected(value)
+                            }
+                            aria-label={t("selectAll")}
+                            className="border-muted-foreground/35 data-indeterminate:border-primary data-indeterminate:bg-primary data-indeterminate:before:h-0.5 data-indeterminate:before:w-2.5 data-indeterminate:before:rounded data-indeterminate:before:bg-white data-indeterminate:[&_svg]:hidden"
+                          />
+                        ) : (
+                          flexRender(
                             header.column.columnDef.header,
                             header.getContext(),
+                          )
+                        );
+                      return (
+                        <TableHead
+                          key={header.id}
+                          aria-sort={
+                            sort === "asc"
+                              ? "ascending"
+                              : sort === "desc"
+                                ? "descending"
+                                : undefined
+                          }
+                          style={{ width: header.getSize() || undefined }}
+                          className={cn(
+                            "text-muted-foreground flex shrink-0 select-none items-center text-xs",
+                            !header.getSize() && "min-w-0 flex-1",
+                            header.id === "select" && "pl-4",
                           )}
-                      {header.column.getIsSorted() === "asc" ? (
-                        <ArrowUpIcon className="text-primary ml-1 size-4" />
-                      ) : header.column.getIsSorted() === "desc" ? (
-                        <ArrowDownIcon className="text-primary ml-1 size-4" />
-                      ) : null}
+                        >
+                          {header.column.getCanSort() ? (
+                            <button
+                              type="button"
+                              className="hover:text-foreground inline-flex h-7 w-full items-center gap-1.5 rounded text-left transition-colors"
+                              onClick={header.column.getToggleSortingHandler()}
+                            >
+                              {content}
+                              {sort === "asc" ? (
+                                <ArrowUpIcon className="text-accent-foreground size-3.5" />
+                              ) : sort === "desc" ? (
+                                <ArrowDownIcon className="text-accent-foreground size-3.5" />
+                              ) : null}
+                            </button>
+                          ) : (
+                            content
+                          )}
+                        </TableHead>
+                      );
+                    })}
+                    <TableHead className="w-12 shrink-0">
+                      <span className="sr-only">{t("actions")}</span>
                     </TableHead>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody
-            key={JSON.stringify({ columnVisibility, selection })}
-            style={{
-              height: `${virtualizer.getTotalSize()}px`,
-            }}
-            className="relative table w-full"
-          >
-            {virtualisedItems.map((virtualRow) => (
-              <DirectoryItemRow
-                key={virtualRow.key}
-                row={rows[virtualRow.index]}
-                virtualRow={virtualRow}
-                reset={() => {
-                  setSelection({});
-                  setFilters([]);
-                }}
-              />
-            ))}
-          </TableBody>
-        </Table>
-      )}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody
+                style={{ height: virtualizer.getTotalSize() }}
+                className="relative grid w-full"
+              >
+                {virtualRows.map((virtualRow) => (
+                  <DirectoryItemRow
+                    key={rows[virtualRow.index]?.id}
+                    row={rows[virtualRow.index]}
+                    virtualRow={virtualRow}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+        {items && items.length > 0 && (
+          <footer className="text-muted-foreground flex h-10 shrink-0 items-center justify-between border-t px-4 text-xs tabular-nums">
+            <span>
+              {t("count", {
+                count: rows.length,
+                formatted: formatInt(rows.length),
+              })}
+              {rows.length > 0 && ` · ${formatSize(visibleSize)}`}
+            </span>
+            {selectionCount > 0 && (
+              <div className="flex items-center gap-3">
+                <span aria-live="polite">
+                  {t("selected", {
+                    count: selectionCount,
+                    formatted: formatInt(selectionCount),
+                  })}
+                  {hiddenCount > 0 &&
+                    ` · ${t("hidden", { formatted: formatInt(hiddenCount) })}`}
+                </span>
+                <button
+                  type="button"
+                  className="text-accent-foreground rounded-sm font-medium hover:underline"
+                  onClick={() => onSelectionChange({})}
+                >
+                  {t("clearSelection")}
+                </button>
+              </div>
+            )}
+          </footer>
+        )}
+      </div>
     </>
   );
 }

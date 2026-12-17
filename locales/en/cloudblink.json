@@ -3,54 +3,99 @@
     "title": "CloudBlink",
     "contactUs": "Contact us",
     "learnMore": "Learn more",
+    "petSina": "Pet Sina",
+    "loadError": "We couldn’t verify your storage and subscription.",
+    "storagePending": {
+      "title": "Your subscription is on file",
+      "description": "We couldn’t match your storage to your plan. Try again in a moment or contact us if this continues."
+    },
+    "pastDue": {
+      "title": "Your CloudBlink payment is overdue",
+      "description": "Check your billing details and settle the outstanding payment before changing plans. Contact us if you need help."
+    },
+    "retry": "Try again",
     "storage": {
-      "title": "Storage usage",
-      "usedSuffix": "used",
+      "title": "Cloud storage",
+      "used": "{{percent}} used",
+      "free": "{{remaining}} available",
       "ofCapacity": "of {{capacity}}",
       "full": {
         "title": "Your cloud storage is full",
         "description": "Upgrade your plan below to continue backing up your files."
+      },
+      "inactive": {
+        "title": "No active plan",
+        "description": "Choose a plan below to start backing up to CloudBlink again."
       }
     },
     "plan": {
-      "title": "Current plan",
-      "current": "{{storageGB}} GB – {{period}}",
+      "current": "{{capacity}} plan",
       "amount": {
         "monthly": "{{amount}} billed monthly",
         "yearly": "{{amount}} billed yearly"
       },
-      "period": {
-        "monthly": "Monthly",
-        "yearly": "Yearly"
+      "rate": {
+        "monthly": "{{amount}} per month before tax and discounts",
+        "yearly": "{{amount}} per year before tax and discounts"
       },
+      "portal": "Manage billing",
       "status": {
-        "TRIALING": "Trialing",
+        "TRIALING": "Trial",
         "ACTIVE": "Active",
         "PAST_DUE": "Past due",
         "CANCELED": "Canceled"
       },
       "trial": {
-        "title": "Free trial",
-        "description": "{{capacity}} of cloud storage included with your trial.",
-        "endsIn": "Ends {{trialEndsIn}}"
-      },
-      "none": {
-        "title": "No active plan",
-        "description": "Choose a plan below to keep using CloudBlink."
-      }
-    },
-    "billing": {
-      "portal": {
-        "button": "Open billing portal"
+        "endsIn": "Your free trial ends {{trialEndsIn}}",
+        "description": "Choose a plan before then to keep your cloud backups. Otherwise, they’ll be deleted when the trial ends."
       }
     },
     "plans": {
-      "title": "Change plan"
+      "title": "Storage plans"
+    },
+    "fit": {
+      "title": "Will my backup fit?",
+      "close": "Hide comparison",
+      "vault": "Compare a vault, currently {{name}}",
+      "checking": "Checking backup size…",
+      "unavailable": "We couldn’t check this vault. Make sure it’s connected and unlocked.",
+      "empty": "Finish a backup in this vault to compare its size.",
+      "partial": "Some items still need a complete backup before we can estimate the size.",
+      "retry": "Retry",
+      "trial": "Estimated {{size}} of {{capacity}} trial",
+      "plan": "Estimated {{size}} of {{capacity}} plan",
+      "inactive": "Estimated total of {{size}}",
+      "spare": "{{size}} to spare",
+      "over": "{{size}} over",
+      "estimate": "Based on your latest backups, without scanning or uploading files. Compression, shared data and version history can change the size.",
+      "privacy": "This comparison uses existing backup sizes. No files are scanned or uploaded.",
+      "withUsage": "{{size}} in this vault plus {{used}} already in CloudBlink.",
+      "showPlan": "View smallest plan that fits · {{capacity}}",
+      "showCustom": "See larger plans"
     },
     "empty": {
-      "title": "Start your free CloudBlink trial",
-      "description": "Create your first CloudBlink vault to get {{storage}} of cloud storage free for {{days}} days.",
-      "button": "Create CloudBlink Vault"
+      "title": "A second home for your files",
+      "description": "Keep an encrypted backup in the cloud, even if you lose your computer or your backup drive.",
+      "trial": "{{storage}} free for {{days}} days · No credit card required",
+      "newAccountTrial": "New accounts get {{storage}} free for {{days}} days · No card needed",
+      "button": "Try CloudBlink free",
+      "seePlans": "See plans",
+      "signIn": "Sign in to get started",
+      "chooseAccount": "Choose an account",
+      "benefits": {
+        "backpack": {
+          "title": "Back up anywhere",
+          "description": "Your backups run wherever you have internet."
+        },
+        "send": {
+          "title": "Built into BlinkDisk",
+          "description": "We handle the storage. No servers or API keys to set up."
+        },
+        "key": {
+          "title": "Only you hold the key",
+          "description": "Files are encrypted on your device. Even we can’t read them."
+        }
+      }
     }
   }
 }

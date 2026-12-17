@@ -37,7 +37,7 @@ import { trialStorage } from "@marketing/data/cloudblink";
   </div>
   <div class="sky">
     <div class="painting">
-      <button type="button" aria-label="Pet Milo" hidden>
+      <button type="button" aria-label="Pet Sina" hidden>
         <HeartIcon fill="currentColor" stroke-width={0} aria-hidden="true" />
       </button>
     </div>
@@ -45,11 +45,11 @@ import { trialStorage } from "@marketing/data/cloudblink";
 </section>
 
 <script>
-  const milo = document.querySelector<HTMLButtonElement>(".painting button")!;
-  milo.hidden = false;
-  milo.addEventListener("click", () => {
-    milo.classList.add("happy");
-    setTimeout(() => milo.classList.remove("happy"), 950);
+  const sina = document.querySelector<HTMLButtonElement>(".painting button")!;
+  sina.hidden = false;
+  sina.addEventListener("click", () => {
+    sina.classList.add("happy");
+    setTimeout(() => sina.classList.remove("happy"), 950);
   });
 </script>
 

@@ -1,8 +1,12 @@
+import { useId } from "react";
+
 export type AmazonS3IconProps = {
   className?: string;
 };
 
 export function AmazonS3Icon({ className }: AmazonS3IconProps) {
+  const id = useId();
+
   return (
     <svg
       width="100"
@@ -13,8 +17,8 @@ export function AmazonS3Icon({ className }: AmazonS3IconProps) {
       className={className}
     >
       <title>Amazon S3</title>
-      <g clipPath="url(#amazon-s3-clip-0)">
-        <g clipPath="url(#amazon-s3-clip-1)">
+      <g clipPath={`url(#${id}-clip0)`}>
+        <g clipPath={`url(#${id}-clip1)`}>
           <path
             fillRule="evenodd"
             clipRule="evenodd"
@@ -30,10 +34,10 @@ export function AmazonS3Icon({ className }: AmazonS3IconProps) {
         </g>
       </g>
       <defs>
-        <clipPath id="amazon-s3-clip-0">
+        <clipPath id={`${id}-clip0`}>
           <rect width="100" height="100" fill="white" />
         </clipPath>
-        <clipPath id="amazon-s3-clip-1">
+        <clipPath id={`${id}-clip1`}>
           <rect width="100" height="100" fill="white" />
         </clipPath>
       </defs>

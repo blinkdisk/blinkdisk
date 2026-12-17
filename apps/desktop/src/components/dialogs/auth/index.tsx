@@ -5,17 +5,20 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
 import { Loader } from "@blinkdisk/ui/loader";
-import { isAuthorizationCode } from "@desktop/components/dialogs/auth/code";
-import { useAccountList } from "@desktop/hooks/queries/use-account-list";
+import { Artwork } from "@desktop/components/artwork";
+import { pasteAuthorizationCode } from "@desktop/components/dialogs/auth/code";
 import { useAuthDialog } from "@desktop/hooks/state/use-auth-dialog";
-import { AlertCircleIcon, ClipboardPasteIcon } from "lucide-react";
+import {
+  AlertCircleIcon,
+  ArrowUpRightIcon,
+  ClipboardPasteIcon,
+} from "lucide-react";
 import { usePostHog } from "posthog-js/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type AuthError =
   | "clipboardEmpty"
@@ -26,117 +29,137 @@ type AuthError =
 
 export function AuthDialog() {
   const { t } = useAppTranslation("auth.dialog");
-  const { isOpen, browserFailed, page, setIsOpen, openAuthDialog } =
+  const { isOpen, browserFailed, page, intent, setIsOpen, openAuthDialog } =
     useAuthDialog();
-  const { accounts } = useAccountList();
   const posthog = usePostHog();
-  const previousAccountIds = useRef(
-    new Set(accounts.map((account) => account.id)),
-  );
 
-  const [loading, setLoading] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const attempt = useRef(0);
+  const [pending, setPending] = useState<"browser" | "paste" | null>(null);
   const [codeError, setCodeError] = useState<AuthError | null>(null);
   const error = codeError ?? (browserFailed ? "browserFailed" : null);
 
   useEffect(() => {
-    if (
-      isOpen &&
-      accounts.some((account) => !previousAccountIds.current.has(account.id))
-    )
-      setIsOpen(false);
+    if (!isOpen) {
+      attempt.current++;
+      setPending(null);
+    }
+  }, [isOpen]);
 
-    previousAccountIds.current = new Set(accounts.map((account) => account.id));
-  }, [accounts, isOpen, setIsOpen]);
-
-  const reset = useCallback(() => {
+  async function reopen() {
+    const request = ++attempt.current;
     setCodeError(null);
-  }, []);
-
-  function reopen() {
-    setCodeError(null);
-    void openAuthDialog(page);
+    setPending("browser");
+    try {
+      await openAuthDialog(page);
+    } finally {
+      if (request === attempt.current) setPending(null);
+    }
   }
 
   async function handlePasteCode() {
+    const request = ++attempt.current;
+    const isCurrent = () => request === attempt.current;
     setCodeError(null);
-    setLoading(true);
+    setPending("paste");
 
-    let reason: AuthError | null = null;
-    let failure: unknown;
+    const result = await pasteAuthorizationCode(isCurrent);
+    if (!isCurrent()) return;
+    setPending(null);
+    // AuthListener closes a successful attempt when Electron announces the account.
+    if (!result || result.ok) return;
 
-    try {
-      const text = await window.electron.clipboard.read();
-      const token = text.trim();
-
-      if (!token) {
-        reason = "clipboardEmpty";
-      } else if (!isAuthorizationCode(token)) {
-        reason = "invalidClipboard";
-        failure = new Error("Clipboard does not contain an authorization code");
-      } else {
-        const result = await window.electron.auth.token({ token });
-        if (result.ok) setIsOpen(false);
-        else {
-          reason = result.reason;
-          failure = new Error(`Desktop sign-in failed: ${reason}`);
-        }
-      }
-    } catch (error) {
-      failure = error;
-      reason = "unexpectedError";
-    } finally {
-      setLoading(false);
-    }
-
-    if (reason) {
-      setCodeError(reason);
-      posthog.capture("desktop_login_failed", { reason, method: "paste" });
-      if (reason === "unexpectedError")
-        posthog.captureException(failure, { reason, method: "paste" });
-    }
+    const { reason } = result;
+    setCodeError(reason);
+    posthog.capture("desktop_login_failed", { reason, method: "paste" });
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen} onClosed={reset}>
-      <DialogContent className="w-105">
-        <DialogHeader>
-          <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription className="sr-only">
-            {t("description")}
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) attempt.current++;
+        setIsOpen(open);
+      }}
+      onClosed={() => setCodeError(null)}
+    >
+      <DialogContent
+        initialFocus={titleRef}
+        className="ph-no-capture ph-mask w-116 gap-5 p-7 compact:gap-4 compact:py-5"
+      >
+        <DialogHeader className="items-center text-center">
+          <Artwork
+            name="send"
+            className="mb-1 size-20 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 duration-300 compact:size-16"
+          />
+          <DialogTitle
+            ref={titleRef}
+            tabIndex={-1}
+            className="text-[22px] outline-none"
+          >
+            {t(`${page}.title`)}
+          </DialogTitle>
+          <DialogDescription className="max-w-86 text-balance leading-5">
+            {intent === "cloudblink-import"
+              ? t("login.cloudBlinkImport")
+              : t(`${page}.description`)}
           </DialogDescription>
         </DialogHeader>
 
-        {!browserFailed && (
-          <div className="mt-8 flex gap-4">
-            <Loader size={1.75} className="min-w-5" />
-            <div className="space-y-1">
-              <p className="text-base font-medium">{t("waiting.title")}</p>
-              <p className="text-muted-foreground text-xs">
-                {t("waiting.description")}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {error && (
-          <Alert variant="destructive" className="mt-6">
-            <AlertCircleIcon />
-            <AlertTitle>{t(`error.${error}.title`)}</AlertTitle>
-            <AlertDescription className="text-xs">
-              {t(`error.${error}.description`)}
-            </AlertDescription>
-          </Alert>
-        )}
-
-        <DialogFooter className="mt-8">
-          <Button onClick={reopen} variant="secondary">
+        <div className="grid gap-3">
+          {error ? (
+            <Alert variant="destructive">
+              <AlertCircleIcon />
+              <AlertTitle className="line-clamp-none">
+                {t(`error.${error}.title`)}
+              </AlertTitle>
+              <AlertDescription className="text-[13px] leading-5">
+                {t(`error.${error}.description`)}
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <p
+              role="status"
+              className="text-accent-foreground flex items-center justify-center gap-2 text-[13px] font-medium"
+            >
+              <Loader small />
+              {t(pending === "paste" ? "waiting.checking" : "waiting.title")}
+            </p>
+          )}
+          <Button
+            onClick={reopen}
+            disabled={!!pending}
+            loading={pending === "browser"}
+            variant={
+              browserFailed || codeError === "invalidCode"
+                ? "default"
+                : "secondary"
+            }
+          >
             {t("reopen")}
+            <ArrowUpRightIcon />
           </Button>
-          <Button onClick={handlePasteCode} loading={loading}>
+        </div>
+        <div className="flex items-center gap-4 border-t pt-5 compact:pt-4">
+          <p className="text-muted-foreground flex-1 text-[13px] leading-5 text-pretty">
+            {t("waiting.description")}
+          </p>
+          <Button
+            className="ph-no-capture ph-mask"
+            onClick={handlePasteCode}
+            disabled={!!pending}
+            loading={pending === "paste"}
+            variant={
+              codeError && codeError !== "invalidCode" && !browserFailed
+                ? "default"
+                : "secondary"
+            }
+            size="sm"
+          >
             <ClipboardPasteIcon />
             {t("paste")}
           </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   );

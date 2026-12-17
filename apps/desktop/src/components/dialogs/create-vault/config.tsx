@@ -1,34 +1,37 @@
 import type { StorageProviderType } from "@blinkdisk/constants/providers";
 import type { ProviderConfig } from "@blinkdisk/schemas/providers";
 import { providerForms } from "@desktop/components/forms/providers";
-import { useMemo } from "react";
+import type { ProviderFormProps } from "@desktop/hooks/use-config-validation";
+import type { ComponentType } from "react";
 
 export type CreateVaultConfigProps = {
   config?: ProviderConfig;
   provider: StorageProviderType | undefined;
-  onSubmit: (config: ProviderConfig) => void;
+  importOnly?: boolean;
+  onOpenExisting: (vaultId: string) => void;
+  onSubmit: (config: ProviderConfig, repoId?: string) => void;
 };
 
 export function CreateVaultConfig({
   config,
   provider,
+  importOnly = false,
+  onOpenExisting,
   onSubmit,
 }: CreateVaultConfigProps) {
-  const Form = useMemo(
-    () => (provider ? providerForms[provider] : null),
-    [provider],
-  );
+  if (!provider) return null;
+  const Form = providerForms[provider] as ComponentType<ProviderFormProps>;
+  const action = importOnly ? "IMPORT" : "CREATE";
 
   return (
-    <div className="mt-8 w-full">
-      {Form && (
-        <Form
-          action="CREATE"
-          // @ts-expect-error Find a better way to type this
-          config={config}
-          onSubmit={onSubmit}
-        />
-      )}
+    <div className="w-full shrink-0">
+      <Form
+        key={`${provider}-${action}`}
+        action={action}
+        config={config}
+        onOpenExisting={onOpenExisting}
+        onSubmit={onSubmit}
+      />
     </div>
   );
 }

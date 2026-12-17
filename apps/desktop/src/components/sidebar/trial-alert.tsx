@@ -5,7 +5,6 @@ import {
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
 import { Button } from "@blinkdisk/ui/button";
-import { SidebarMenuItem } from "@blinkdisk/ui/sidebar";
 import { useUpgradeDialog } from "@desktop/hooks/state/use-upgrade-dialog";
 import { useRelativeTime } from "@desktop/hooks/use-relative-time";
 import { formatSize } from "@desktop/lib/number";
@@ -51,38 +50,38 @@ export function SidebarTrialAlert({
       ? "destructive"
       : threshold === "warning"
         ? "warn"
-        : "info";
+        : "default";
   const copyThreshold = threshold === "critical" ? "warning" : threshold;
 
-  const buttonVariant =
-    variant === "destructive"
-      ? "destructive"
-      : variant === "warn"
-        ? "warn"
-        : "default";
-
   return (
-    <SidebarMenuItem>
-      <Alert variant={variant} className="rounded-xl p-4">
-        <AlertTitle className="text-lg font-semibold">
-          {t(`${copyThreshold}.title`)}
-        </AlertTitle>
-        <AlertDescription className="mt-0.5 text-sm">
+    <Alert
+      role="status"
+      variant={variant}
+      className="ph-no-capture ph-mask rounded-[14px] p-3.5 compact:p-2.5"
+    >
+      <AlertTitle className="text-[13px] font-semibold line-clamp-none">
+        <span className="compact:hidden">{t(`${copyThreshold}.title`)}</span>
+        <span className="hidden compact:block">
+          {t("compact", { trialEndsIn })}
+        </span>
+      </AlertTitle>
+      <AlertDescription className="mt-0.5 text-xs leading-relaxed">
+        <span className="compact:hidden">
           {t(`${copyThreshold}.description`, {
             capacity: formatSize(capacity),
             trialEndsIn,
           })}
-          <Button
-            className="mt-2.5 w-full"
-            size="sm"
-            variant={buttonVariant}
-            onClick={openUpgradeDialog}
-          >
-            <CircleFadingArrowUpIcon />
-            {t("button")}
-          </Button>
-        </AlertDescription>
-      </Alert>
-    </SidebarMenuItem>
+        </span>
+        <Button
+          className="mt-2 w-full h-8 text-xs px-2 compact:mt-1 compact:h-7"
+          size="sm"
+          variant={variant}
+          onClick={openUpgradeDialog}
+        >
+          <CircleFadingArrowUpIcon />
+          {t("button")}
+        </Button>
+      </AlertDescription>
+    </Alert>
   );
 }

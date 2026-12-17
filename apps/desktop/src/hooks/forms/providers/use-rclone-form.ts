@@ -4,22 +4,22 @@ import {
   type ZRcloneConfigType,
 } from "@blinkdisk/schemas/providers";
 import {
+  type ProviderFormProps,
   useConfigValidation,
-  type VaultAction,
 } from "@desktop/hooks/use-config-validation";
 
 export function useRcloneForm({
   action,
   config,
   onSubmit,
-}: {
-  action: VaultAction;
-  config?: ZRcloneConfigType;
-  onSubmit: (value: ZRcloneConfigType) => void;
-}) {
-  const { onSubmitAsync } = useConfigValidation("RCLONE", action);
+}: ProviderFormProps<ZRcloneConfigType>) {
+  const { issue, ...validation } = useConfigValidation(
+    "RCLONE",
+    action,
+    onSubmit,
+  );
 
-  return useAppForm({
+  const form = useAppForm({
     defaultValues: {
       remotePath: "",
       rclonePath: "",
@@ -27,15 +27,9 @@ export function useRcloneForm({
     } as ZRcloneConfigType,
     validators: {
       onSubmit: ZRcloneConfig,
-      onSubmitAsync,
     },
-    onSubmit: ({ value }) => {
-      // Filter out empty optional fields
-      const processedValue = {
-        ...value,
-        ...(value.rclonePath && { rclonePath: value.rclonePath }),
-      };
-      onSubmit(processedValue);
-    },
+    ...validation,
   });
+
+  return { form, issue };
 }

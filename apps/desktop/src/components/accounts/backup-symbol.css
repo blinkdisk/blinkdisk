@@ -1,0 +1,74 @@
+.backup-symbol {
+  flex: none;
+  width: 3.625rem;
+  height: 3.625rem;
+  color: var(--muted-foreground);
+}
+
+.backup-symbol[data-status="excellent"] {
+  color: light-dark(black, white);
+  --symbol-light: currentColor;
+  --symbol-base: currentColor;
+  --symbol-dark: currentColor;
+  --symbol-ink: var(--background);
+}
+
+.backup-symbol:is([data-status="running"], [data-status="empty"]) {
+  --symbol-light: #adaafa;
+  --symbol-base: #8177f6;
+  --symbol-dark: #5b55d9;
+  --symbol-ink: white;
+  color: var(--accent-foreground);
+}
+
+.backup-symbol:is([data-status="paused"], [data-status="policyPaused"]) {
+  --symbol-light: #cccfdb;
+  --symbol-base: #a2a4b3;
+  --symbol-dark: #808291;
+  --symbol-ink: #28282f;
+}
+
+.backup-symbol[data-status="backupErrors"] {
+  --symbol-light: #ffad90;
+  --symbol-base: #ff886b;
+  --symbol-dark: #e05147;
+  --symbol-ink: #5c1412;
+  color: var(--destructive);
+}
+
+.backup-symbol:is([data-status="pending"], [data-status="incomplete"], [data-status="unavailable"]) {
+  --symbol-light: #ffd690;
+  --symbol-base: #ffb456;
+  --symbol-dark: #e48a34;
+  --symbol-ink: #5d300f;
+  color: light-dark(#ae570f, #ffbd7d);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .backup-transfer circle {
+    animation: backup-transfer 1.5s ease-in-out infinite;
+  }
+
+  .backup-transfer circle:first-child {
+    animation-delay: -.4s;
+  }
+
+  .backup-transfer circle:nth-child(2) {
+    animation-delay: -.2s;
+  }
+
+  .backup-symbol[data-status="excellent"] .lucide-check path {
+    stroke-dasharray: 24;
+    animation: backup-check .38s ease-out;
+  }
+}
+
+@keyframes backup-transfer {
+  0%, 60%, 100% { opacity: .4; }
+  30% { opacity: 1; }
+}
+
+@keyframes backup-check {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}

@@ -1,19 +1,112 @@
 {
+  "backupPause": {
+    "title": "Backups on this computer",
+    "manualPause": "Manual pause",
+    "scope": "Stop backups for all accounts. You can still browse and restore files.",
+    "pause": "Pause backups",
+    "menu": "Pause all backups",
+    "explanation": "Running backups in all vaults on this computer will stop. They’ll restart when the pause ends.",
+    "explanationOverlap": "Running backups in all vaults on this computer will stop. After the pause, they’ll restart when your power and network settings allow.",
+    "duration": {
+      "15": "For 15 minutes",
+      "60": "For 1 hour",
+      "240": "For 4 hours",
+      "indefinite": "Until I resume"
+    },
+    "until": "Backups paused until {{time}}",
+    "indefinite": "Backups paused until you resume",
+    "requested": "Pause requested until {{time}}",
+    "requestedIndefinite": "Manual pause requested",
+    "homeTitle": "Backups paused",
+    "homeDescription": "All vaults on this computer are paused until {{time}}.",
+    "homeIndefinite": "All vaults on this computer are paused until you resume backups.",
+    "paused": "This pause applies to all vaults on this computer, even after a restart.",
+    "overlap": "When the pause ends, battery and network preferences still apply.",
+    "resume": "Resume backups",
+    "endTimer": "End timed pause",
+    "endManual": "End manual pause",
+    "battery": {
+      "label": "Pause on battery power",
+      "description": "Delay scheduled backups until you plug in.",
+      "helpLabel": "Which backups pause on battery power?",
+      "help": "Running backups can finish. You can still start a backup manually.",
+      "unknown": "Power source unknown. This setting can’t delay backups right now.",
+      "active": "Scheduled backups are waiting for power"
+    },
+    "metered": {
+      "label": "Pause on metered connections",
+      "description": "Delay scheduled cloud and network backups on limited data plans.",
+      "helpLabel": "Which backups pause on metered connections?",
+      "help": "Local backups and backups in progress continue. You can still start a backup manually using your data plan.",
+      "unknown": "Network cost unknown. This setting can’t delay backups right now.",
+      "active": "Scheduled cloud and network backups are waiting for an unmetered connection"
+    },
+    "both": "Cloud and network backups also need an unmetered connection. You can still back up now.",
+    "manual": "Running backups can finish. You can still start a backup yourself.",
+    "readError": "Couldn’t check whether backups are paused.",
+    "saveError": "Couldn’t change your backup settings. Please try again.",
+    "applyError": "Couldn’t update every vault",
+    "retrying": "Some vaults may still use the previous settings. If this continues, restart BlinkDisk.",
+    "retry": "Try again"
+  },
   "account": {
     "title": "Account",
     "version": "BlinkDisk v{{version}}",
+    "switchError": "We couldn’t open that account. Please try switching again.",
+    "backupNotifications": {
+      "title": "Notifications",
+      "permission": {
+        "title": "Get a heads-up if a backup fails",
+        "partialTitle": "Know when a backup skips files",
+        "description": "Get alerts on this Mac, even when the window is closed. File names and paths stay private.",
+        "allow": "Turn on alerts",
+        "dismiss": "Not now",
+        "later": "You can turn on alerts later in Account → Notifications.",
+        "granted": "Backup alerts are on for this Mac.",
+        "blocked": "Notifications are off in macOS",
+        "blockedDescription": "To receive the alerts you choose below, allow notifications for BlinkDisk in System Settings.",
+        "settings": "Open System Settings",
+        "settingsError": "Open System Settings → Notifications → BlinkDisk to allow alerts.",
+        "unavailable": "Couldn’t check notification access",
+        "unavailableDescription": "Check BlinkDisk in System Settings → Notifications. Your backups will continue either way.",
+        "requestError": "Couldn’t turn on alerts. Try again in Account → Notifications."
+      },
+      "failed": {
+        "label": "Failed backups",
+        "description": "Get a desktop alert the first time a backup fails on this computer."
+      },
+      "partial": {
+        "label": "Partial backups",
+        "description": "Get one alert if a backup finishes but some files couldn’t be copied."
+      },
+      "reminders": {
+        "label": "Remind me about failed backups",
+        "description": "If a backup keeps failing, alert me again after 3 days, then at most once a week.",
+        "once": "Only alert me once per issue until a backup succeeds.",
+        "muted": "Turn on failed backup alerts to receive reminders."
+      },
+      "readError": "We couldn’t load your notification settings.",
+      "saveError": "We couldn’t save this change. Please try again.",
+      "retry": "Try again"
+    },
     "profile": {
       "fullName": "Full name",
+      "autosave": "Saves when you leave both fields.",
+      "saving": "Saving your name…",
+      "offline": "Waiting for a connection to save.",
+      "loadError": "We couldn’t load your profile.",
+      "saveError": "We couldn’t save your name.",
+      "retry": "Try again",
       "firstName": {
         "label": "First name",
-        "placeholder": "John"
+        "placeholder": "First name"
       },
       "lastName": {
         "label": "Last name",
-        "placeholder": "Doe"
+        "placeholder": "Last name"
       },
       "email": {
-        "label": "Email"
+        "label": "Email address"
       }
     },
     "emailVisibility": {
@@ -22,34 +115,39 @@
       "hidden": "Email hidden"
     },
     "signOut": {
-      "title": "Sign out",
       "button": "Sign out",
       "dialog": {
         "title": "Sign out of this account?",
-        "description": "Confirm that you want to sign out of this account.",
-        "warning": {
-          "title": "Backups will stop",
-          "description": "Vaults in this account will stop backing up until you sign in again."
+        "warning": "Backups for this account will stop on this device until you sign in again.",
+        "pending": "Some account changes are still syncing. If you sign out now, they may be lost.",
+        "failed": "We couldn’t sign you out. Please try again.",
+        "localOnly": {
+          "title": "Signed out on this device",
+          "description": "We couldn’t confirm that the session ended on the server."
         },
         "cancel": "Cancel",
         "confirm": "Sign out"
       }
     },
     "local": {
-      "title": "Sign in to BlinkDisk",
+      "title": "You’re using BlinkDisk locally",
+      "description": "Sign in to use these features across your devices.",
       "button": "Sign in",
+      "register": "Create free account",
+      "switch": "Switch account",
+      "switchHint": "Switch to a signed-in account to manage its vaults and cloud storage.",
       "features": {
         "cloudblink": {
-          "title": "Built-in cloud storage",
-          "description": "Use CloudBlink for affordable storage built specifically for encrypted BlinkDisk backups."
+          "title": "Explore CloudBlink",
+          "description": "Save encrypted backups in the cloud without setting up a storage provider."
         },
         "sync": {
-          "title": "Cross-device setup",
-          "description": "Sync your encrypted vault configurations so new devices are easier to set up."
+          "title": "Shared vault settings",
+          "description": "Sync encrypted vault settings to make setup easier on a new computer."
         },
         "notifications": {
-          "title": "Important email alerts",
-          "description": "Get notified when storage runs low or when account-level issues need your attention."
+          "title": "Email alerts",
+          "description": "Get a reminder before your CloudBlink trial ends or when storage runs low."
         }
       }
     },
@@ -57,88 +155,109 @@
       "title": "Preferences",
       "theme": {
         "label": "Theme",
-        "description": "Select your theme preference.",
+        "description": "System follows your device’s theme.",
         "items": {
           "light": "Light",
           "dark": "Dark",
           "system": "System"
         }
       },
+      "startup": {
+        "label": "Start BlinkDisk at login",
+        "description": "Run in the background when you log in to this computer.",
+        "disabled": "Open BlinkDisk after you log in so scheduled backups can run.",
+        "readError": "We couldn’t check your startup settings.",
+        "retry": "Try again",
+        "saveError": "Couldn’t change this setting. Please try again.",
+        "dialog": {
+          "title": "Turn off automatic startup?",
+          "description": "After you log in to this computer, scheduled backups can’t run until you open BlinkDisk.",
+          "tipTitle": "You can close the window",
+          "tip": "BlinkDisk keeps backing up in the background until you quit the app.",
+          "confirm": "Turn off startup",
+          "cancel": "Keep it on"
+        }
+      },
       "language": {
-        "label": "Language",
-        "description": "Select your language preference."
+        "label": "Language"
       }
     }
   },
   "vault": {
-    "title": "Settings",
+    "title": "Vault settings",
     "home": "Home",
     "general": {
-      "title": "General",
-      "description": "Choose the name shown for this vault.",
+      "description": "Changes save when you leave this field.",
+      "saving": "Saving the vault name…",
+      "saved": "Vault name saved.",
+      "saveFailed": "Couldn’t save the vault name.",
+      "retry": "Retry",
       "name": {
         "label": "Vault name",
         "placeholder": "Enter vault name"
       },
       "move": {
-        "title": "Move to account",
-        "description": "Move this vault to another account.",
+        "title": "Move to an account",
+        "description": "Manage this local vault from your BlinkDisk account.",
         "button": "Move vault"
       },
       "delete": {
         "title": "Delete this vault",
-        "description": "Remove this vault from your account.",
+        "description": "Remove this vault from BlinkDisk. Backup files stay in place.",
+        "cloud": "Permanently delete this vault and all its CloudBlink backups.",
         "button": "Delete vault"
       }
     },
     "config": {
-      "title": "Storage config",
-      "description": "View the storage location of this vault.",
-      "provider": "Storage provider:"
+      "title": "Storage details",
+      "description": "These connection settings are read-only.",
+      "loadError": "Couldn’t open the encrypted storage settings.",
+      "missing": "There are no connection details for this profile on this computer.",
+      "retry": "Retry",
+      "provider": "Storage provider"
     },
     "throttle": {
-      "title": "Network throttle",
-      "description": "Throttle the network usage of this vault.",
+      "title": "Transfer limits",
+      "loading": "Loading transfer limits…",
+      "loadFailed": "Couldn’t load the transfer limits.",
+      "saving": "Saving limit…",
+      "saveFailed": "Couldn’t save this limit.",
+      "retry": "Try again",
+      "saved": "Limit saved",
+      "unlimited": "Unlimited",
       "upload": {
         "enabled": {
-          "label": "Limit upload bandwidth",
-          "description": "Cap how quickly this vault can send backup data."
+          "label": "Limit upload speed",
+          "description": "Set the maximum speed for sending backups."
         },
         "limit": {
-          "label": "Upload limit",
-          "description": "Limit the upload bandwidth of this vault."
+          "label": "Upload limit"
         }
       },
       "download": {
         "enabled": {
-          "label": "Limit download bandwidth",
-          "description": "Cap how quickly this vault can download restore data."
+          "label": "Limit download speed",
+          "description": "Set the maximum speed for restoring files."
         },
         "limit": {
-          "label": "Download limit",
-          "description": "Limit the download bandwidth of this vault."
+          "label": "Download limit"
         }
-      },
-      "save": "Save"
+      }
     }
   },
   "folder": {
     "title": "Backup policy",
     "description": "Configure the backup policy.",
     "general": {
-      "title": "General",
-      "description": "Configure general settings.",
+      "title": "Name and location",
+      "description": "Changing the name or icon only affects how it looks in BlinkDisk.",
       "name": {
-        "label": "Name",
+        "label": "Display name",
         "placeholder": "Enter name"
       },
       "path": {
         "label": "Folder path",
         "fileLabel": "File path"
-      },
-      "emoji": {
-        "change": "Change emoji",
-        "clear": "Remove emoji"
       }
     },
     "modified": "Modified"

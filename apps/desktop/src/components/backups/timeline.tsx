@@ -5,437 +5,328 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@blinkdisk/ui/dropdown-menu";
 import { Skeleton } from "@blinkdisk/ui/skeleton";
 import { cn } from "@blinkdisk/utils/class";
 import { PinBadge } from "@desktop/components/backups/pin-badge";
-import { BackupProgress } from "@desktop/components/backups/progress";
-import { LocalButton } from "@desktop/components/vaults/local-button";
-import { useBackupStartFeedback } from "@desktop/hooks/mutations/core/use-backup-start-feedback";
 import { useStartRestore } from "@desktop/hooks/mutations/core/use-start-restore";
-import type { DirectoryItem } from "@desktop/hooks/queries/core/use-directory";
+import type { CoreBackupItem } from "@desktop/hooks/queries/core/use-backup-list";
+import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
 import { useDeleteBackupDialog } from "@desktop/hooks/state/use-delete-backup-dialog";
 import { usePinBackupDialog } from "@desktop/hooks/state/use-pin-backup-dialog";
 import { useRenameBackupDialog } from "@desktop/hooks/state/use-rename-backup-dialog";
 import { useRelativeTime } from "@desktop/hooks/use-relative-time";
-import { useSource } from "@desktop/hooks/use-source";
-import { formatBackupDate } from "@desktop/lib/backup";
-import { formatSize } from "@desktop/lib/number";
+import { formatBackupDate, getBackupSourceType } from "@desktop/lib/backup";
+import { formatInt, formatSize } from "@desktop/lib/number";
+import { preserveProfileSearch } from "@desktop/lib/profile";
 import { Link } from "@tanstack/react-router";
 import {
-  CalendarClockIcon,
-  CalendarIcon,
+  ArrowRightIcon,
   CloudDownloadIcon,
+  EllipsisIcon,
   FileSearchIcon,
-  FilesIcon,
-  HardDriveIcon,
-  MoreVerticalIcon,
   PenLineIcon,
   PinIcon,
-  PlayIcon,
   TrashIcon,
+  TriangleAlertIcon,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
-interface Backup {
-  id: string;
-  description: string;
-  startTime: string;
-  rootID: string;
-  pins: string[];
-  summary: {
-    size: number;
-    files: number;
-    symlinks?: number;
-  };
-}
-
-interface BackupTimelineProps {
-  backups: Backup[] | undefined;
-}
-
-type FakeBackupType = {
-  type: "FAKE";
-  startTime: string;
+type BackupTimelineProps = {
+  source?: CoreSourceItem;
+  backups?: CoreBackupItem[];
 };
 
-function formatDate(dateString: string): string {
-  return new Date(dateString).toLocaleDateString(undefined, {
-    dateStyle: "medium",
-  });
-}
-
-export function BackupTimeline({ backups }: BackupTimelineProps) {
-  const { data: folder } = useSource();
-
-  const groupedBackups = useMemo(() => {
-    if (!backups)
-      return [
-        ["1", [undefined, undefined]],
-        ["2", [undefined]],
-        ["3", [undefined, undefined]],
-        ["4", [undefined]],
-        ["5", [undefined, undefined]],
-        ["6", [undefined]],
-        ["7", [undefined, undefined]],
-      ] as const;
-
-    const groups: {
-      [key: string]: (Backup | FakeBackupType | undefined)[];
-    } = {};
-
-    const backupsWithFake: (Backup | FakeBackupType)[] = [...backups];
-
-    if (
-      ["PENDING", "UPLOADING"].includes(folder?.status || "") ||
-      (folder?.lastSnapshot &&
-        "incomplete" in folder.lastSnapshot &&
-        folder?.lastSnapshot?.incomplete === "checkpoint")
-    ) {
-      backupsWithFake.push({
-        type: "FAKE",
-        startTime: new Date().toISOString(),
-      });
-    }
-
-    backupsWithFake.forEach((backup) => {
-      const dateKey = backup ? new Date(backup.startTime).toDateString() : "-";
-      if (!groups[dateKey]) {
-        groups[dateKey] = [];
-      }
-      groups[dateKey].push(backup);
-    });
-
-    const sortedGroups = Object.entries(groups).sort(
-      ([a], [b]) => new Date(b).getTime() - new Date(a).getTime(),
-    );
-
-    sortedGroups.forEach(([, backups]) => {
-      backups.sort((a, b) =>
-        a && b
-          ? new Date(b.startTime).getTime() - new Date(a.startTime).getTime()
-          : 0,
-      );
-    });
-
-    return sortedGroups;
-  }, [folder, backups]);
-
-  return (
-    <div className="relative">
-      <div className="border-input bottom-22 absolute top-0 border-l-2" />
-
-      <div className="space-y-8">
-        {groupedBackups.map(([dateKey, dayBackups]) => (
-          <div key={dateKey} className="relative">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="border-input h-0 w-6 border-b-2"></div>
-              <p className="text-muted-foreground text-lg">
-                {dayBackups[0] ? (
-                  formatDate(dayBackups[0]?.startTime || "")
-                ) : (
-                  <Skeleton width={150} />
-                )}
-              </p>
-            </div>
-
-            <div className="space-y-4">
-              {dayBackups.map((backup, index) => (
-                <div
-                  key={
-                    backup
-                      ? "type" in backup && backup.type === "FAKE"
-                        ? "FAKE"
-                        : "id" in backup
-                          ? backup.id
-                          : ""
-                      : index
-                  }
-                  className="relative flex"
-                >
-                  <div
-                    className={cn(
-                      "border-input left-2 w-8 rounded-bl-full border-2 border-r-0 border-t-0",
-                      backup && "type" in backup && backup?.type === "FAKE"
-                        ? "h-10"
-                        : "h-12",
-                    )}
-                  ></div>
-
-                  <div className="flex-1">
-                    {backup && "type" in backup && backup?.type === "FAKE" ? (
-                      <FakeBackup key="FAKE" />
-                    ) : (
-                      <Backup
-                        key={backup ? (backup as Backup).id : index}
-                        backup={backup as Backup}
-                      />
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+function groupByDay(backups: CoreBackupItem[]) {
+  const groups = new Map<string, CoreBackupItem[]>();
+  const newestFirst = [...backups].sort(
+    (a, b) => Date.parse(b.startTime) - Date.parse(a.startTime),
   );
+  for (const backup of newestFirst) {
+    const key = new Date(backup.startTime).toDateString();
+    const group = groups.get(key);
+    if (group) group.push(backup);
+    else groups.set(key, [backup]);
+  }
+  return Array.from(groups);
 }
 
-const cardClassName =
-  "transition-colors relative bg-card flex w-full flex-row items-center justify-between gap-2 rounded-2xl border p-5 focus-visible:ring-2 outline-none ring-ring";
-
-function FakeBackup() {
+export function BackupTimeline({ backups, source }: BackupTimelineProps) {
   const { t } = useAppTranslation("backup.list");
-  const { data: folder } = useSource();
+  const [pinnedOnly, setPinnedOnly] = useState(false);
+  const filtered = useMemo(
+    () =>
+      pinnedOnly
+        ? backups?.filter((backup) => backup.pins.length > 0)
+        : backups,
+    [backups, pinnedOnly],
+  );
+  const groups = useMemo(() => groupByDay(filtered || []), [filtered]);
 
-  const { startBackup, isStartingBackup } = useBackupStartFeedback({
-    isRunning: folder?.status === "PENDING" || folder?.status === "UPLOADING",
-    source: folder,
-  });
+  if (!backups || !source) {
+    return (
+      <div className="space-y-5">
+        <Skeleton width={160} height={24} />
+        <Skeleton width={120} />
+        <Skeleton height={132} borderRadius={16} />
+        <Skeleton width={120} />
+        <Skeleton height={66} borderRadius={16} />
+      </div>
+    );
+  }
 
   return (
-    <div
-      className={cn(
-        cardClassName,
-        "h-19 relative overflow-hidden bg-transparent",
-      )}
-    >
-      {folder && folder.status === "PENDING" ? (
-        <div className="flex items-center gap-4">
-          <CalendarClockIcon className="text-muted-foreground size-6" />
-          <div className="flex flex-col">
-            <p className="font-medium">{t("pending.title")}</p>
-            <p className="text-muted-foreground text-xs">
-              {t("pending.description")}
-            </p>
-          </div>
-        </div>
-      ) : folder && folder.status === "UPLOADING" ? (
-        <>
-          {folder.upload?.progress ? (
-            <div
-              style={{
-                width: `${((folder.upload?.progress || 0) * 100).toFixed(0)}%`,
-              }}
-              className={cn(
-                "bg-foreground/5 dark:bg-foreground/10 absolute bottom-0 left-0 top-0 transition-all",
-              )}
-            ></div>
-          ) : null}
-          <BackupProgress upload={folder.upload} />
-        </>
-      ) : (
-        <>
-          <div className="flex flex-col">
-            <p className="font-medium">{t("paused.title")}</p>
-            <p className="text-muted-foreground -mt-0.5 text-xs">
-              {t("paused.description")}
-            </p>
-          </div>
-          <LocalButton
+    <section>
+      <div className="mb-5 flex items-center justify-between gap-4 compact:mb-3">
+        <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+          {t("history")}
+          <span className="text-muted-foreground bg-muted grid h-5 min-w-5 place-items-center rounded-md px-1 text-xs font-medium tabular-nums">
+            {formatInt(filtered?.length || 0)}
+          </span>
+        </h2>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-pressed={pinnedOnly}
+          onClick={() => setPinnedOnly((previous) => !previous)}
+          className="text-muted-foreground hover:text-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground px-3 text-[13px]"
+        >
+          <PinIcon className={cn("size-3.5", pinnedOnly && "fill-current")} />
+          {t("pinned")}
+        </Button>
+      </div>
+      {groups.length === 0 && (
+        <div className="flex flex-col items-center py-12 text-center">
+          <PinIcon className="text-muted-foreground mb-4 size-6" />
+          <h3 className="font-semibold">{t("empty.pins.title")}</h3>
+          <p className="text-muted-foreground mt-1 max-w-xs text-pretty text-sm">
+            {t("empty.pins.description")}
+          </p>
+          <Button
+            size="sm"
             variant="secondary"
-            onClick={() => folder && startBackup({ path: folder.source.path })}
-            loading={isStartingBackup}
+            className="mt-4"
+            onClick={() => setPinnedOnly(false)}
           >
-            <PlayIcon />
-            {t("paused.button")}
-          </LocalButton>
-        </>
+            {t("empty.pins.button")}
+          </Button>
+        </div>
       )}
-    </div>
+      <ol>
+        {groups.map(([day, entries], index) => (
+          <li
+            key={day}
+            className="before:border-border relative pl-6 pb-6 last:pb-0 before:absolute before:top-2.5 before:-bottom-2.5 before:left-1 before:border-l last:before:hidden compact:pb-4"
+          >
+            <h3 className="text-muted-foreground mb-2.5 flex h-5 items-center text-[13px] font-medium">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute left-0 size-2.25 rounded-full ring-4",
+                  index === 0
+                    ? "bg-primary ring-accent"
+                    : "border-muted-foreground/50 bg-background ring-background border-2",
+                )}
+              />
+              {new Date(day).toLocaleDateString(undefined, {
+                weekday: "long",
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
+            </h3>
+            <ul className="surface divide-y overflow-hidden">
+              {entries.map((backup) => (
+                <BackupRow key={backup.id} backup={backup} source={source} />
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
-type BackupProps = {
-  backup: Backup | undefined;
-};
-
-function Backup({ backup }: BackupProps) {
+function BackupRow({
+  backup,
+  source,
+}: {
+  backup: CoreBackupItem;
+  source: CoreSourceItem;
+}) {
   const { t } = useAppTranslation("backup.list.item");
-  const { data: source } = useSource();
   const { openDeleteBackupDialog } = useDeleteBackupDialog();
   const { openPinBackupDialog } = usePinBackupDialog();
   const { openRenameBackupDialog } = useRenameBackupDialog();
-  const { mutate: startRestore } = useStartRestore();
+  const { mutate: startRestore, isPending } = useStartRestore();
+  const relativeTime = useRelativeTime(backup.startTime);
+  const time = new Date(backup.startTime).toLocaleTimeString(undefined, {
+    timeStyle: "short",
+  });
+  const date = formatBackupDate(backup);
+  const type = getBackupSourceType(backup, source);
+  const isFile = isFileLikeSource(type);
+  const restoreLabel =
+    type === "symlink" ? "dropdown.restoreLink" : "dropdown.restoreFile";
+  const fileCount = backup.summary.files + (backup.summary.symlinks || 0);
+  const linkProps = {
+    from: "/$accountId/$vaultId/$sourceId/",
+    to: "/$accountId/$vaultId/$sourceId/$backupId/$directoryId",
+    params: { backupId: backup.id, directoryId: backup.rootID },
+    search: preserveProfileSearch,
+  } as const;
 
-  const formattedTime = useRelativeTime(backup ? backup.startTime : 0);
-  const backupSourceType = source?.type || "directory";
-  const isFileLikeBackup = isFileLikeSource(backupSourceType);
-  const fileCount =
-    (backup?.summary?.files || 0) + (backup?.summary?.symlinks || 0);
-
-  const restoreRootBackup = async () => {
-    if (!backup?.rootID || !source) return;
-
+  async function restoreRootBackup() {
+    if (!backup.rootID || isPending) return;
     const name = await window.electron.path.basename(source.source.path);
-    const item: DirectoryItem = {
-      id: `${backup.rootID}:${name}`,
-      objectId: backup.rootID,
-      name,
-      type: backupSourceType === "symlink" ? "SYMLINK" : "FILE",
-      meta: { mode: "", uid: 0, gid: 0 },
-      stats: { size: backup.summary?.size || 0 },
-      modifiedAt: backup.startTime,
-    };
+    startRestore({
+      variant: "single",
+      item: {
+        id: `${backup.rootID}:${name}`,
+        objectId: backup.rootID,
+        name,
+        type: type === "symlink" ? "SYMLINK" : "FILE",
+        meta: { mode: "", uid: 0, gid: 0 },
+        stats: { size: backup.summary.size },
+        modifiedAt: backup.startTime,
+      },
+    });
+  }
 
-    startRestore({ variant: "single", item });
-  };
+  const actionClassName =
+    "ph-no-capture ph-mask text-muted-foreground group-hover:text-accent-foreground focus-visible:text-accent-foreground after:absolute after:inset-0 flex shrink-0 items-center gap-2 px-2 py-2 text-[13px] font-medium outline-none transition-colors focus-visible:after:ring-ring focus-visible:after:ring-2 focus-visible:after:ring-inset";
 
   return (
-    <div className={cn(cardClassName, "hover:bg-card-hover")}>
-      {backup?.id && backup.rootID && !isFileLikeBackup ? (
-        <Link
-          to="/$accountId/$vaultId/$sourceId/$backupId/$directoryId"
-          from="/$accountId/$vaultId/$sourceId/"
-          params={(params) => ({
-            ...params,
-            backupId: backup.id,
-            directoryId: backup.rootID,
-          })}
-          className="absolute inset-0"
-        />
-      ) : backup?.id && backup.rootID ? (
-        <button
-          type="button"
-          onClick={restoreRootBackup}
-          className="absolute inset-0"
-          aria-label={t("dropdown.restoreFile")}
-        />
-      ) : null}
-      <div className="flex flex-col">
-        <div className="flex items-center gap-2">
-          <p className="text-lg font-semibold">
-            {backup ? (
-              formattedTime?.replace("about ", "~ ")
-            ) : (
-              <Skeleton width={100} />
-            )}
+    <li className="ph-no-capture ph-mask group hover:bg-card-hover relative flex min-h-17 items-center gap-3 py-3 pr-3 pl-5 text-sm transition-colors compact:min-h-15 compact:py-2.5">
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <p
+            className="ph-no-capture ph-mask truncate font-semibold"
+            title={backup.description || date}
+          >
+            {backup.description || time}
           </p>
-          {backup?.description ? (
-            <p className="text-primary whitespace-pre font-medium">
-              {backup.description}
-            </p>
-          ) : null}
+          {backup.pins.map((pin) => (
+            <PinBadge key={pin} pin={pin} size="sm" />
+          ))}
         </div>
-        <p className="text-muted-foreground text-sm">
-          <CalendarIcon className="mr-2 inline-block size-4" />
-          {backup ? formatBackupDate(backup) : <Skeleton width={150} />}
-        </p>
-      </div>
-      <div className="flex items-center gap-3">
-        <div className="flex flex-col items-end gap-2">
-          {backup && backup.pins.length > 0 && (
-            <div className="z-10 flex flex-wrap justify-end gap-1.5">
-              {backup.pins.map((pin) => (
-                <PinBadge key={pin} pin={pin} size="sm" />
-              ))}
-            </div>
+        <div className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-2 text-xs">
+          <time className="truncate" dateTime={backup.startTime} title={date}>
+            {backup.description && `${time} · `}
+            {relativeTime}
+          </time>
+          {backup.summary.numFailed > 0 && (
+            <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400">
+              <TriangleAlertIcon className="size-3.5" />
+              {t("errors", { count: backup.summary.numFailed })}
+            </span>
           )}
-          <div className="text-muted-foreground flex items-center gap-4 text-sm">
-            <div className="flex items-center gap-1.5">
-              {backup ? <FilesIcon className="size-4" /> : null}
-              <span>
-                {backup ? (
-                  t("files", {
-                    count: fileCount,
-                    formatted: fileCount.toLocaleString(),
-                  })
-                ) : (
-                  <Skeleton width={70} />
-                )}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {backup ? <HardDriveIcon className="size-4" /> : null}
-              <span>
-                {backup ? (
-                  formatSize(backup.summary.size)
-                ) : (
-                  <Skeleton width={70} />
-                )}
-              </span>
-            </div>
-          </div>
         </div>
-        <div className="h-6 border-r" />
-        {backup ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  size="icon-sm"
-                  className="[&_svg]:size-5"
-                  variant="ghost"
+      </div>
+      {!backup.summaryMissing && (
+        <div className="text-muted-foreground flex shrink-0 items-center gap-5 text-right text-[13px] tabular-nums">
+          {!isFile && (
+            <span>
+              {t("files", {
+                count: fileCount,
+                formatted: formatInt(fileCount),
+              })}
+            </span>
+          )}
+          <span className="min-w-20">{formatSize(backup.summary.size)}</span>
+        </div>
+      )}
+      {backup.id && backup.rootID ? (
+        isFile ? (
+          <button
+            type="button"
+            className={actionClassName}
+            onClick={restoreRootBackup}
+            disabled={isPending}
+          >
+            <CloudDownloadIcon className="size-4" />
+            {t(restoreLabel)}
+            <span className="sr-only"> {date}</span>
+          </button>
+        ) : (
+          <Link {...linkProps} className={actionClassName}>
+            {t("dropdown.browse")}
+            <span className="sr-only"> {date}</span>
+            <ArrowRightIcon className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" />
+          </Link>
+        )
+      ) : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t("actions", { date })}
+              className="ph-no-capture ph-mask text-muted-foreground hover:text-foreground"
+            >
+              <EllipsisIcon className="size-4.5" />
+            </Button>
+          }
+        />
+        <DropdownMenuContent className="ph-no-capture ph-mask w-48" align="end">
+          {backup.id && backup.rootID && (
+            <>
+              {isFile ? (
+                <DropdownMenuItem
+                  onClick={restoreRootBackup}
+                  disabled={isPending}
                 >
-                  <MoreVerticalIcon />
-                </Button>
-              }
-            />
-            <DropdownMenuContent className="w-48" align="end">
-              {backup.id && backup.rootID && !isFileLikeBackup ? (
+                  <CloudDownloadIcon />
+                  {t(restoreLabel)}
+                </DropdownMenuItem>
+              ) : (
                 <DropdownMenuItem
                   render={
-                    <Link
-                      to="/$accountId/$vaultId/$sourceId/$backupId/$directoryId"
-                      from="/$accountId/$vaultId/$sourceId/"
-                      params={(params) => ({
-                        ...params,
-                        backupId: backup.id,
-                        directoryId: backup.rootID,
-                      })}
-                    >
+                    <Link {...linkProps} className="ph-no-capture ph-mask">
                       <FileSearchIcon />
                       {t("dropdown.browse")}
                     </Link>
                   }
                 />
-              ) : backup.id && backup.rootID ? (
-                <DropdownMenuItem onClick={restoreRootBackup}>
-                  <CloudDownloadIcon />
-                  {t("dropdown.restoreFile")}
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem
-                onClick={() =>
-                  openRenameBackupDialog({
-                    backupId: backup.id,
-                    currentName: backup.description,
-                  })
-                }
-              >
-                <PenLineIcon />
-                {t("dropdown.rename")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() =>
-                  openPinBackupDialog({
-                    backupId: backup.id,
-                    currentPins: backup.pins,
-                  })
-                }
-              >
-                <PinIcon />
-                {t("dropdown.pin")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() =>
-                  openDeleteBackupDialog({
-                    backupId: backup.id,
-                  })
-                }
-                variant="destructive"
-              >
-                <TrashIcon />
-                {t("dropdown.delete")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          <Skeleton width="1.25rem" height="1.25rem" />
-        )}
-      </div>
-    </div>
+              )}
+              <DropdownMenuSeparator />
+            </>
+          )}
+          <DropdownMenuItem
+            onClick={() =>
+              openRenameBackupDialog({
+                backupId: backup.id,
+                currentName: backup.description,
+              })
+            }
+          >
+            <PenLineIcon />
+            {t("dropdown.rename")}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() =>
+              openPinBackupDialog({
+                backupId: backup.id,
+                currentPins: backup.pins,
+              })
+            }
+          >
+            <PinIcon />
+            {t(backup.pins.length ? "dropdown.editPins" : "dropdown.pin")}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onClick={() => openDeleteBackupDialog({ backupId: backup.id })}
+            variant="destructive"
+          >
+            <TrashIcon />
+            {t("dropdown.delete")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </li>
   );
 }

@@ -4,22 +4,22 @@ import {
   type ZBackblazeConfigType,
 } from "@blinkdisk/schemas/providers";
 import {
+  type ProviderFormProps,
   useConfigValidation,
-  type VaultAction,
 } from "@desktop/hooks/use-config-validation";
 
 export function useBackblazeForm({
   action,
   config,
   onSubmit,
-}: {
-  action: VaultAction;
-  config?: ZBackblazeConfigType;
-  onSubmit: (value: ZBackblazeConfigType) => void;
-}) {
-  const { onSubmitAsync } = useConfigValidation("BACKBLAZE", action);
+}: ProviderFormProps<ZBackblazeConfigType>) {
+  const { issue, ...validation } = useConfigValidation(
+    "BACKBLAZE",
+    action,
+    onSubmit,
+  );
 
-  return useAppForm({
+  const form = useAppForm({
     defaultValues: {
       bucket: "",
       keyId: "",
@@ -29,8 +29,9 @@ export function useBackblazeForm({
     } as ZBackblazeConfigType,
     validators: {
       onSubmit: ZBackblazeConfig,
-      onSubmitAsync,
     },
-    onSubmit: ({ value }) => onSubmit(value),
+    ...validation,
   });
+
+  return { form, issue };
 }

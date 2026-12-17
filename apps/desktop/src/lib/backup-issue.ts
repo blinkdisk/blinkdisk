@@ -16,13 +16,19 @@ function getFailureReason(message?: string): BackupIssueReason {
 
 function getCurrentBackupOutcome(source: CoreSourceItem) {
   const outcome = source.lastBackupOutcome;
-  const snapshotIsNewer =
-    source.lastSnapshot &&
-    !source.lastSnapshot.incomplete &&
-    outcome &&
-    Date.parse(source.lastSnapshot.startTime) > Date.parse(outcome.endTime);
+  const snapshot = source.lastSnapshot;
+  if (!outcome || !snapshot || snapshot.incomplete) return outcome;
+  if (Date.parse(snapshot.startTime) > Date.parse(outcome.endTime))
+    return undefined;
+  // The outcome survives deletion of a snapshot. A removed success must
+  // not hide errors in the newest version that can still be restored.
+  if (
+    outcome.status === "SUCCESS" &&
+    Date.parse(snapshot.endTime) <= Date.parse(outcome.startTime)
+  )
+    return undefined;
 
-  return snapshotIsNewer ? undefined : outcome;
+  return outcome;
 }
 
 export function getBackupIssue(source?: CoreSourceItem) {
@@ -135,6 +141,10 @@ export function createBackupResultTracker() {
       const failed: CoreSourceItem[] = [];
 
       for (const source of sources || []) {
+        if (source.policyPaused || source.status === "PAUSED") {
+          pending.delete(source.id);
+          continue;
+        }
         const task = source.lastSnapshotTask;
         if (
           !pending.has(source.id) ||

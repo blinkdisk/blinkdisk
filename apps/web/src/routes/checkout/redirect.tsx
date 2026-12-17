@@ -1,5 +1,6 @@
-import { Loader } from "@blinkdisk/ui/loader";
+import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { createFileRoute } from "@tanstack/react-router";
+import { PageProgress } from "@web/components/page";
 import { trpc } from "@web/lib/trpc";
 import { useEffect } from "react";
 
@@ -26,6 +27,8 @@ export const Route = createFileRoute("/checkout/redirect")({
 });
 
 function RouteComponent() {
+  const { t } = useAppTranslation("auth.web");
+
   useEffect(() => {
     const timeout = setTimeout(async () => {
       const params = new URLSearchParams(window.location.search);
@@ -58,9 +61,5 @@ function RouteComponent() {
     return () => clearTimeout(timeout);
   }, []);
 
-  return (
-    <div className="flex h-screen w-screen items-center justify-center">
-      <Loader size={1.75} />
-    </div>
-  );
+  return <PageProgress>{t("checkout")}</PageProgress>;
 }

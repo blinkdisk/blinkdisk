@@ -1,4 +1,4 @@
-import { VaultOverview } from "@desktop/components/vaults/overview";
+import { Loader } from "@blinkdisk/ui/loader";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/$accountId/loading")({
@@ -9,5 +9,12 @@ export const Route = createFileRoute("/$accountId/loading")({
 // the user is switching accounts, to prevent
 // account-specific queries from throwing errors.
 function RouteComponent() {
-  return <VaultOverview />;
+  return (
+    <div
+      className="grid flex-1 place-items-center text-muted-foreground"
+      aria-busy="true"
+    >
+      <Loader big />
+    </div>
+  );
 }

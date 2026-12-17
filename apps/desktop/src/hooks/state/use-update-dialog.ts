@@ -16,21 +16,30 @@ const DISMISSED_UPDATE_VERSION_KEY = "dismissedUpdateVersion";
 
 export type UpdateDialogTestState =
   | "hidden"
+  | "checking"
   | "downloading"
   | "downloaded"
+  | "installing"
   | "error";
 
-function getUpdateVersion(status: UpdateStatus | null) {
-  return status?.details?.version ?? null;
+function shouldAutoOpen(version: string) {
+  try {
+    return window.electron.store.get(DISMISSED_UPDATE_VERSION_KEY) !== version;
+  } catch (error) {
+    console.error("Could not read the dismissed update version", error);
+    return true;
+  }
 }
 
-function shouldAutoOpen(status: UpdateStatus | null) {
-  if (!status?.available) return false;
-
-  const version = getUpdateVersion(status);
-  if (!version) return true;
-
-  return window.electron.store.get(DISMISSED_UPDATE_VERSION_KEY) !== version;
+export function setUpdateStatus(status: UpdateStatus) {
+  store.setState((state) => ({
+    status,
+    isOpen:
+      status.available &&
+      (state.status?.available && state.status.version === status.version
+        ? state.isOpen
+        : shouldAutoOpen(status.version)),
+  }));
 }
 
 export function useUpdateDialog() {
@@ -39,29 +48,19 @@ export function useUpdateDialog() {
   const setIsOpen = useCallback((to: boolean) => {
     store.setState((state) => ({
       ...state,
-      isOpen: to,
+      isOpen: !!state.status?.available && to,
     }));
   }, []);
 
-  const setStatus = useCallback((to: UpdateStatus | null) => {
-    store.setState((state) => ({
-      ...state,
-      isOpen: shouldAutoOpen(to),
-      status: to,
-    }));
-  }, []);
-
-  const dismiss = useCallback(async () => {
-    const version = getUpdateVersion(store.state.status);
-
-    if (version) {
-      await window.electron.store.set(DISMISSED_UPDATE_VERSION_KEY, version);
-    }
-
-    store.setState((state) => ({
-      ...state,
-      isOpen: false,
-    }));
+  const dismiss = useCallback(async (version: string) => {
+    const current = store.state.status;
+    if (!current?.available || current.version !== version) return;
+    await window.electron.store.set(DISMISSED_UPDATE_VERSION_KEY, version);
+    store.setState((state) =>
+      state.status?.available && state.status.version === version
+        ? { ...state, isOpen: false }
+        : state,
+    );
   }, []);
 
   return {
@@ -69,6 +68,5 @@ export function useUpdateDialog() {
     isOpen,
     setIsOpen,
     status,
-    setStatus,
   };
 }

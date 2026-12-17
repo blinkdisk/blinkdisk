@@ -1,28 +1,13 @@
 import {
   buildPolicyTree,
   createDraftPolicyTarget,
-  getDraftPolicyUserName,
-  getRealPolicyUserName,
-  isDraftPolicyUserName,
   parseKopiaPolicyTarget,
+  policyEndpoint,
   policyTargetFromSearch,
   policyTargetId,
   policyTargetToKopiaParams,
-  policyTargetToResolveParams,
   policyTargetToSearch,
 } from "@desktop/lib/policy-target";
-
-describe("draft policy user names", () => {
-  it("prefixes draft policy users", () => {
-    expect(getDraftPolicyUserName("paul")).toBe("BLINKDISK-DRAFT-paul");
-  });
-
-  it("detects and strips draft policy prefixes", () => {
-    expect(isDraftPolicyUserName("BLINKDISK-DRAFT-paul")).toBe(true);
-    expect(getRealPolicyUserName("BLINKDISK-DRAFT-paul")).toBe("paul");
-    expect(getRealPolicyUserName("paul")).toBe("paul");
-  });
-});
 
 describe("policy target params", () => {
   it("maps global targets to no params", () => {
@@ -56,20 +41,21 @@ describe("policy target params", () => {
     });
   });
 
-  it("uses prefixed users for draft storage but real users for resolution", () => {
+  it("uses the same identity for drafts and sources with separate endpoints and caches", () => {
     const target = createDraftPolicyTarget({
       hostName: "device",
       userName: "paul",
       path: "/Users/paul/Documents",
     });
 
+    const active = { ...target, kind: "SOURCE" } as const;
+    expect(policyEndpoint(target)).toBe("/api/v1/policy/draft");
+    expect(policyEndpoint(active)).toBe("/api/v1/policy");
+    expect(policyTargetId(target)).not.toBe(policyTargetId(active));
+    expect(policyTargetToKopiaParams(target)).toEqual(
+      policyTargetToKopiaParams(active),
+    );
     expect(policyTargetToKopiaParams(target)).toEqual({
-      host: "device",
-      userName: "BLINKDISK-DRAFT-paul",
-      path: "/Users/paul/Documents",
-    });
-
-    expect(policyTargetToResolveParams(target)).toEqual({
       host: "device",
       userName: "paul",
       path: "/Users/paul/Documents",
@@ -101,13 +87,16 @@ describe("policy target parsing", () => {
     });
   });
 
-  it("parses draft targets as draft sources under the real user", () => {
+  it("identifies a draft only from the explicit flag", () => {
     expect(
-      parseKopiaPolicyTarget({
-        host: "device",
-        userName: "BLINKDISK-DRAFT-paul",
-        path: "/Users/paul/Documents",
-      }),
+      parseKopiaPolicyTarget(
+        {
+          host: "device",
+          userName: "paul",
+          path: "/Users/paul/Documents",
+        },
+        true,
+      ),
     ).toEqual({
       kind: "DRAFT_SOURCE",
       hostName: "device",
@@ -205,15 +194,19 @@ describe("buildPolicyTree", () => {
     expect(child?.hasPolicy).toBe(true);
   });
 
-  it("shows draft source policies under their intended real user", () => {
+  const draftInfo = {
+    host: "device",
+    userName: "paul",
+    path: "/Users/paul/Documents",
+  };
+
+  it("renders a saved draft using its policy metadata without a source", () => {
     const tree = buildPolicyTree({
       policies: [
         {
-          target: {
-            host: "device",
-            userName: "BLINKDISK-DRAFT-paul",
-            path: "/Users/paul/Documents",
-          },
+          target: draftInfo,
+          draft: true,
+          policy: { name: "My notes", emoji: "📒", initialSourceType: "file" },
         },
       ],
       sources: [],
@@ -224,37 +217,70 @@ describe("buildPolicyTree", () => {
     const draft = user?.children[0];
 
     expect(user?.label).toBe("paul");
+    expect(draft?.label).toBe("My notes");
+    expect(draft?.source).toEqual({ type: "file", emoji: "📒" });
     expect(draft?.target.kind).toBe("DRAFT_SOURCE");
     expect(policyTargetId(draft?.target || { kind: "GLOBAL" })).toBe(
       "DRAFT_SOURCE:device:paul:/Users/paul/Documents",
     );
   });
 
-  it("shows draft sources under their intended real user", () => {
+  it("marks the actual pause levels even when a parent is also paused", () => {
+    const active = draftInfo;
     const tree = buildPolicyTree({
-      policies: [],
-      sources: [
-        {
-          id: "draft-documents",
-          name: "Documents",
-          source: {
-            host: "device",
-            userName: "BLINKDISK-DRAFT-paul",
-            path: "/Users/paul/Documents",
-          },
-        },
+      policies: [
+        { target: {}, policy: { paused: true } },
+        { target: { host: "device" }, policy: { paused: true } },
+        { target: active, policy: { paused: true } },
+        { target: active, policy: {} },
+        { target: draftInfo, draft: true, policy: { paused: true } },
       ],
+      sources: [{ id: "active", source: active }],
     });
-
     const host = tree.children[0];
     const user = host?.children[0];
-    const draft = user?.children[0];
+    expect(tree.pausedHere).toBe(true);
+    expect(host?.pausedHere).toBe(true);
+    expect(user?.pausedHere).toBeUndefined();
+    expect(
+      user?.children
+        .filter((node) => node.pausedHere)
+        .map((node) => node.source?.id),
+    ).toEqual(["active"]);
+  });
 
-    expect(user?.label).toBe("paul");
-    expect(draft?.target.kind).toBe("DRAFT_SOURCE");
-    expect(draft?.source?.source.userName).toBe("paul");
-    expect(policyTargetId(draft?.target || { kind: "GLOBAL" })).toBe(
-      "DRAFT_SOURCE:device:paul:/Users/paul/Documents",
-    );
+  it("keeps a draft and an existing source at the same path separate until discard", () => {
+    const sources = [{ id: "active", name: "Existing", source: draftInfo }];
+    const tree = buildPolicyTree({
+      policies: [{ target: draftInfo, draft: true, policy: { name: "New" } }],
+      sources,
+    });
+    expect(tree.children[0]?.children[0]?.children).toMatchObject([
+      { label: "New", target: { kind: "DRAFT_SOURCE" } },
+      {
+        label: "Existing",
+        target: { kind: "SOURCE" },
+        source: { id: "active" },
+      },
+    ]);
+    const after = buildPolicyTree({ policies: [], sources });
+    expect(after.children[0]?.children[0]?.children).toMatchObject([
+      {
+        label: "Existing",
+        target: { kind: "SOURCE" },
+        source: { id: "active" },
+      },
+    ]);
+  });
+
+  it("does not imply that a child source inherits the settings of an unfinished parent draft", () => {
+    const tree = buildPolicyTree({
+      policies: [{ target: draftInfo, draft: true }],
+      sources: [{ source: { ...draftInfo, path: `${draftInfo.path}/Notes` } }],
+    });
+    expect(tree.children[0]?.children[0]?.children).toMatchObject([
+      { label: "Documents", children: [] },
+      { label: "Notes", children: [] },
+    ]);
   });
 });

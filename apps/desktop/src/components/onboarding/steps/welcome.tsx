@@ -1,62 +1,49 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@blinkdisk/ui/button";
-import {
-  OnboardingHeading,
-  OnboardingSection,
-} from "@desktop/components/onboarding/step";
+import { WelcomeScene } from "@desktop/components/onboarding/welcome-scene";
 import { useAuthDialog } from "@desktop/hooks/state/use-auth-dialog";
+import { useCreateVaultDialog } from "@desktop/hooks/state/use-create-vault-dialog";
 import { useOnboarding } from "@desktop/hooks/state/use-onboarding";
 import { useAccountId } from "@desktop/hooks/use-account-id";
-import { ArrowRightIcon, CodeXmlIcon, LockIcon } from "lucide-react";
-
-const facts = [
-  { key: "encrypted", icon: LockIcon },
-  { key: "openSource", icon: CodeXmlIcon },
-] as const;
+import { ArrowRightIcon, ImportIcon, LogInIcon } from "lucide-react";
 
 export function OnboardingWelcome() {
   const { t } = useAppTranslation("onboarding.welcome");
   const { isOnlineAccount } = useAccountId();
-  const { setView, setAwaitingAuth } = useOnboarding();
+  const { setView } = useOnboarding();
   const { openAuthDialog } = useAuthDialog();
+  const { openImportVault } = useCreateVaultDialog();
 
   return (
-    <>
-      <OnboardingHeading
-        size="lg"
-        eyebrow={t("eyebrow")}
-        title={t("title")}
-        description={t("description")}
-      />
-      <OnboardingSection className="mt-10 flex items-center gap-2">
-        <Button size="xl" onClick={() => setView("folders")}>
-          {t("start")}
-          <ArrowRightIcon />
+    <WelcomeScene
+      title={t("title")}
+      description={t("description")}
+      secondaryAction={
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-foreground/80 hover:text-foreground text-[13px]"
+          onClick={openImportVault}
+        >
+          <ImportIcon />
+          {t("importVault")}
         </Button>
-        {!isOnlineAccount ? (
-          <Button
-            size="xl"
-            variant="ghost"
-            className="text-muted-foreground px-5 text-sm"
-            onClick={() => {
-              setAwaitingAuth(false);
-              openAuthDialog("login");
-            }}
-          >
-            {t("signIn")}
-          </Button>
-        ) : null}
-      </OnboardingSection>
-      <OnboardingSection order={2} className="mt-14">
-        <ul className="text-muted-foreground flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          {facts.map(({ key, icon: Icon }) => (
-            <li key={key} className="flex items-center gap-2">
-              <Icon className="size-4" />
-              {t(`facts.${key}`)}
-            </li>
-          ))}
-        </ul>
-      </OnboardingSection>
-    </>
+      }
+    >
+      <Button size="xl" onClick={() => setView("folders")}>
+        {t("start")}
+        <ArrowRightIcon />
+      </Button>
+      {!isOnlineAccount ? (
+        <Button
+          size="xl"
+          variant="secondary"
+          onClick={() => openAuthDialog("login")}
+        >
+          <LogInIcon />
+          {t("signIn")}
+        </Button>
+      ) : null}
+    </WelcomeScene>
   );
 }

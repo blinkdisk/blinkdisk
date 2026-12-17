@@ -1,4 +1,8 @@
-const mockStore = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
+const mockStore = vi.hoisted(() => ({
+  get: vi.fn(),
+  set: vi.fn(),
+  delete: vi.fn(),
+}));
 
 vi.mock("@electron/store", () => ({
   store: mockStore,
@@ -10,7 +14,16 @@ vi.mock("@electron/encryption", () => ({
 }));
 
 import { decryptString, encryptString } from "@electron/encryption";
-import { getPasswordCache, setPasswordCache } from "@electron/password";
+import {
+  clearPasswordCache,
+  getPasswordCache,
+  setPasswordCache,
+} from "@electron/password";
+
+it("clears only the given vault's password", () => {
+  clearPasswordCache("vlt_new");
+  expect(mockStore.delete).toHaveBeenCalledExactlyOnceWith("passwords.vlt_new");
+});
 
 describe("setPasswordCache", () => {
   beforeEach(() => {

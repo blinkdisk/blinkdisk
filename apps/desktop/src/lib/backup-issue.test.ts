@@ -221,6 +221,25 @@ describe("backup issue details", () => {
     });
   });
 
+  it.each([
+    "2026-10-24T10:00:59Z",
+    "2026-10-25T10:00:00Z",
+  ])("shows retained errors after a deleted success that started at %s", (startTime) => {
+    const partial = partialSource();
+    partial.lastBackupOutcome = {
+      id: "removed-success",
+      status: "SUCCESS",
+      startTime,
+      endTime: "2026-10-25T10:02:00Z",
+    };
+    expect(getBackupIssue(partial)?.kind).toBe("partial");
+    expect(getBackupIssueDetails(partial)).toMatchObject({
+      startTime: partial.lastSnapshot.startTime,
+      totalCount: 12,
+      entries: partial.lastSnapshot.rootEntry.summ.errors,
+    });
+  });
+
   it("matches the snapshot to the persisted partial outcome", () => {
     const partial = partialSource();
     partial.lastBackupOutcome = {
@@ -384,6 +403,14 @@ describe("entry error reasons", () => {
 });
 
 describe("manual backup feedback", () => {
+  it("stops tracking paused sources without resurfacing a historical failure", () => {
+    const tracker = createBackupResultTracker();
+    tracker.start([source({ id: "1" })]);
+    const failure = source({ id: "2", status: "FAILED" });
+    expect(tracker.observe([{ ...failure, policyPaused: true }])).toEqual([]);
+    expect(tracker.observe([failure])).toEqual([]);
+  });
+
   it("catches failures between polls and only reports each new result once", () => {
     const tracker = createBackupResultTracker();
     const old = source({ id: "1", status: "FAILED" });

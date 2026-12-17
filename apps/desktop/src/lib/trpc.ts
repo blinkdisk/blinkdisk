@@ -11,18 +11,25 @@ export function getAccountIdFromHash(hash: string) {
   return (first === "onboarding" ? second : first) || undefined;
 }
 
-export const trpc = createTRPCProxyClient<AppRouter>({
-  links: [
-    httpBatchLink({
-      url: `${PROTOCOL_API_URL}/trpc`,
-      headers: () => {
-        const accountId = getAccountIdFromHash(window.location.hash);
-        if (!accountId) return {};
+// Long-running operations need the original account even if the route changes
+// before a batch is sent, retried or rolled back.
+export function createTrpcClient(forAccount?: string) {
+  return createTRPCProxyClient<AppRouter>({
+    links: [
+      httpBatchLink({
+        url: `${PROTOCOL_API_URL}/trpc`,
+        headers: () => {
+          const accountId =
+            forAccount ?? getAccountIdFromHash(window.location.hash);
+          if (!accountId) return {};
 
-        return {
-          [ACCOUNT_ID_HEADER]: accountId,
-        };
-      },
-    }),
-  ],
-});
+          return {
+            [ACCOUNT_ID_HEADER]: accountId,
+          };
+        },
+      }),
+    ],
+  });
+}
+
+export const trpc = createTrpcClient();

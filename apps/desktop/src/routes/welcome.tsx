@@ -9,21 +9,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
-import { Logo } from "@components/logo";
+import { Artwork } from "@desktop/components/artwork";
+import { WelcomeScene } from "@desktop/components/onboarding/welcome-scene";
 import { useAuthDialog } from "@desktop/hooks/state/use-auth-dialog";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  BellIcon,
-  CloudIcon,
-  KeyRoundIcon,
-  LogInIcon,
-  SkipForwardIcon,
-} from "lucide-react";
+import { BellIcon, CloudIcon, KeyRoundIcon, LogInIcon } from "lucide-react";
 import { useState } from "react";
 
 export const Route = createFileRoute("/welcome")({
   component: RouteComponent,
 });
+
+const accountFeatures = [
+  { key: "cloudblink", icon: CloudIcon },
+  { key: "sync", icon: KeyRoundIcon },
+  { key: "notifications", icon: BellIcon },
+] as const;
 
 function RouteComponent() {
   const { t } = useAppTranslation("auth.welcome");
@@ -42,87 +43,35 @@ function RouteComponent() {
     });
   }
 
-  function signIn() {
-    setIsSkipDialogOpen(false);
-    openAuthDialog();
-  }
-
   return (
-    <div className="background-pattern text-foreground flex min-h-screen w-screen flex-col items-center justify-center">
-      <div className="flex flex-col items-center gap-4">
-        <div className="flex w-full items-center gap-4">
-          <span className="to-border bg-linear-to-r h-px flex-1 from-transparent" />
-          <p className="text-muted-foreground text-sm font-semibold uppercase tracking-[0.3em] md:whitespace-nowrap">
-            {t("title")}
-          </p>
-          <span className="from-border bg-linear-to-r h-px flex-1 to-transparent" />
-        </div>
-        <Logo className="h-12" />
-      </div>
-      <p className="text-muted-foreground max-w-100 mt-8 text-center text-base leading-7 md:text-lg">
-        {t("description")}
-      </p>
-
-      <Button onClick={signIn} size="xl" className="mt-12 px-14">
-        <LogInIcon className="mr-3" />
+    <WelcomeScene title={t("title")} description={t("description")}>
+      <Button onClick={() => openAuthDialog("login")} size="xl">
+        <LogInIcon />
         {t("signIn")}
       </Button>
-
       <Button
         onClick={() => setIsSkipDialogOpen(true)}
-        size="sm"
-        variant="ghost"
-        className="text-muted-foreground absolute bottom-8"
+        size="xl"
+        variant="secondary"
       >
-        <SkipForwardIcon />
         {t("skip")}
       </Button>
 
       <Dialog open={isSkipDialogOpen} onOpenChange={setIsSkipDialogOpen}>
-        <DialogContent className="w-100">
+        <DialogContent className="w-112">
           <DialogHeader>
+            <Artwork name="drive" className="mb-2 size-16" />
             <DialogTitle>{t("skipDialog.title")}</DialogTitle>
-            <DialogDescription className="sr-only">
-              {t("skipDialog.description")}
-            </DialogDescription>
+            <DialogDescription>{t("skipDialog.description")}</DialogDescription>
           </DialogHeader>
-
-          <div className="mb-8 mt-8 grid gap-4">
-            <div className="flex gap-3">
-              <CloudIcon className="text-destructive mt-0.5 size-4 shrink-0" />
-              <div className="grid gap-1">
-                <p className="text-sm font-medium">
-                  {t("skipDialog.points.cloudblink.title")}
-                </p>
-                <p className="text-muted-foreground text-xs">
-                  {t("skipDialog.points.cloudblink.description")}
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <KeyRoundIcon className="text-destructive mt-0.5 size-4 shrink-0" />
-              <div className="grid gap-1">
-                <p className="text-sm font-medium">
-                  {t("skipDialog.points.sync.title")}
-                </p>
-                <p className="text-muted-foreground text-xs">
-                  {t("skipDialog.points.sync.description")}
-                </p>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <BellIcon className="text-destructive mt-0.5 size-4 shrink-0" />
-              <div className="grid gap-1">
-                <p className="text-sm font-medium">
-                  {t("skipDialog.points.notifications.title")}
-                </p>
-                <p className="text-muted-foreground text-xs">
-                  {t("skipDialog.points.notifications.description")}
-                </p>
-              </div>
-            </div>
-          </div>
-
+          <ul className="my-6 grid gap-3">
+            {accountFeatures.map(({ key, icon: Icon }) => (
+              <li key={key} className="flex items-center gap-3">
+                <Icon className="text-muted-foreground size-4 shrink-0" />
+                {t(`skipDialog.points.${key}`)}
+              </li>
+            ))}
+          </ul>
           <DialogFooter>
             <Button
               onClick={() => setIsSkipDialogOpen(false)}
@@ -130,12 +79,10 @@ function RouteComponent() {
             >
               {t("skipDialog.cancel")}
             </Button>
-            <Button onClick={skipAuth} variant="destructive">
-              {t("skipDialog.continue")}
-            </Button>
+            <Button onClick={skipAuth}>{t("skipDialog.continue")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </WelcomeScene>
   );
 }

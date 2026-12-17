@@ -41,6 +41,8 @@ Ensure the following tools are installed on your system:
    cd ../..
    ```
 
+   Rebuild after updating the core submodule. To keep worktrees independent, you can instead build a dedicated binary with `mkdir -p build && (cd apps/core && go build -o ../../build/core .)` and set `BLINKDISK_CORE_PATH` to its absolute path for development. Packaged apps always use their bundled core.
+
 5. **Set up environment variables**
 
    ```bash
@@ -54,3 +56,15 @@ Ensure the following tools are installed on your system:
    ```bash
    pnpm dev
    ```
+
+   For local CloudBlink tests, run both the API and cloud services. The API connects to the cloud worker through Wrangler’s local registry. Starting a second copy of the cloud worker inside the API can lock the same local Durable Object databases.
+
+### Desktop release checks
+
+- Build the desktop app with the matching core revision. After changing the core, rebuild it and restart Electron. Draft policies, pause controls and failure notifications require both processes to run the new code.
+- In a disposable vault, choose **Add file or folder → Customize policy**. Save the draft, restart and run **Back up all**. Verify that the draft has no snapshots and can be discarded and recreated. Pause the profile, confirm the draft with a new exclusion and check that the first backup waits for resume and respects the exclusion.
+- Pause a running backup for 15 minutes. Restart BlinkDisk during the pause and check that the backup retries when the timer expires. Confirm you can browse and restore during the pause. Follow the [battery and metered connection checks](apps/electron/src/network-cost/README.md) on each platform.
+- Use a disposable source to test notifications. A failed backup should alert once. Repeating the failure immediately should stay silent. A successful backup should clear the incident. Verify that notifications omit names and paths, and that partial failures stay silent by default.
+- On a fresh macOS profile, add a source in the signed app and open Home. Choose **Not now**, restart and check that the offer stays dismissed. Follow the [macOS notification permission checks](apps/electron/src/notification-permission/README.md) to verify denial and recovery.
+- In development, **Account → Preferences → Start BlinkDisk at login** saves a local test value. Verify real startup with an installed build on each supported OS. Check that the first login starts BlinkDisk in the background, turning it off survives a manual launch and another login, and turning it back on restores background startup.
+- Once the desktop UI is final, refresh the light and dark screenshots on the marketing site with fictional data. Check the homepage hero and structured data, blog, glossary, help articles and externally hosted images for older views of BlinkDisk.

@@ -7,7 +7,12 @@ export function useSource(
   sourceId?: string,
   options: { profile?: SelectedProfile } = {},
 ) {
-  const { data: sources } = useSourceList(
+  const {
+    data: sources,
+    isPending,
+    isError,
+    refetch,
+  } = useSourceList(
     options.profile === undefined ? undefined : { profile: options.profile },
   );
   const { sourceId: defaultSourceId } = useSourceId();
@@ -18,5 +23,5 @@ export function useSource(
     );
   }, [sources, sourceId, defaultSourceId]);
 
-  return { data: source };
+  return { data: source, isPending, isError, refetch };
 }

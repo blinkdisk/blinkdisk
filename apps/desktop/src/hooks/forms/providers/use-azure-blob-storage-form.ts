@@ -4,22 +4,22 @@ import {
   type ZAzureBlobStorageConfigType,
 } from "@blinkdisk/schemas/providers";
 import {
+  type ProviderFormProps,
   useConfigValidation,
-  type VaultAction,
 } from "@desktop/hooks/use-config-validation";
 
 export function useAzureBlobStorageForm({
   action,
   config,
   onSubmit,
-}: {
-  action: VaultAction;
-  config?: ZAzureBlobStorageConfigType;
-  onSubmit: (value: ZAzureBlobStorageConfigType) => void;
-}) {
-  const { onSubmitAsync } = useConfigValidation("AZURE_BLOB_STORAGE", action);
+}: ProviderFormProps<ZAzureBlobStorageConfigType>) {
+  const { issue, ...validation } = useConfigValidation(
+    "AZURE_BLOB_STORAGE",
+    action,
+    onSubmit,
+  );
 
-  return useAppForm({
+  const form = useAppForm({
     defaultValues: {
       container: "",
       account: "",
@@ -31,8 +31,9 @@ export function useAzureBlobStorageForm({
     } as ZAzureBlobStorageConfigType,
     validators: {
       onSubmit: ZAzureBlobStorageConfig,
-      onSubmitAsync,
     },
-    onSubmit: ({ value }) => onSubmit(value),
+    ...validation,
   });
+
+  return { form, issue };
 }

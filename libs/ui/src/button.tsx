@@ -61,6 +61,7 @@ function Button({
   return (
     <ButtonPrimitive
       data-slot="button"
+      data-button-variant={variant}
       className={cn(
         buttonVariants({ variant, size, className }),
         loading && "disabled:opacity-100",

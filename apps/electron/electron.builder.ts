@@ -51,6 +51,10 @@ export default {
         from: "../core/dist/kopia_windows_amd64",
         to: "./binaries",
       },
+      {
+        from: "binaries/network-cost.exe",
+        to: "./binaries/network-cost.exe",
+      },
     ],
   },
   nsis: {
@@ -79,6 +83,14 @@ export default {
       {
         from: "../core/dist/kopia_darwin_universal",
         to: "./binaries",
+      },
+      {
+        from: "binaries/network-cost",
+        to: "./binaries/network-cost",
+      },
+      {
+        from: "binaries/notification-permission.node",
+        to: "./binaries/notification-permission.node",
       },
     ],
   },

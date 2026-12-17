@@ -26,13 +26,11 @@ const config: KnipConfig = {
     "apps/desktop": {
       entry: ["vite.config.ts"],
       project: commonProject,
-      // Vite resolves this from apps/desktop/public at build time.
-      ignoreUnresolved: [/^\/animations\/backup\.lottie(\?url)?$/],
       vite: { config: [] },
     },
     "apps/electron": {
       project: commonProject,
-      ignoreBinaries: ["ssh-keyscan"],
+      ignoreBinaries: ["ssh-keyscan", "go", "xcrun"],
     },
     "apps/web": {
       entry: ["vite.config.ts"],

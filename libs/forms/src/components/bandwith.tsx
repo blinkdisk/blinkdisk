@@ -75,12 +75,13 @@ const Bandwith = React.forwardRef<
         <Select
           value={formValue?.unit || "Mbps"}
           disabled={disabledContext || disabled}
-          onValueChange={(to) =>
+          onValueChange={(to) => {
             field.handleChange({
               value: formValue?.value,
               unit: to as ZBandwithType["unit"],
-            })
-          }
+            });
+            field.handleBlur();
+          }}
           items={bandwidthUnits}
         >
           <SelectTrigger className="gap-1">

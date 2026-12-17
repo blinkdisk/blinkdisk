@@ -6,6 +6,8 @@ import type { GlobalStorageType } from "@blinkdisk/electron/store";
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
 import { getBackupIssue } from "@desktop/lib/backup-issue";
 
+import { getPathName, sourcePathKey } from "@desktop/lib/source";
+
 export const ONBOARDING_STEPS = [
   "folders",
   "storage",
@@ -101,9 +103,29 @@ const folderPresets: Record<
   downloads: { emoji: "📥", selected: false },
 };
 
-export function getPathName(path: string) {
-  const parts = path.split(/[\\/]+/).filter(Boolean);
-  return parts.at(-1) || path;
+export function folderPathKey(path: string) {
+  return sourcePathKey(path, /^(?:[a-z]:[\\/]|\\\\)/i.test(path));
+}
+
+export function getPendingPaths(
+  record: OnboardingRecord | undefined,
+  activeVaultId: string | undefined,
+  registeredPaths: string[],
+) {
+  if (
+    !activeVaultId ||
+    record?.vaultId !== activeVaultId ||
+    !isOnboardingActive(record)
+  )
+    return [];
+
+  const known = new Set(registeredPaths.map(folderPathKey));
+  return (record.failedPaths ?? []).filter((path) => {
+    const key = folderPathKey(path);
+    if (!path || known.has(key)) return false;
+    known.add(key);
+    return true;
+  });
 }
 
 export function buildSuggestedFolders(
@@ -136,7 +158,8 @@ export function resolveFolders(
   }));
 }
 
-export type FolderSizes = Record<string, number | undefined>;
+// An unreadable folder (null) is different from a size still loading.
+export type FolderSizes = Record<string, number | null | undefined>;
 
 export function summarizeSelection(
   folders: OnboardingFolder[] | null | undefined,
@@ -146,33 +169,76 @@ export function summarizeSelection(
 
   let bytes = 0;
   let isCalculating = false;
+  let hasUnavailable = false;
 
   for (const folder of selected) {
     const size = sizes[folder.path];
 
     if (size === undefined) isCalculating = true;
+    else if (size === null) hasUnavailable = true;
     else bytes += size;
   }
 
-  return { count: selected.length, bytes, isCalculating };
+  return { count: selected.length, bytes, isCalculating, hasUnavailable };
 }
 
-export type FolderBackupState = "WAITING" | "RUNNING" | "DONE" | "ISSUE";
+export type FolderBackupState =
+  | "WAITING"
+  | "RUNNING"
+  | "DONE"
+  | "FAILED"
+  | "MISSING"
+  | "PERMISSION"
+  | "PARTIAL"
+  | "INTERRUPTED"
+  | "SKIPPED";
 
 function getFolderBackupState(source: CoreSourceItem): FolderBackupState {
   if (source.status === "UPLOADING") return "RUNNING";
   if (source.status === "PENDING") return "WAITING";
-  if (getBackupIssue(source)) return "ISSUE";
-  if (source.lastSnapshot && !source.lastSnapshot.incomplete) return "DONE";
+  if (source.status === "FAILED") return "FAILED";
 
-  return "WAITING";
+  const task = source.lastSnapshotTask;
+  const snapshot = source.lastSnapshot;
+  const issue = getBackupIssue(source);
+  if (issue?.reason === "permission") return "PERMISSION";
+  if (issue?.reason === "missing") return "MISSING";
+  if (issue?.kind === "failed") return "FAILED";
+  if (issue?.kind === "partial") return "PARTIAL";
+
+  // Canceled and skipped jobs can leave an older snapshot in place.
+  const currentTask =
+    task &&
+    (!snapshot ||
+      !task.endTime ||
+      Date.parse(task.endTime) >= Date.parse(snapshot.startTime));
+  if (currentTask && task.status === "FAILED") return "FAILED";
+  if (currentTask && task.status === "CANCELED") return "INTERRUPTED";
+  if (snapshot?.incomplete) return "INTERRUPTED";
+  if (
+    currentTask &&
+    task.status === "SUCCESS" &&
+    (!snapshot ||
+      (Date.parse(task.startTime) > Date.parse(snapshot.endTime) &&
+        task.startTime !== source.lastBackupOutcome?.startTime))
+  )
+    return "SKIPPED";
+  if (!snapshot) return "WAITING";
+
+  if (
+    snapshot.stats.ignoredErrorCount ||
+    snapshot.rootEntry?.summ?.numIgnoredErrors
+  )
+    return "SKIPPED";
+  return "DONE";
 }
 
 function getFolderProgress(source: CoreSourceItem, state: FolderBackupState) {
-  if (state === "DONE" || state === "ISSUE") return 1;
-  if (state === "WAITING") return 0;
+  if (state === "DONE") return 1;
+  if (state !== "RUNNING") return 0;
 
-  return Math.max(0, Math.min(1, source.upload?.progress || 0));
+  // The estimate can be reached while the vault is still being written.
+  return Math.max(0, Math.min(0.99, source.upload?.progress || 0));
 }
 
 type BackupPhase = "STARTING" | "RUNNING" | "DONE" | "ISSUE";
@@ -184,18 +250,27 @@ export function summarizeBackup(
   const items = (sources || []).map((source) => {
     const state = getFolderBackupState(source);
 
-    return { source, state, progress: getFolderProgress(source, state) };
+    const needsAttention =
+      state !== "WAITING" && state !== "RUNNING" && state !== "DONE";
+    return {
+      source,
+      state,
+      needsAttention,
+      progress: getFolderProgress(source, state),
+    };
   });
 
   // Weighting by size keeps a tiny folder from reading as a third of the work.
   const isWeighted =
-    items.every(({ source }) => sizes[source.source.path] !== undefined) &&
-    items.some(({ source }) => sizes[source.source.path]);
+    items.every(
+      ({ source }) => typeof sizes[source.source.path] === "number",
+    ) && items.some(({ source }) => sizes[source.source.path]);
 
   let totalWeight = 0;
   let completedWeight = 0;
   let protectedBytes = 0;
   let protectedFiles = 0;
+  let hasExclusions = false;
 
   for (const { source, state, progress } of items) {
     const weight = isWeighted ? sizes[source.source.path] || 0 : 1;
@@ -208,28 +283,38 @@ export function summarizeBackup(
         (source.upload?.hashedBytes || 0) + (source.upload?.cachedBytes || 0);
       protectedFiles +=
         (source.upload?.hashedFiles || 0) + (source.upload?.cachedFiles || 0);
-    } else if (source.lastSnapshot && !source.lastSnapshot.incomplete) {
+    } else if (state === "DONE" && source.lastSnapshot) {
       protectedBytes += source.lastSnapshot.stats.totalSize;
       protectedFiles += source.lastSnapshot.stats.fileCount;
+      hasExclusions ||= !!(
+        source.lastSnapshot.stats.excludedDirCount ||
+        source.lastSnapshot.stats.excludedFileCount
+      );
     }
   }
 
-  const isSettled =
-    items.length > 0 &&
-    items.every(({ state }) => state === "DONE" || state === "ISSUE");
-
-  const phase: BackupPhase = isSettled
-    ? items.some(({ state }) => state === "ISSUE")
-      ? "ISSUE"
-      : "DONE"
-    : items.some(({ state }) => state === "RUNNING" || state === "DONE")
-      ? "RUNNING"
-      : "STARTING";
+  const hasIssues = items.some(({ needsAttention }) => needsAttention);
+  const hasStarted = items.some(({ state }) => state !== "WAITING");
+  const isActive = items.some(
+    ({ state, source }) => state === "RUNNING" || source.status === "PENDING",
+  );
+  let phase: BackupPhase = "DONE";
+  if (!hasStarted) phase = "STARTING";
+  else if (isActive) phase = "RUNNING";
+  else if (hasIssues) phase = "ISSUE";
+  else if (items.some(({ state }) => state === "WAITING")) phase = "RUNNING";
 
   return {
     phase,
     items,
-    progress: totalWeight ? completedWeight / totalWeight : 0,
+    isActive,
+    hasExclusions,
+    progress:
+      phase === "DONE"
+        ? 1
+        : totalWeight
+          ? Math.min(0.99, completedWeight / totalWeight)
+          : 0,
     protectedBytes,
     protectedFiles,
   };
@@ -239,27 +324,70 @@ export type FirstBackupStatus = "IDLE" | "PENDING" | "STARTED" | "ERROR";
 
 export type BackupView = BackupPhase | "PAUSED" | "ERROR";
 
+export function getRetryFolders({
+  selected,
+  failedPaths,
+  items,
+  restored,
+  startFailed,
+}: {
+  selected: OnboardingFolder[];
+  failedPaths: string[];
+  items: ReturnType<typeof summarizeBackup>["items"];
+  restored: boolean;
+  startFailed: boolean;
+}): OnboardingFolder[] {
+  if (startFailed && !restored && !failedPaths.length) return selected;
+
+  // After restart the suggested folders are defaults, not the original choice.
+  const pending = failedPaths.map(
+    (path) =>
+      selected.find((folder) => folder.path === path) ?? {
+        path,
+        name: getPathName(path),
+        selected: true,
+      },
+  );
+  for (const { source, state, needsAttention } of items) {
+    if (!needsAttention && state !== "WAITING") continue;
+    if (source.status === "PENDING") continue;
+    pending.push({
+      path: source.source.path,
+      name: source.name || getPathName(source.source.path),
+      emoji: source.emoji,
+      selected: true,
+    });
+  }
+  return pending;
+}
+
 export function getBackupView({
   vaultStatus,
   firstBackupStatus,
   sources,
   hasFailedFolders = false,
+  statusUnavailable = false,
+  backup = summarizeBackup(sources),
 }: {
   vaultStatus: string | undefined;
   firstBackupStatus: FirstBackupStatus;
   sources: CoreSourceItem[] | null | undefined;
   hasFailedFolders?: boolean;
+  statusUnavailable?: boolean;
+  backup?: ReturnType<typeof summarizeBackup>;
 }): BackupView {
   if (vaultStatus === "FAILED" || firstBackupStatus === "ERROR") return "ERROR";
 
   // While the first backup is being started, its own vault wait decides.
   if (firstBackupStatus === "PENDING") return "STARTING";
-  if (vaultStatus === "SETUP") return "ERROR";
-  if (!sources) return "STARTING";
+  if (vaultStatus === "SETUP" || statusUnavailable) return "ERROR";
+  if (vaultStatus !== "RUNNING" || !sources) return "STARTING";
 
-  const { phase } = summarizeBackup(sources);
+  const { phase, isActive } = backup;
+  if (firstBackupStatus === "IDLE" && hasFailedFolders && !isActive)
+    return "ISSUE";
   if (phase === "DONE" && hasFailedFolders) return "ISSUE";
-  if (phase !== "STARTING") return phase;
+  if (phase === "ISSUE" || phase === "DONE" || isActive) return phase;
   if (firstBackupStatus === "STARTED") return "STARTING";
 
   // Reopened after the app quit before the backup could get going.

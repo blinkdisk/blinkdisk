@@ -18,6 +18,7 @@ vi.mock("react", async (importOriginal) => ({
 }));
 
 import { useSyncListener } from "@desktop/hooks/use-sync-listener";
+import { syncAccount } from "@desktop/lib/sync-account";
 
 describe("useSyncListener", () => {
   beforeEach(() => {
@@ -27,6 +28,21 @@ describe("useSyncListener", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("shares the current account sync with import and lets a later retry start fresh", async () => {
+    mocks.sync
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValue(undefined);
+    useSyncListener();
+    const same = syncAccount(mocks.accountId);
+    await Promise.all([
+      expect(same).rejects.toThrow("offline"),
+      syncAccount("another"),
+    ]);
+    expect(mocks.sync.mock.calls).toEqual([[mocks.accountId], ["another"]]);
+    await syncAccount(mocks.accountId);
+    expect(mocks.sync).toHaveBeenCalledTimes(3);
   });
 
   it("handles background sync failures and captures a separate failure event", async () => {
@@ -42,6 +58,16 @@ describe("useSyncListener", () => {
         source: "background",
         reason: "ACCOUNT_SYNC_FAILED",
       });
+    });
+  });
+
+  it("discards user content supplied in a background error code", async () => {
+    mocks.sync.mockRejectedValueOnce({ code: "C:\\Users\\Sam\\🌻" });
+    useSyncListener();
+    await vi.waitFor(() => {
+      expect(mocks.capture.mock.calls).toEqual([
+        ["account_sync_failed", { source: "background", reason: "UNKNOWN" }],
+      ]);
     });
   });
 });

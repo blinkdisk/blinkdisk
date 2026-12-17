@@ -1,7 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import PlayIcon from "@lucide/astro/icons/play";
-import milo from "@marketing/assets/landing/milo.webp";
+import sina from "@marketing/assets/landing/sina.webp";
 
 type Props = {
   kind: "document" | "photo" | "video";
@@ -15,7 +15,7 @@ const { kind } = Astro.props;
     <path d="M4 23a6 6 0 0 1 6-6h17c5 0 6 7 11 7h40a6 6 0 0 1 6 6v36a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7z" />
   </svg>
   <span class:list={["file", kind]}>
-    {kind === "photo" && <Image src={milo} alt="" loading="lazy" />}
+    {kind === "photo" && <Image src={sina} alt="" loading="lazy" />}
     {kind === "video" && <PlayIcon size="28%" fill="white" />}
   </span>
 </span>

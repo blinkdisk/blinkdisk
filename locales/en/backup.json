@@ -1,6 +1,9 @@
 {
   "list": {
-    "back": "Go back",
+    "back": "Vault overview",
+    "history": "Backup history",
+    "pinned": "Pinned only",
+    "details": "View logs",
     "settings": {
       "folder": "Folder policy",
       "file": "File policy"
@@ -8,86 +11,105 @@
     "item": {
       "files_one": "{{formatted}} file",
       "files_other": "{{formatted}} files",
+      "errors_one": "{{count}} error",
+      "errors_other": "{{count}} errors",
+      "actions": "More actions for the backup from {{date}}",
       "dropdown": {
         "browse": "Browse files",
         "restoreFile": "Restore file",
+        "restoreLink": "Restore link",
         "rename": "Rename backup",
         "pin": "Pin backup",
+        "editPins": "Manage pins",
         "delete": "Delete backup"
       }
     },
-    "pending": {
-      "title": "New backup is pending",
-      "description": "Another backup is currently running. "
-    },
-    "paused": {
-      "title": "Resume paused backup",
-      "description": "You have paused a backup that isn't finished it yet.",
-      "button": "Resume backup"
+    "error": {
+      "title": "Couldn’t load your backups",
+      "sourceMissing": "This file or folder is no longer listed in the vault",
+      "sourceFailed": "Couldn’t load this file or folder",
+      "backupMissing": "This backup is no longer available to browse",
+      "backupFailed": "Couldn’t load this backup",
+      "retry": "Try again"
     },
     "empty": {
       "default": {
         "title": "No backups yet",
-        "description": "You haven't created any backups yet. Create one by pressing the button below.",
-        "button": "Backup now"
+        "description": "Once you have a backup, you can choose a version here and restore your files."
       },
       "pending": {
-        "title": "Backup pending",
-        "description": "Another backup is currently running. This backup is in the queue."
+        "title": "Backup queued",
+        "description": "BlinkDisk will start this backup when the current one finishes."
+      },
+      "paused": {
+        "title": "Backup paused",
+        "description": "Resume the backup to finish saving your changes."
+      },
+      "policyPaused": {
+        "title": "Backups paused in Policies",
+        "description": "You can still restore previous backups. Open the policy to resume backups.",
+        "noBackups": "There are no backups yet. Open the policy to allow the first backup."
       },
       "initial": {
-        "title": "Running initial backup",
-        "description": "This is the initial backup, so it may take a while. BlinkDisk only uploads changed files after this, making all future backups much faster and lighter."
+        "title": "Backing up",
+        "description": "The first backup can take a while. Next time, BlinkDisk only needs to save what’s changed."
       },
       "canceling": {
         "title": "Canceling backup",
-        "description": "This backup is currently being canceled. The cancelation can take a while."
+        "description": "It may take a moment for the backup to stop."
+      },
+      "pins": {
+        "title": "No pinned backups",
+        "description": "Pin a backup from its menu to keep it beyond your usual retention period.",
+        "button": "Show all backups"
       }
     },
     "cancel": "Cancel backup",
+    "resume": "Resume backup",
     "backup": {
-      "folder": "Backup folder",
-      "file": "Backup file"
+      "folder": "Back up folder",
+      "file": "Back up file"
     }
   },
   "progress": {
+    "label": "Backup progress",
+    "value": "{{title}}, {{description}}",
     "title": {
       "default": "{{percentage}} complete",
-      "fallback": "Backing up..."
+      "fallback": "Backing up…"
     },
     "description": {
-      "total": "{{completed}} / {{total}}",
+      "total": "{{completed}} of {{total}}",
       "fallback": "{{completed}} processed"
     }
   },
   "renameDialog": {
     "title": "Rename backup",
-    "description": "Give this backup a custom name to find it more easily.",
-    "label": "Name",
-    "placeholder": "My backup",
-    "continue": "Rename backup"
+    "description": "Give this version a name so it’s easy to find later.",
+    "label": "Backup name",
+    "placeholder": "Before the update",
+    "continue": "Save name"
   },
   "deleteDialog": {
-    "title": "Delete backup",
-    "description": "Are you sure you want to delete this backup? This action cannot be undone.",
+    "title": "Delete this backup?",
+    "description": "You won’t be able to restore this version again. This doesn’t affect your original files or other backups.",
     "alert": {
-      "title": "Cleanup happens over time",
-      "description": "Storage space won’t be freed instantly. BlinkDisk cleans up unused data later to ensure reliability."
+      "title": "This backup is pinned",
+      "description": "Deleting it will also remove its pins."
     },
+    "cleanup": "BlinkDisk frees up unused storage during its next cleanup.",
     "cancel": "Cancel",
     "continue": "Delete backup"
   },
   "pinDialog": {
     "title": "Pin backup",
-    "description": "Manage pins for this backup.",
-    "alert": {
-      "title": "What are pins?",
-      "description": "When a backup has a pin, it won't be removed even if it falls outside your retention policy."
-    },
+    "manage": "Manage pins",
+    "description": "BlinkDisk keeps a backup as long as it has a pin, even after its usual retention period.",
     "label": "New pin",
-    "placeholder": "e.g. \"keep\"",
+    "placeholder": "A name for this pin",
     "add": "Add",
-    "duplicate": "This pin is already added.",
-    "save": "Save"
+    "duplicate": "This backup already has that pin.",
+    "remove": "Remove pin {{pin}}",
+    "save": "Save pins"
   }
 }

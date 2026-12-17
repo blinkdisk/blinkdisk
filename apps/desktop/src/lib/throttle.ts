@@ -1,7 +1,10 @@
-import type { ZVaultThrottleType } from "@blinkdisk/schemas/vault";
+import {
+  ZVaultThrottle,
+  type ZVaultThrottleType,
+} from "@blinkdisk/schemas/vault";
 import { fromBits, toBits } from "@desktop/lib/bandwith";
 
-export const DEFAULT_THROTTLE_LIMIT = {
+const DEFAULT_THROTTLE_LIMIT = {
   value: 10,
   unit: "Mbps",
 } as const;
@@ -16,34 +19,72 @@ export type CoreThrottle = {
   concurrentWrites?: number;
 };
 
+type Direction = ZVaultThrottleType["upload"];
+
+function fromBytesPerSecond(bytes?: number): Direction {
+  return bytes
+    ? { enabled: true, limit: fromBits(bytes * 8) }
+    : { enabled: false, limit: DEFAULT_THROTTLE_LIMIT };
+}
+
+function toBytesPerSecond(direction: Direction) {
+  if (!direction.enabled) return undefined;
+  const bits = toBits(direction.limit);
+  return bits === undefined ? undefined : bits / 8;
+}
+
+export function convertThrottleFromCore(
+  policy: CoreThrottle,
+): ZVaultThrottleType;
+export function convertThrottleFromCore(
+  policy: CoreThrottle | null | undefined,
+): ZVaultThrottleType | null;
 export function convertThrottleFromCore(
   policy: CoreThrottle | null | undefined,
 ): ZVaultThrottleType | null {
   if (!policy) return null;
-
   return {
-    upload: {
-      enabled: !!policy.maxUploadSpeedBytesPerSecond,
-      limit: policy.maxUploadSpeedBytesPerSecond
-        ? fromBits(policy.maxUploadSpeedBytesPerSecond)
-        : DEFAULT_THROTTLE_LIMIT,
-    },
-    download: {
-      enabled: !!policy.maxDownloadSpeedBytesPerSecond,
-      limit: policy.maxDownloadSpeedBytesPerSecond
-        ? fromBits(policy.maxDownloadSpeedBytesPerSecond)
-        : DEFAULT_THROTTLE_LIMIT,
-    },
-  } satisfies ZVaultThrottleType;
+    upload: fromBytesPerSecond(policy.maxUploadSpeedBytesPerSecond),
+    download: fromBytesPerSecond(policy.maxDownloadSpeedBytesPerSecond),
+  };
 }
 
-export function convertThrottleToCore(policy: ZVaultThrottleType) {
+export function limitsChanged(
+  values: ZVaultThrottleType,
+  baseline: ZVaultThrottleType,
+) {
+  return (
+    rateChanged(values.upload, baseline.upload) ||
+    rateChanged(values.download, baseline.download)
+  );
+}
+
+export function rateChanged(value: Direction, baseline: Direction) {
+  return (
+    value.enabled !== baseline.enabled ||
+    toBytesPerSecond(value) !== toBytesPerSecond(baseline)
+  );
+}
+
+export function convertThrottleToCore(
+  values: ZVaultThrottleType,
+  current: CoreThrottle = {},
+  baseline = convertThrottleFromCore(current),
+): CoreThrottle {
+  ZVaultThrottle.parse(values);
+
+  // The core replaces the whole limits object. Retain its exact values for
+  // untouched speeds (including fractional bytes) and non-speed limits.
   return {
-    maxUploadSpeedBytesPerSecond: policy.upload?.enabled
-      ? toBits(policy.upload.limit)
-      : undefined,
-    maxDownloadSpeedBytesPerSecond: policy.download?.enabled
-      ? toBits(policy.download.limit)
-      : undefined,
-  } satisfies CoreThrottle;
+    ...current,
+    maxUploadSpeedBytesPerSecond: rateChanged(values.upload, baseline.upload)
+      ? toBytesPerSecond(values.upload)
+      : current.maxUploadSpeedBytesPerSecond,
+    maxDownloadSpeedBytesPerSecond: rateChanged(
+      values.download,
+      baseline.download,
+    )
+      ? toBytesPerSecond(values.download)
+      : current.maxDownloadSpeedBytesPerSecond,
+  };
 }

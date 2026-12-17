@@ -1,24 +1,30 @@
 {
   "dialog": {
     "title": {
-      "loading": "Loading...",
-      "fallback": "Task"
+      "loading": "Loading task…",
+      "fallback": "Task details"
     },
     "description": {
-      "loading": "Loading task details..."
+      "loading": "Getting the latest progress…"
     },
     "logs": {
-      "waiting": "Waiting for logs...",
-      "empty": "No logs available",
-      "unavailable": "Task logs couldn’t be loaded. Older tasks expire, and task history is cleared when BlinkDisk restarts."
+      "title": "Task log",
+      "copy": "Copy messages",
+      "privacy": "May include file paths. Review before sharing.",
+      "copied": "Copied",
+      "copyFailed": "Couldn’t copy the log. Select the text to copy it manually.",
+      "waiting": "Waiting for log entries…",
+      "stale": "Couldn’t refresh task details. Showing the last available log.",
+      "empty": "This task has no log entries.",
+      "unavailable": "Couldn’t load the task log. Older tasks expire, and BlinkDisk clears task history when it restarts."
     },
     "close": "Close",
-    "cancel": "Cancel Task",
+    "cancel": "Cancel task",
     "status": {
       "RUNNING": "Running",
       "CANCELING": "Canceling",
       "CANCELED": "Canceled",
-      "SUCCESS": "Success",
+      "SUCCESS": "Completed",
       "FAILED": "Failed"
     }
   }

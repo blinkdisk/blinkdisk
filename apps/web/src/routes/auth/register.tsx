@@ -1,7 +1,9 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Trans } from "@blinkdisk/utils/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageFooter, PageHeading } from "@web/components/page";
 import { useRegisterForm } from "@web/hooks/forms/use-register-form";
+import { ArrowRightIcon } from "lucide-react";
 import { z } from "zod";
 
 export const Route = createFileRoute("/auth/register")({
@@ -23,35 +25,23 @@ function RouteComponent() {
   });
 
   return (
-    <div className="flex flex-col gap-y-8">
-      <div className="flex flex-col gap-y-3 text-center">
-        <h1 className="text-4xl font-extrabold">{t("title")}</h1>
-        <div className="text-muted-foreground text-center text-sm">
-          <Trans
-            i18nKey="auth:register.loginText"
-            components={[
-              <Link
-                key={0}
-                to="/auth/login"
-                from="/auth/register"
-                search={search}
-                className="link-primary"
-              />,
-            ]}
-          />
-        </div>
-      </div>
+    <>
+      <PageHeading illustration="devices" title={t("title")}>
+        {t("description")}
+      </PageHeading>
       <form
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           form.handleSubmit(e);
         }}
-        className="flex w-[18rem] flex-col gap-4"
+        className="flex flex-col gap-5"
       >
-        <div className="flex gap-2">
+        <div className="grid gap-x-3 gap-y-5 min-[23rem]:grid-cols-2">
           <form.AppField name="firstName">
             {(field) => (
               <field.Text
+                autoComplete="given-name"
                 label={{ title: t("firstName.label") }}
                 placeholder={t("firstName.placeholder")}
               />
@@ -60,6 +50,7 @@ function RouteComponent() {
           <form.AppField name="lastName">
             {(field) => (
               <field.Text
+                autoComplete="family-name"
                 label={{ title: t("lastName.label") }}
                 placeholder={t("lastName.placeholder")}
               />
@@ -69,6 +60,8 @@ function RouteComponent() {
         <form.AppField name="email">
           {(field) => (
             <field.Text
+              type="email"
+              autoComplete="email"
               label={{ title: t("email.label") }}
               placeholder={t("email.placeholder")}
             />
@@ -77,6 +70,7 @@ function RouteComponent() {
         <form.AppField name="terms">
           {(field) => (
             <field.Checkbox
+              className="mt-0.5"
               label={{
                 title: (
                   <Trans
@@ -86,28 +80,43 @@ function RouteComponent() {
                         key={0}
                         href={`${process.env.MARKETING_URL}/terms`}
                         target="_blank"
-                        className="link-primary"
                         rel="noreferrer"
                       />,
                       <a
                         key={1}
                         href={`${process.env.MARKETING_URL}/privacy`}
                         target="_blank"
-                        className="link-primary"
                         rel="noreferrer"
                       />,
                     ]}
                   />
                 ),
-                labelClassName: "text-xs font-normal",
+                innerClassName: "items-start gap-2.5",
+                labelClassName: "block text-[0.8125rem] font-normal leading-5",
               }}
             />
           )}
         </form.AppField>
         <form.AppForm>
-          <form.Submit className="mt-2">{t("submit")}</form.Submit>
+          <form.Submit>
+            {t("submit")}
+            <ArrowRightIcon />
+          </form.Submit>
         </form.AppForm>
       </form>
-    </div>
+      <PageFooter>
+        <Trans
+          i18nKey="auth:register.loginText"
+          components={[
+            <Link
+              key={0}
+              to="/auth/login"
+              from="/auth/register"
+              search={search}
+            />,
+          ]}
+        />
+      </PageFooter>
+    </>
   );
 }

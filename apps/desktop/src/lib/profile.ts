@@ -1,7 +1,21 @@
-import type { VaultDevice } from "@desktop/hooks/queries/core/use-vault-devices";
 import type { Profile, SelectedProfile } from "@desktop/hooks/use-profile";
 
 export type DefinedProfile = Profile;
+
+export type VaultDevice = {
+  hostName: string;
+  users: { userName: string }[];
+};
+
+export function preserveProfileSearch({
+  otherHostName,
+  otherUserName,
+}: {
+  otherHostName?: string;
+  otherUserName?: string;
+}) {
+  return { otherHostName, otherUserName };
+}
 
 export function profileFromParts({
   hostName,
@@ -18,7 +32,7 @@ export function profileFromParts({
   };
 }
 
-export function isSameProfile(
+function isSameProfile(
   a: SelectedProfile | undefined,
   b: SelectedProfile | undefined,
 ) {
@@ -26,24 +40,29 @@ export function isSameProfile(
   return a.deviceName === b.deviceName && a.userName === b.userName;
 }
 
-export function getOtherProfiles(
-  devices: VaultDevice[] | null | undefined,
-  localProfile: SelectedProfile | undefined,
-) {
-  if (!devices || !localProfile) return [];
-
-  return devices
-    .map((device) => ({
-      ...device,
-      users: device.users.filter(
-        ({ userName }) =>
-          !isSameProfile(localProfile, {
-            deviceName: device.hostName,
-            userName,
-          }),
-      ),
-    }))
-    .filter((device) => device.users.length > 0);
+export function groupSourcesByProfile<
+  T extends { source: { host: string; userName: string } },
+>(sources: T[] | null | undefined, localProfile: SelectedProfile) {
+  if (!sources || !localProfile) return;
+  const current: T[] = [];
+  const others: T[] = [];
+  const usersByHost = new Map<string, Set<string>>();
+  for (const item of sources) {
+    const { host: deviceName, userName } = item.source;
+    if (isSameProfile(localProfile, { deviceName, userName })) {
+      current.push(item);
+      continue;
+    }
+    others.push(item);
+    const users = usersByHost.get(deviceName) ?? new Set<string>();
+    users.add(userName);
+    usersByHost.set(deviceName, users);
+  }
+  const profiles = Array.from(usersByHost, ([hostName, users]) => ({
+    hostName,
+    users: Array.from(users, (userName) => ({ userName })),
+  }));
+  return { current, others, profiles };
 }
 
 export function getProfileUserNames(

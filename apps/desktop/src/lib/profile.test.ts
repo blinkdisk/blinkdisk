@@ -1,9 +1,9 @@
-import type { VaultDevice } from "@desktop/hooks/queries/core/use-vault-devices";
 import {
-  getOtherProfiles,
   getProfileUserNames,
+  groupSourcesByProfile,
   hasMultipleProfileUsers,
   matchesProfileListFilters,
+  type VaultDevice,
 } from "@desktop/lib/profile";
 import { describe, expect, it } from "vitest";
 
@@ -18,14 +18,24 @@ const devices: VaultDevice[] = [
   },
 ];
 
+const sources = devices.flatMap(({ hostName, users }) =>
+  users.map(({ userName }) => ({ source: { host: hostName, userName } })),
+);
+const local = { deviceName: "local-host", userName: "paul" };
+
 describe("profile helpers", () => {
+  it("uses a single source list to separate local actions and deduplicate remote profiles", () => {
+    const groups = groupSourcesByProfile([...sources, ...sources], local);
+    expect(groups?.current).toEqual([sources[0], sources[0]]);
+    expect(groups?.others).toHaveLength(6);
+    expect(groups?.profiles).toEqual(
+      groupSourcesByProfile(sources, local)?.profiles,
+    );
+    expect(groupSourcesByProfile(sources, null)).toBeUndefined();
+    expect(groupSourcesByProfile(undefined, local)).toBeUndefined();
+  });
   it("excludes only the current host and user pair", () => {
-    expect(
-      getOtherProfiles(devices, {
-        deviceName: "local-host",
-        userName: "paul",
-      }),
-    ).toEqual([
+    expect(groupSourcesByProfile(sources, local)?.profiles).toEqual([
       {
         hostName: "local-host",
         users: [{ userName: "guest" }],
@@ -38,19 +48,13 @@ describe("profile helpers", () => {
   });
 
   it("returns unique user names across all other profiles", () => {
-    const otherProfiles = getOtherProfiles(devices, {
-      deviceName: "local-host",
-      userName: "paul",
-    });
+    const otherProfiles = groupSourcesByProfile(sources, local)?.profiles;
 
     expect(getProfileUserNames(otherProfiles)).toEqual(["guest", "paul"]);
   });
 
   it("returns user names for one selected host", () => {
-    const otherProfiles = getOtherProfiles(devices, {
-      deviceName: "local-host",
-      userName: "paul",
-    });
+    const otherProfiles = groupSourcesByProfile(sources, local)?.profiles;
 
     expect(getProfileUserNames(otherProfiles, "remote-host")).toEqual([
       "paul",

@@ -4,37 +4,26 @@ import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
 import { InputOTPSlot } from "@blinkdisk/ui/input-otp";
 import { Trans } from "@blinkdisk/utils/i18n";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PageFooter, PageHeading } from "@web/components/page";
 import { useMagicCodeForm } from "@web/hooks/forms/use-magic-code-form";
-import { AlertTriangleIcon } from "lucide-react";
+import { AlertTriangleIcon, ArrowRightIcon } from "lucide-react";
 
 export const Route = createFileRoute("/auth/magic")({
   component: RouteComponent,
 });
 
 function RouteComponent() {
+  const search = Route.useSearch();
   const { t } = useAppTranslation("auth.magic");
 
   const form = useMagicCodeForm();
   const errors = useStore(form.store, (state) => state.errorMap);
 
   return (
-    <div className="max-w-84 flex flex-col gap-y-8">
-      <div className="flex flex-col gap-y-3 text-center">
-        <h1 className="text-4xl font-extrabold">{t("title")}</h1>
-        <div className="text-muted-foreground text-center text-sm">
-          <Trans
-            i18nKey="auth:magic.description"
-            components={[
-              <Link
-                key={0}
-                to="/auth/login"
-                from="/auth/magic"
-                className="link-primary"
-              />,
-            ]}
-          />
-        </div>
-      </div>
+    <>
+      <PageHeading illustration="mailbox" title={t("title")}>
+        {t("description")}
+      </PageHeading>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -45,29 +34,30 @@ function RouteComponent() {
         <form.AppField name="code">
           {(field) => (
             <field.Code
+              label={{
+                title: t("code"),
+                labelClassName: "sr-only",
+                containerClassName: "ph-no-capture ph-mask",
+              }}
+              inputMode="text"
+              autoCapitalize="characters"
+              autoCorrect="off"
               maxLength={10}
               render={({ slots }) => (
-                <div className="flex w-full items-center justify-between">
-                  <div className="flex">
-                    {slots.slice(0, 5).map((slot, idx) => (
-                      <InputOTPSlot
-                        key={idx}
-                        index={idx}
-                        {...slot}
-                        char={slot.char ?? undefined}
-                      />
-                    ))}
-                  </div>
-                  <div className="flex">
-                    {slots.slice(5).map((slot, idx) => (
-                      <InputOTPSlot
-                        key={idx + 5}
-                        index={idx + 5}
-                        {...slot}
-                        char={slot.char ?? undefined}
-                      />
-                    ))}
-                  </div>
+                <div className="grid w-full grid-cols-2 gap-2 sm:gap-3">
+                  {[0, 5].map((start) => (
+                    <div className="grid grid-cols-5" key={start}>
+                      {slots.slice(start, start + 5).map((slot, idx) => (
+                        <InputOTPSlot
+                          key={start + idx}
+                          index={start + idx}
+                          {...slot}
+                          char={slot.char ?? undefined}
+                          className="h-12 w-full text-base font-semibold"
+                        />
+                      ))}
+                    </div>
+                  ))}
                 </div>
               )}
             />
@@ -76,17 +66,31 @@ function RouteComponent() {
         {errors.onSubmit?.code &&
         (errors.onSubmit.code as unknown as string) === "INVALID_CODE" ? (
           <Alert variant="destructive">
-            <AlertTriangleIcon className="mb-0.5 mr-2 inline-block size-3.5" />
+            <AlertTriangleIcon />
             <AlertTitle>{t("invalid.title")}</AlertTitle>
-            <AlertDescription className="text-xs">
-              {t("invalid.description")}
-            </AlertDescription>
+            <AlertDescription>{t("invalid.description")}</AlertDescription>
           </Alert>
         ) : null}
         <form.AppForm>
-          <form.Submit>{t("submit")}</form.Submit>
+          <form.Submit>
+            {t("submit")}
+            <ArrowRightIcon />
+          </form.Submit>
         </form.AppForm>
       </form>
-    </div>
+      <PageFooter>
+        <Trans
+          i18nKey="auth:magic.retry"
+          components={[
+            <Link
+              key={0}
+              to="/auth/login"
+              from="/auth/magic"
+              search={search}
+            />,
+          ]}
+        />
+      </PageFooter>
+    </>
   );
 }

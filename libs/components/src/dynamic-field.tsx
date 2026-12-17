@@ -16,6 +16,7 @@ export type DynamicFieldProps = {
   errors?: {
     format?: string;
     origin?: string;
+    minimum?: number | bigint;
     type?: string;
     validation?: string;
     code?: string;
@@ -48,9 +49,13 @@ export function DynamicField({
     return errors?.flat().map(({ translated, ...error }) =>
       !translated && error.code
         ? t(
-            error.code === "custom"
-              ? `custom_${error.message}`
-              : `validation:${error.format || error.origin ? `${error.format || error.origin}_` : ""}${error.code}`,
+            error.code === "too_small" &&
+              error.origin === "string" &&
+              error.minimum === 1
+              ? "required"
+              : error.code === "custom"
+                ? `custom_${error.message}`
+                : `validation:${error.format || error.origin ? `${error.format || error.origin}_` : ""}${error.code}`,
             {
               ...error,
               field:
@@ -63,27 +68,31 @@ export function DynamicField({
     );
   }, [errors, name, t, title]);
 
+  const label = (
+    <FieldLabel htmlFor={name} className={cn("gap-1", labelClassName)}>
+      {title}
+      {required && (
+        <>
+          <span className="text-accent-foreground" aria-hidden="true">
+            *
+          </span>
+          <span className="sr-only"> {t("requiredLabel")}</span>
+        </>
+      )}
+    </FieldLabel>
+  );
+
   return (
     <Field className={containerClassName}>
       <div className={cn("flex flex-col gap-1", innerClassName)}>
         <div className="flex flex-col">
           {end ? (
             <div className="flex items-end">
-              <Label
-                title={title}
-                name={name}
-                required={required}
-                labelClassName={labelClassName}
-              />
+              {label}
               {end}
             </div>
           ) : (
-            <Label
-              title={title}
-              name={name}
-              required={required}
-              labelClassName={labelClassName}
-            />
+            label
           )}
           {description && (
             <FieldDescription className="mb-1">{description}</FieldDescription>
@@ -95,19 +104,5 @@ export function DynamicField({
         <FieldError errors={errorMessages.map((message) => ({ message }))} />
       ) : null}
     </Field>
-  );
-}
-
-function Label({
-  name,
-  title,
-  required,
-  labelClassName,
-}: Pick<DynamicFieldProps, "name" | "title" | "required" | "labelClassName">) {
-  return (
-    <FieldLabel htmlFor={name} className={labelClassName}>
-      {title}
-      {required ? <span className="text-primary ml-1">*</span> : null}
-    </FieldLabel>
   );
 }

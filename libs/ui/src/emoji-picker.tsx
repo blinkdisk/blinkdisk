@@ -1,59 +1,23 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@ui/button";
-import { Input } from "@ui/input";
 import { Loader } from "@ui/loader";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui/popover";
 import {
   type EmojiPickerListCategoryHeaderProps,
   type EmojiPickerListEmojiProps,
-  type Locale,
   EmojiPicker as Picker,
 } from "frimousse";
 import { EraserIcon } from "lucide-react";
 import { type ReactElement, useState } from "react";
-import { parse } from "twemoji-parser";
 
 export type EmojiPickerProps = {
-  locale: string;
   children?: ReactElement;
   clearLabel?: string;
   onEmojiSelect?: (emoji: string) => void;
   onEmojiClear?: () => void;
 };
 
-const supportedLocales = [
-  "bn",
-  "da",
-  "de",
-  "en-gb",
-  "en",
-  "es-mx",
-  "es",
-  "et",
-  "fi",
-  "fr",
-  "hi",
-  "hu",
-  "it",
-  "ja",
-  "ko",
-  "lt",
-  "ms",
-  "nb",
-  "nl",
-  "pl",
-  "pt",
-  "ru",
-  "sv",
-  "th",
-  "uk",
-  "vi",
-  "zh-hant",
-  "zh",
-];
-
 export function EmojiPicker({
-  locale,
   children,
   clearLabel,
   onEmojiSelect,
@@ -62,24 +26,29 @@ export function EmojiPicker({
   const { t } = useAppTranslation("folder.emojiPicker");
 
   const [isOpen, setIsOpen] = useState(false);
-  const [search, setSearch] = useState("");
 
   return (
     <Popover onOpenChange={setIsOpen} open={isOpen} modal>
       <PopoverTrigger render={children} />
-      <PopoverContent className="w-fit overflow-hidden rounded-xl p-0">
+      <PopoverContent
+        aria-label={t("search")}
+        className="ph-no-capture ph-mask w-fit overflow-hidden rounded-xl p-0"
+      >
         <Picker.Root
-          onEmojiSelect={({ emoji }) => onEmojiSelect?.(emoji)}
-          className="bg-popover flex h-[368px] w-fit flex-col"
-          locale={supportedLocales.includes(locale) ? (locale as Locale) : "en"}
+          onEmojiSelect={({ emoji }) => {
+            onEmojiSelect?.(emoji);
+            setIsOpen(false);
+          }}
+          className="bg-popover flex h-[min(23rem,var(--available-height,23rem))] w-88 flex-col"
+          columns={10}
+          emojibaseUrl="./emoji"
+          locale="en"
         >
-          <Picker.Search value={search} className="hidden" />
-          <div className="z-10 flex items-center gap-2 p-2 pb-0">
-            <Input
-              className="w-auto flex-1"
+          <div className="z-10 flex items-center gap-2 p-2">
+            <Picker.Search
+              aria-label={t("search")}
+              className="bg-secondary border-input placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/40 h-9 min-w-0 flex-1 rounded-lg border px-3 text-sm outline-none focus-visible:ring-2"
               placeholder={t("search")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
             />
             {onEmojiClear ? (
               <Button
@@ -87,6 +56,7 @@ export function EmojiPicker({
                 variant="ghost"
                 size="icon-sm"
                 title={clearLabel}
+                aria-label={clearLabel}
                 onClick={() => {
                   onEmojiClear();
                   setIsOpen(false);
@@ -96,11 +66,11 @@ export function EmojiPicker({
               </Button>
             ) : null}
           </div>
-          <Picker.Viewport className="outline-hidden relative flex-1">
-            <Picker.Loading className="absolute inset-0 flex items-center justify-center text-sm text-neutral-400 dark:text-neutral-500">
+          <Picker.Viewport className="outline-hidden relative min-h-0 flex-1">
+            <Picker.Loading className="text-muted-foreground absolute inset-0 flex items-center justify-center text-sm">
               <Loader />
             </Picker.Loading>
-            <Picker.Empty className="absolute inset-0 flex items-center justify-center text-sm text-neutral-400 dark:text-neutral-500">
+            <Picker.Empty className="text-muted-foreground absolute inset-0 flex items-center justify-center text-sm">
               {t("empty")}
             </Picker.Empty>
             <Picker.List
@@ -111,7 +81,7 @@ export function EmojiPicker({
                   ...props
                 }: EmojiPickerListCategoryHeaderProps) => (
                   <div
-                    className="bg-popover px-3 pb-1.5 pt-3 text-xs font-medium text-neutral-600 dark:text-neutral-400"
+                    className="bg-popover text-muted-foreground px-3 pb-1.5 pt-2 text-xs font-medium"
                     {...props}
                   >
                     {category.label}
@@ -122,26 +92,15 @@ export function EmojiPicker({
                     {children}
                   </div>
                 ),
-                Emoji: (props: EmojiPickerListEmojiProps) => {
-                  const parsed = parse(props.emoji.emoji);
-                  const url = parsed[0]?.url;
-                  return (
-                    <button
-                      className="flex items-start justify-center rounded-md p-1.5 text-lg data-[active]:bg-neutral-100 dark:data-[active]:bg-neutral-800"
-                      {...props}
-                    >
-                      {url ? (
-                        <img
-                          src={url}
-                          alt={props.emoji.emoji}
-                          className="size-5"
-                        />
-                      ) : (
-                        <span className="size-5">{props.emoji.emoji}</span>
-                      )}
-                    </button>
-                  );
-                },
+                Emoji: ({ emoji, ...props }: EmojiPickerListEmojiProps) => (
+                  <button
+                    type="button"
+                    className="data-[active]:bg-accent grid size-8 shrink-0 place-items-center rounded-lg text-xl leading-none"
+                    {...props}
+                  >
+                    {emoji.emoji}
+                  </button>
+                ),
               }}
             />
           </Picker.Viewport>

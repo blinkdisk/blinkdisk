@@ -3,6 +3,7 @@ import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { type SelectedProfile, useProfile } from "@desktop/hooks/use-profile";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
+import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
 import { kopiaParamsFromProfile } from "@desktop/lib/profile";
 import { vaultApi } from "@desktop/lib/vault";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ export function useDeleteSource({
     profileOverride === undefined ? routeSelectedProfile : profileOverride;
 
   return useMutation({
+    networkMode: "always",
     mutationKey: ["core", "source", "delete"],
     mutationFn: async ({ path }: { path: string }) => {
       if (!vaultId || !profile) throw new CustomError("MISSING_REQUIRED_VALUE");
@@ -38,8 +40,8 @@ export function useDeleteSource({
     },
     onError: showErrorToast,
     onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.source.list(vaultId, profile),
+      await invalidateVaultSources(queryClient, queryKeys, vaultId, {
+        policies: true,
       });
 
       onSuccess?.();

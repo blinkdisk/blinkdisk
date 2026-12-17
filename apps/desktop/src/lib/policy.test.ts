@@ -1,3 +1,4 @@
+import { ZPolicy } from "@blinkdisk/schemas/policy";
 import {
   type CorePolicy,
   convertPolicyFromCore,
@@ -53,6 +54,58 @@ describe("getDefinedFields", () => {
 });
 
 describe("convertPolicyFromCore", () => {
+  it("keeps whole bytes for non-round file and compression limits", () => {
+    const core = minimalCorePolicy({
+      files: { maxFileSize: 1_001 },
+      compression: { minSize: 1_001, maxSize: 1_000_001 },
+    });
+    const value = ZPolicy.parse(convertPolicyFromCore(core));
+    expect(convertPolicyToCore(value)).toMatchObject({
+      files: core.files,
+      compression: core.compression,
+    });
+  });
+
+  it("round-trips midnight, on-the-hour and last-minute schedules", () => {
+    const timeOfDay = [
+      { hour: 0, min: 0 },
+      { hour: 0, min: 30 },
+      { hour: 9, min: 0 },
+      { hour: 23, min: 59 },
+    ];
+    const core = minimalCorePolicy({ scheduling: { timeOfDay } });
+    const value = ZPolicy.parse(convertPolicyFromCore(core));
+    expect(convertPolicyToCore(value).scheduling.timeOfDay).toEqual(timeOfDay);
+  });
+
+  it.each([
+    { hour: -1, minute: 0 },
+    { hour: 24, minute: 0 },
+    { hour: 12, minute: -1 },
+    { hour: 12, minute: 60 },
+    { hour: 12, minute: 1.5 },
+    { hour: 12 },
+  ])("rejects an invalid or incomplete time %j", (time) => {
+    expect(
+      ZPolicy.safeParse({ ...emptyPolicy, schedule: { times: [time] } })
+        .success,
+    ).toBe(false);
+  });
+
+  it("preserves per-list inheritance flags when editing another setting", () => {
+    const core = minimalCorePolicy({
+      scheduling: { noParentTimeOfDay: true },
+      compression: { noParentOnlyCompress: true, noParentNeverCompress: true },
+      files: { noParentIgnore: true, noParentDotFiles: true },
+    });
+    const value = ZPolicy.parse(convertPolicyFromCore(core));
+    expect(convertPolicyToCore({ ...value, name: "Photos" })).toMatchObject({
+      scheduling: core.scheduling,
+      compression: core.compression,
+      files: core.files,
+    });
+  });
+
   it("returns null for falsy input", () => {
     expect(convertPolicyFromCore(null)).toBeNull();
   });
@@ -263,6 +316,14 @@ describe("convertPolicyToCore", () => {
     });
 
     expect(result.scheduling.manual).toBe(true);
+  });
+
+  it("retains the run-missed preference while manual mode is selected", () => {
+    const result = convertPolicyToCore({
+      ...emptyPolicy,
+      schedule: { trigger: "MANUAL", catchup: false },
+    });
+    expect(result.scheduling).toEqual({ manual: true, runMissed: false });
   });
 
   it("maps SCHEDULE trigger to manual: false with interval", () => {

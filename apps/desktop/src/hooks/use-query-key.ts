@@ -12,14 +12,16 @@ export function useQueryKey() {
         detail: (accountId?: string) => [...keys.account.all, accountId],
       },
       space: [accountId, "space"],
+      restores: [accountId, "restores"],
       vault: {
         all: [accountId, "vault"],
         status: (vaultId?: string) => [...keys.vault.all, vaultId, "status"],
-        config: (vaultId?: string, password?: string | null) => [
+        config: (vaultId?: string, configId?: string, revision?: string) => [
           ...keys.vault.all,
           vaultId,
           "config",
-          password,
+          configId,
+          revision,
         ],
         password: (vaultId?: string) => [
           ...keys.vault.all,
@@ -31,7 +33,6 @@ export function useQueryKey() {
           vaultId,
           "throttle",
         ],
-        devices: (vaultId?: string) => [...keys.vault.all, vaultId, "devices"],
       },
       billing: {
         all: [accountId, "billing"],
@@ -42,37 +43,40 @@ export function useQueryKey() {
         detail: () => [...keys.subscription.all],
       },
       directory: {
-        all: ["directory"],
+        all: [accountId, "directory"],
         empty: (directoryPath?: string) => [
           ...keys.directory.all,
           "empty",
           directoryPath,
         ],
-        detail: (directoryId?: string) => [...keys.directory.all, directoryId],
-        mount: (rootId?: string) => [...keys.directory.all, rootId, "mount"],
+        detail: (
+          vaultId: string | undefined,
+          directoryId: string | undefined,
+        ) => [...keys.directory.all, "detail", vaultId, directoryId],
+        mount: (vaultId: string | undefined, rootId: string | undefined) => [
+          ...keys.directory.all,
+          "mount",
+          vaultId,
+          rootId,
+        ],
       },
       backup: {
         all: [accountId, "backup"],
-        list: (sourceId?: string) => [...keys.backup.all, "list", sourceId],
-        unfiltered: (vaultId?: string) => [
+        list: (vaultId: string | undefined, sourceId: string | undefined) => [
           ...keys.backup.all,
-          "unfiltered",
+          "list",
           vaultId,
+          sourceId,
         ],
       },
       source: {
         all: [accountId, "source"],
-        list: (vaultId: string | undefined, profile: SelectedProfile) => [
-          ...keys.source.all,
-          "list",
-          vaultId,
-          profile,
-        ],
-        restores: (sourceId?: string) => [
-          ...keys.source.all,
-          sourceId,
-          "restores",
-        ],
+        lists: (vaultId?: string) => [...keys.source.all, "list", vaultId],
+        list: (
+          vaultId: string | undefined,
+          profile: SelectedProfile | "unfiltered",
+        ) => [...keys.source.lists(vaultId), profile],
+        health: (vaultId: string) => [...keys.source.all, "health", vaultId],
         size: (vaultId?: string, taskId?: string | null) => [
           ...keys.source.all,
           vaultId,
@@ -82,10 +86,9 @@ export function useQueryKey() {
       },
       policy: {
         all: [accountId, "policy"],
+        targets: (vaultId?: string) => [...keys.policy.all, "target", vaultId],
         target: (vaultId: string | undefined, targetId: string) => [
-          ...keys.policy.all,
-          "target",
-          vaultId,
+          ...keys.policy.targets(vaultId),
           targetId,
         ],
         tree: (vaultId: string | undefined) => [
@@ -107,8 +110,15 @@ export function useQueryKey() {
       },
       task: {
         all: [accountId, "task"],
-        single: (taskId?: string) => [...keys.task.all, taskId],
-        logs: (taskId?: string) => [...keys.task.all, taskId, "logs"],
+        single: (vaultId: string | undefined, taskId: string | undefined) => [
+          ...keys.task.all,
+          vaultId,
+          taskId,
+        ],
+        logs: (vaultId: string | undefined, taskId: string | undefined) => [
+          ...keys.task.single(vaultId, taskId),
+          "logs",
+        ],
       },
     };
 

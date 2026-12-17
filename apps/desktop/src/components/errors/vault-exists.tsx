@@ -1,22 +1,34 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
-import { AlertTriangleIcon } from "lucide-react";
+import { Button } from "@blinkdisk/ui/button";
+import { ArrowRightIcon, InfoIcon } from "lucide-react";
 
 type VaultExistsErrorProps = {
   name?: string;
+  onOpen?: () => void;
 };
 
-export function VaultExistsError({ name }: VaultExistsErrorProps) {
+export function VaultExistsError({ name, onOpen }: VaultExistsErrorProps) {
   const { t } = useAppTranslation("vault.createDialog.config.existsError");
 
   return (
-    <Alert variant="destructive">
-      <AlertTitle>
-        <AlertTriangleIcon className="mb-0.5 mr-2 inline-block size-3.5" />
-        {t("title")}
-      </AlertTitle>
-      <AlertDescription className="text-xs">
-        {t("description", { name: name || "Unknown" })}
+    <Alert className="ph-no-capture ph-mask bg-muted">
+      <InfoIcon />
+      <AlertTitle>{t("title")}</AlertTitle>
+      <AlertDescription className="text-[13px] leading-5 [overflow-wrap:anywhere]">
+        {name ? t("description", { name }) : t("unknown")}
+        {onOpen && (
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="mt-2"
+            onClick={onOpen}
+          >
+            {t("open")}
+            <ArrowRightIcon />
+          </Button>
+        )}
       </AlertDescription>
     </Alert>
   );

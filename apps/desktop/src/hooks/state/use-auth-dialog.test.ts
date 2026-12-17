@@ -38,7 +38,7 @@ describe("useAuthDialog", () => {
       .fn<() => Promise<void>>()
       .mockRejectedValueOnce(error)
       .mockResolvedValueOnce(undefined);
-    vi.stubGlobal("window", { electron: { auth: { open } } });
+    vi.stubGlobal("window", { electron: { auth: { open, dismiss: vi.fn() } } });
 
     await useAuthDialog().openAuthDialog();
     expect(useAuthDialog()).toMatchObject({
@@ -46,10 +46,7 @@ describe("useAuthDialog", () => {
       browserFailed: true,
     });
     expect(capture).toHaveBeenCalledWith("auth_open_failed");
-    expect(logError).toHaveBeenCalledWith(
-      "Failed to open sign-in browser",
-      error,
-    );
+    expect(logError).toHaveBeenCalledWith("Failed to open sign-in browser");
 
     await useAuthDialog().openAuthDialog();
     expect(useAuthDialog()).toMatchObject({
@@ -69,7 +66,7 @@ describe("useAuthDialog", () => {
       .fn()
       .mockReturnValueOnce(first)
       .mockResolvedValueOnce(undefined);
-    vi.stubGlobal("window", { electron: { auth: { open } } });
+    vi.stubGlobal("window", { electron: { auth: { open, dismiss: vi.fn() } } });
 
     const firstAttempt = useAuthDialog().openAuthDialog();
     await useAuthDialog().openAuthDialog();
@@ -85,14 +82,32 @@ describe("useAuthDialog", () => {
 
   it("opens the requested page and remembers it", async () => {
     const open = vi.fn().mockResolvedValue(undefined);
-    vi.stubGlobal("window", { electron: { auth: { open } } });
+    vi.stubGlobal("window", { electron: { auth: { open, dismiss: vi.fn() } } });
 
     await useAuthDialog().openAuthDialog("login");
-    expect(open).toHaveBeenCalledWith("login");
+    expect(open).toHaveBeenCalledWith("login", expect.any(String));
     expect(useAuthDialog()).toMatchObject({ isOpen: true, page: "login" });
 
     await useAuthDialog().openAuthDialog();
-    expect(open).toHaveBeenLastCalledWith("register");
+    expect(open).toHaveBeenLastCalledWith("register", expect.any(String));
     expect(useAuthDialog()).toMatchObject({ page: "register" });
+  });
+
+  it("keeps the CloudBlink request on browser retry and clears it on close", async () => {
+    const open = vi.fn().mockResolvedValue(undefined);
+    const dismiss = vi.fn();
+    vi.stubGlobal("window", { electron: { auth: { open, dismiss } } });
+
+    await useAuthDialog().openAuthDialog("register", "cloudblink");
+    await useAuthDialog().openAuthDialog("register");
+    const attempt = open.mock.lastCall?.[1];
+    expect(useAuthDialog().finishAuth(attempt)).toBe("cloudblink");
+    expect(useAuthDialog().finishAuth(attempt)).toBe("dismissed");
+
+    await useAuthDialog().openAuthDialog("register", "cloudblink");
+    useAuthDialog().setIsOpen(false);
+    expect(dismiss).toHaveBeenCalledExactlyOnceWith(open.mock.lastCall?.[1]);
+    await useAuthDialog().openAuthDialog();
+    expect(useAuthDialog().finishAuth(open.mock.lastCall?.[1])).toBeUndefined();
   });
 });

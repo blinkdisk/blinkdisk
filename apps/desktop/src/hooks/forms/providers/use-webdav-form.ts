@@ -4,22 +4,22 @@ import {
   type ZWebDavConfigType,
 } from "@blinkdisk/schemas/providers";
 import {
+  type ProviderFormProps,
   useConfigValidation,
-  type VaultAction,
 } from "@desktop/hooks/use-config-validation";
 
 export function useWebDavForm({
   action,
   config,
   onSubmit,
-}: {
-  action: VaultAction;
-  config?: ZWebDavConfigType;
-  onSubmit: (value: ZWebDavConfigType) => void;
-}) {
-  const { onSubmitAsync } = useConfigValidation("WEBDAV", action);
+}: ProviderFormProps<ZWebDavConfigType>) {
+  const { issue, ...validation } = useConfigValidation(
+    "WEBDAV",
+    action,
+    onSubmit,
+  );
 
-  return useAppForm({
+  const form = useAppForm({
     defaultValues: {
       url: "",
       user: "",
@@ -28,8 +28,9 @@ export function useWebDavForm({
     } as ZWebDavConfigType,
     validators: {
       onSubmit: ZWebDavConfig,
-      onSubmitAsync,
     },
-    onSubmit: ({ value }) => onSubmit(value),
+    ...validation,
   });
+
+  return { form, issue };
 }

@@ -1,6 +1,5 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { isFileLikeSource } from "@blinkdisk/schemas/source";
-import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
 import { Button } from "@blinkdisk/ui/button";
 import {
   Dialog,
@@ -10,10 +9,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
+import { SourceCard } from "@desktop/components/sources/card";
 import { useDeleteSource } from "@desktop/hooks/mutations/core/use-delete-source";
 import { useDeleteSourceDialog } from "@desktop/hooks/state/use-delete-source-dialog";
 import { useSource } from "@desktop/hooks/use-source";
-import { InfoIcon } from "lucide-react";
 
 export function DeleteSourceDialog() {
   const { t } = useAppTranslation("folder.deleteDialog");
@@ -33,24 +32,37 @@ export function DeleteSourceDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="w-105">
-        <DialogHeader>
+      <DialogContent className="ph-no-capture ph-mask w-120">
+        <DialogHeader className="pr-5">
           <DialogTitle>{t(`title.${typeKey}`)}</DialogTitle>
-          <DialogDescription>{t(`description.${typeKey}`)}</DialogDescription>
+          <DialogDescription className="leading-relaxed">
+            {t(`description.${typeKey}`)}
+          </DialogDescription>
         </DialogHeader>
-        <Alert className="mb-6 mt-4 w-full">
-          <InfoIcon />
-          <AlertTitle>{t("alert.title")}</AlertTitle>
-          <AlertDescription className="text-xs">
-            {t("alert.description")}
-          </AlertDescription>
-        </Alert>
+        {source ? (
+          <div className="ph-no-capture bg-muted mt-4 flex min-w-0 items-center gap-3 rounded-xl px-4 py-3">
+            <SourceCard type={source.type} emoji={source.emoji} size={2.75} />
+            <div className="min-w-0">
+              <p className="text-sm font-semibold wrap-anywhere">
+                {source.name || source.source.path}
+              </p>
+              <p className="text-muted-foreground mt-0.5 text-[13px] wrap-anywhere">
+                {source.source.userName}@{source.source.host}
+                {source.name ? ` · ${source.source.path}` : null}
+              </p>
+            </div>
+          </div>
+        ) : null}
+        <p className="text-muted-foreground mt-3 mb-6 text-[13px] leading-5">
+          {t("alert.description")}
+        </p>
         <DialogFooter>
           <Button onClick={() => setIsOpen(false)} variant="secondary">
             {t("cancel")}
           </Button>
           <Button
             loading={isPending}
+            disabled={!source}
             onClick={() =>
               source &&
               mutateAsync({
@@ -59,7 +71,7 @@ export function DeleteSourceDialog() {
             }
             variant="destructive"
           >
-            {t(`continue.${typeKey}`)}
+            {t("continue")}
           </Button>
         </DialogFooter>
       </DialogContent>

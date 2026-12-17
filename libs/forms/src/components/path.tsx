@@ -4,9 +4,10 @@ import {
 } from "@blinkdisk/components/dynamic-field";
 import { Button } from "@blinkdisk/ui/button";
 import { cn } from "@blinkdisk/utils/class";
+import { pickSinglePath } from "@forms/pick-single-path";
 import { FormDisabledContext, useFieldContext } from "@forms/use-app-form";
 import { FileIcon, FolderIcon, TrashIcon } from "lucide-react";
-import React, { useCallback, useContext, useState } from "react";
+import React, { useCallback, useContext, useRef, useState } from "react";
 
 type ElectronDialogBridge = {
   electron?: {
@@ -36,6 +37,7 @@ const Path = React.forwardRef<
     label: DynamicFieldProps;
     placeholder?: string;
     title: string;
+    clearLabel?: string;
     type: "directory" | "file";
     defaultFileName?: string;
     mode?: "open" | "save";
@@ -47,6 +49,7 @@ const Path = React.forwardRef<
       label,
       placeholder,
       title,
+      clearLabel = "Clear selection",
       type,
       mode,
       defaultFileName,
@@ -58,75 +61,87 @@ const Path = React.forwardRef<
     const disabledContext = useContext(FormDisabledContext);
 
     const [loading, setLoading] = useState(false);
+    const trigger = useRef<HTMLButtonElement | null>(null);
 
     const onClickCallback = useCallback(async () => {
       setLoading(true);
 
       const electron = (window as Window & ElectronDialogBridge).electron;
 
-      if (mode === "save") {
-        const result = await electron?.dialog.save({
-          title,
-          defaultFileName,
-        });
-
-        if (result && !result.canceled && result.filePath)
-          field.handleChange(result.filePath);
-      } else {
-        const result = await electron?.dialog.open({
-          properties:
-            type === "directory"
-              ? ["openDirectory", "createDirectory"]
-              : ["openFile", "showHiddenFiles"],
-          title,
-        });
-
-        if (result && !result.canceled && result.filePaths[0])
-          field.handleChange(result.filePaths[0]);
+      try {
+        const path = await pickSinglePath(() =>
+          mode === "save"
+            ? electron?.dialog.save({ title, defaultFileName })
+            : electron?.dialog.open({
+                properties:
+                  type === "directory"
+                    ? ["openDirectory", "createDirectory"]
+                    : ["openFile", "showHiddenFiles"],
+                title,
+              }),
+        );
+        if (path && trigger.current) field.handleChange(path);
+      } finally {
+        setLoading(false);
+        if (trigger.current) {
+          field.handleBlur();
+          requestAnimationFrame(() => {
+            if (document.activeElement === document.body)
+              trigger.current?.focus({ preventScroll: true });
+          });
+        }
       }
-
-      setLoading(false);
-      field.handleBlur();
     }, [field, defaultFileName, mode, title, type]);
 
     const clearValue = useCallback(() => {
       field.handleChange("");
       field.handleBlur();
+      trigger.current?.focus();
     }, [field]);
 
     return (
       <DynamicField
         {...label}
-        containerClassName={cn("w-full", label.containerClassName)}
-        innerClassName={cn("relative", label.innerClassName)}
+        containerClassName={cn("w-full min-w-0", label.containerClassName)}
+        innerClassName={cn("relative min-w-0", label.innerClassName)}
         errors={field.state.meta.errors}
         name={field.name}
       >
         <Button
           type="button"
+          id={field.name}
+          aria-invalid={field.state.meta.errors.length > 0}
+          title={field.state.value || title}
           variant="secondary"
-          className={cn("justify-start pl-4 pr-9", className)}
+          className={cn("min-w-0 justify-start pl-4 pr-11", className)}
           innerClassName={cn(
-            "truncate gap-3",
+            "min-w-0 gap-3",
             !field.state.value
               ? "text-muted-foreground"
               : "[&>svg]:text-muted-foreground",
           )}
-          ref={ref}
+          ref={(element) => {
+            trigger.current = element;
+            if (typeof ref === "function") return ref(element);
+            if (ref) ref.current = element;
+          }}
           value={field.state.value}
           onClick={onClickCallback}
           loading={loading}
+          aria-busy={loading || field.state.meta.isValidating}
           disabled={disabledContext || disabled}
         >
           {type === "directory" ? <FolderIcon /> : <FileIcon />}
-          {field.state.value || placeholder}
+          <span className="truncate">{field.state.value || placeholder}</span>
         </Button>
-        {field.state.value && (!disabledContext || disabled) ? (
+        {field.state.value && !disabledContext && !disabled ? (
           <button
             type="button"
-            className="text-muted-foreground hover:text-foreground absolute bottom-0 right-0 flex size-11 items-center justify-center rounded-lg border-none outline-none transition-colors"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute bottom-0 right-0 flex size-11 items-center justify-center rounded-lg border-none outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset"
+            title={clearLabel}
+            aria-label={clearLabel}
+            disabled={loading}
             onClick={clearValue}
-            tabIndex={-1}
           >
             <TrashIcon className="size-4" />
           </button>

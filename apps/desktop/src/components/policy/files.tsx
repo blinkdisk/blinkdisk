@@ -7,11 +7,12 @@ import {
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Alert, AlertDescription, AlertTitle } from "@blinkdisk/ui/alert";
 import { Button } from "@blinkdisk/ui/button";
-import { Input } from "@blinkdisk/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@blinkdisk/ui/popover";
 import { SettingsCategory } from "@desktop/components/policy/category";
 import { PolicyContext } from "@desktop/components/policy/context";
 import { PolicyField } from "@desktop/components/policy/field";
+import { focusNewPolicyItem } from "@desktop/components/policy/form-focus";
+import { PolicyListInput } from "@desktop/components/policy/list-input";
 import type { PolicyForm } from "@desktop/hooks/forms/use-policy-form";
 import { useEditExclusionDialog } from "@desktop/hooks/state/use-edit-exclusion-dialog";
 import { useLocalProfile } from "@desktop/hooks/use-local-profile";
@@ -27,7 +28,7 @@ import {
   TriangleAlertIcon,
   WandSparklesIcon,
 } from "lucide-react";
-import { useContext, useMemo } from "react";
+import { useContext, useEffect, useMemo } from "react";
 
 export function FilesSettings({
   form,
@@ -44,7 +45,7 @@ export function FilesSettings({
       title={t("title")}
       description={t("description")}
     >
-      <div className="flex flex-col gap-4">
+      <div className="divide-y">
         <form.AppField name="files.excludeCacheDirs">
           {(field) => (
             <PolicyField>
@@ -56,12 +57,13 @@ export function FilesSettings({
                       {t("excludeCacheDirs.description")}
                       <Popover>
                         <PopoverTrigger
+                          type="button"
                           openOnHover
-                          className="text-primary ml-1 cursor-pointer underline underline-offset-4 hover:opacity-90"
+                          className="ph-no-capture text-accent-foreground ml-1 cursor-pointer font-medium underline underline-offset-2 hover:opacity-90"
                         >
                           {t("excludeCacheDirs.learnMore")}
                         </PopoverTrigger>
-                        <PopoverContent className="text-muted-foreground w-64 text-xs">
+                        <PopoverContent className="ph-no-capture ph-mask text-muted-foreground w-64 text-xs">
                           {t("excludeCacheDirs.details")}
                         </PopoverContent>
                       </Popover>
@@ -101,6 +103,9 @@ export function FilesSettings({
             {(field) => (
               <PolicyField>
                 <field.Filesize
+                  className="ph-no-capture ph-mask"
+                  min={0}
+                  step="any"
                   label={{
                     title: t("maxFileSize.label"),
                     description: t("maxFileSize.description"),
@@ -123,7 +128,8 @@ type ExclusionsEditorProps = {
 
 function ExclusionsEditor({ label, description, form }: ExclusionsEditorProps) {
   const { t } = useAppTranslation("policy.files");
-  const { openEditExclusionDialog } = useEditExclusionDialog();
+  const { openEditExclusionDialog, setIsOpen } = useEditExclusionDialog();
+  useEffect(() => () => setIsOpen(false), [setIsOpen]);
   const { root, canBrowse } = useExclusionRoot();
 
   const field = useFieldContext<
@@ -150,9 +156,14 @@ function ExclusionsEditor({ label, description, form }: ExclusionsEditorProps) {
     <DynamicField
       title={label}
       description={root ? t("exclusions.descriptionWithRoot") : description}
+      innerClassName={
+        value?.length
+          ? undefined
+          : "flex-row flex-wrap items-center justify-between gap-2"
+      }
     >
       {brokenCount > 0 ? (
-        <Alert variant="warn" className="mb-2 mt-1">
+        <Alert variant="warn" className="ph-no-capture ph-mask mb-2 mt-1">
           <TriangleAlertIcon />
           <AlertTitle className="line-clamp-none">
             {t("exclusions.broken.title", { count: brokenCount })}
@@ -170,7 +181,7 @@ function ExclusionsEditor({ label, description, form }: ExclusionsEditorProps) {
                 type="button"
                 size="sm"
                 variant="secondary"
-                className="mt-1"
+                className="ph-no-capture mt-1"
                 disabled={disabledContext}
                 onClick={() => {
                   field.handleChange(
@@ -189,21 +200,23 @@ function ExclusionsEditor({ label, description, form }: ExclusionsEditorProps) {
         </Alert>
       ) : null}
       {value && value.length > 0 ? (
-        <div className="mb-2 mt-1 flex flex-col gap-3">
+        <div className="mb-2 flex min-w-0 flex-col divide-y">
           {value.map((_, index) => (
             <form.Field key={index} name={`files.exclusions[${index}].rule`}>
               {(subField) => (
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center justify-between gap-2 py-2">
                   <ExclusionPreview
                     rule={subField.state.value as string}
                     root={root}
                   />
-                  <div className="flex gap-2">
+                  <div className="flex shrink-0 gap-1">
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       type="button"
                       size="icon-sm"
-                      className="shrink-0"
+                      title={t("exclusions.edit")}
+                      aria-label={t("exclusions.edit")}
+                      className="ph-no-capture text-muted-foreground hover:text-foreground"
                       disabled={disabledContext}
                       onClick={() => {
                         openEditExclusionDialog({
@@ -211,7 +224,8 @@ function ExclusionsEditor({ label, description, form }: ExclusionsEditorProps) {
                           root,
                           canBrowse,
                           onSave: (rule) => {
-                            subField.handleChange(rule);
+                            if (subField.state.value !== rule)
+                              subField.handleChange(rule);
                           },
                         });
                       }}
@@ -219,10 +233,12 @@ function ExclusionsEditor({ label, description, form }: ExclusionsEditorProps) {
                       <EditIcon />
                     </Button>
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       type="button"
                       size="icon-sm"
-                      className="shrink-0"
+                      title={t("exclusions.remove")}
+                      aria-label={t("exclusions.remove")}
+                      className="ph-no-capture text-muted-foreground hover:text-destructive"
                       disabled={disabledContext}
                       onClick={() => {
                         field.removeValue(index);
@@ -240,6 +256,8 @@ function ExclusionsEditor({ label, description, form }: ExclusionsEditorProps) {
       <Button
         variant="secondary"
         type="button"
+        size="sm"
+        className="mt-1 w-fit"
         disabled={disabledContext}
         onClick={() => {
           openEditExclusionDialog({
@@ -290,10 +308,13 @@ function ExclusionPreview({ rule, root }: ExclusionPreviewProps) {
   );
 
   return (
-    <div className="flex min-w-0 flex-col">
+    <div
+      className="ph-no-capture ph-mask flex min-w-0 flex-col gap-0.5 text-sm"
+      title={rule}
+    >
       {broken ? (
         <>
-          <p className="m-0! flex items-center gap-1 text-xs text-amber-600 dark:text-amber-500">
+          <p className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
             <TriangleAlertIcon className="size-3" />
             {broken.fixed || !root
               ? t("broken.fullPath")
@@ -307,23 +328,23 @@ function ExclusionPreview({ rule, root }: ExclusionPreviewProps) {
         </>
       ) : parsed.type === "PATH" && parsed.path ? (
         <>
-          <p className="text-muted-foreground m-0! text-xs">{t("path")}</p>
+          <p className="text-muted-foreground text-xs">{t("path")}</p>
           <p className="truncate font-medium">
             {formatRelativeExclusionPath(parsed.path, root)}
           </p>
         </>
       ) : parsed.type === "EXTENSION" ? (
         <>
-          <p className="text-muted-foreground m-0! text-xs">{t("extension")}</p>
-          <p className="font-medium">{parsed.extension}</p>
+          <p className="text-muted-foreground text-xs">{t("extension")}</p>
+          <p className="truncate font-medium">{parsed.extension}</p>
         </>
       ) : (
         <>
-          <p className="text-muted-foreground m-0! text-xs">
+          <p className="text-muted-foreground text-xs">
             {parsed.foldersOnly ? t("name.foldersOnly") : t("name.both")}{" "}
             {t(`matchType.${parsed.matchType}`)}
           </p>
-          <p className="font-medium">{parsed.pattern}</p>
+          <p className="truncate font-medium">{parsed.pattern}</p>
         </>
       )}
     </div>
@@ -356,11 +377,16 @@ function ExclusionRuleFilesEditor({
   return (
     <DynamicField
       title={label}
+      innerClassName={
+        value?.length
+          ? undefined
+          : "flex-row flex-wrap items-center justify-between gap-2"
+      }
       description={
         <>
           {description}
           <a
-            className="text-primary ml-1 hover:opacity-90"
+            className="text-accent-foreground ml-1 font-medium hover:opacity-90"
             href="https://kopia.io/docs/advanced/kopiaignore/"
             target="_blank"
             rel="noreferrer"
@@ -371,7 +397,7 @@ function ExclusionRuleFilesEditor({
       }
     >
       {value && value.length > 0 ? (
-        <div className="mb-2 mt-1 flex flex-col gap-3">
+        <div className="mb-1 mt-1 flex flex-col gap-2">
           {value.map((_, index) => (
             <form.Field
               key={index}
@@ -379,16 +405,25 @@ function ExclusionRuleFilesEditor({
             >
               {(subField) => (
                 <div className="flex w-full items-start justify-between gap-2">
-                  <Input
+                  <PolicyListInput
+                    error={
+                      subField.state.meta.errors.length
+                        ? t("exclusionRuleFiles.invalid")
+                        : undefined
+                    }
+                    className="h-10"
+                    aria-label={label}
                     value={subField.state.value as string}
                     onChange={(e) => subField.handleChange(e.target.value)}
                     disabled={disabledContext}
                   />
                   <Button
-                    variant="secondary"
+                    variant="ghost"
                     type="button"
-                    size="icon"
-                    className="shrink-0"
+                    size="icon-sm"
+                    aria-label={t("exclusionRuleFiles.remove")}
+                    title={t("exclusionRuleFiles.remove")}
+                    className="ph-no-capture text-muted-foreground hover:text-destructive mt-1"
                     disabled={disabledContext}
                     onClick={() => {
                       field.removeValue(index);
@@ -405,11 +440,14 @@ function ExclusionRuleFilesEditor({
       <Button
         variant="secondary"
         type="button"
+        size="sm"
+        className="mt-1 w-fit"
         disabled={disabledContext}
-        onClick={() => {
+        onClick={(event) => {
           field.pushValue({
             filename: t("exclusionRuleFiles.example"),
           });
+          focusNewPolicyItem(event.currentTarget);
         }}
       >
         <PlusIcon />

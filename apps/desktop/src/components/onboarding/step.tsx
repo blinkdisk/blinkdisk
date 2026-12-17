@@ -1,47 +1,52 @@
 import { cn } from "@blinkdisk/utils/class";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useId, useRef } from "react";
 
 const enter =
-  "animate-in fade-in slide-in-from-bottom-3 fill-mode-both duration-500 ease-out motion-reduce:animate-none";
+  "animate-in fade-in slide-in-from-bottom-2 fill-mode-both duration-300 ease-out motion-reduce:animate-none";
 
-const delays = ["delay-0", "delay-100", "delay-200", "delay-300"] as const;
+const delays = ["delay-0", "delay-75", "delay-150", "delay-200"] as const;
+
+export function useStepHeading() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const descriptionId = useId();
+
+  useEffect(() => {
+    // Let an autofocus field or a dialog keep focus when present.
+    if (document.activeElement !== document.body) return;
+    heading.current?.closest("main")?.scrollTo({ top: 0 });
+    heading.current?.focus({ preventScroll: true });
+  }, []);
+
+  return { heading, descriptionId };
+}
 
 type OnboardingHeadingProps = {
-  eyebrow?: string;
   title: string;
-  description?: string;
-  size?: "default" | "lg";
+  description: string;
 };
 
 export function OnboardingHeading({
-  eyebrow,
   title,
   description,
-  size = "default",
 }: OnboardingHeadingProps) {
+  const { heading, descriptionId } = useStepHeading();
+
   return (
     <div className={enter}>
-      {eyebrow ? (
-        <p className="text-primary mb-4 text-sm font-semibold">{eyebrow}</p>
-      ) : null}
       <h1
-        className={cn(
-          "text-balance font-bold tracking-tight",
-          size === "lg" ? "text-5xl leading-[1.08]" : "text-3xl leading-tight",
-        )}
+        ref={heading}
+        aria-describedby={`onboarding-step ${descriptionId}`}
+        tabIndex={-1}
+        className="compact:text-[1.625rem] text-balance text-[clamp(1.875rem,2.85vw,2.375rem)] font-semibold leading-[1.14] tracking-[-0.047em] outline-none"
       >
         {title}
       </h1>
-      {description ? (
-        <p
-          className={cn(
-            "text-muted-foreground max-w-md text-pretty leading-relaxed",
-            size === "lg" ? "mt-5 text-lg" : "mt-3",
-          )}
-        >
-          {description}
-        </p>
-      ) : null}
+      <p
+        id={descriptionId}
+        className="text-muted-foreground compact:mt-1.5 compact:text-sm compact:leading-5 mt-3 text-pretty leading-relaxed"
+      >
+        {description}
+      </p>
     </div>
   );
 }

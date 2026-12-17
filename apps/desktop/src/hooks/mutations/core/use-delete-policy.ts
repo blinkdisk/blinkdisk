@@ -2,8 +2,13 @@ import { CustomError } from "@blinkdisk/utils/error";
 import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
+import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
 import {
+  isPolicyTargetEqual,
   type PolicyTarget,
+  type PolicyTreePolicy,
+  parseKopiaPolicyTarget,
+  policyEndpoint,
   policyTargetId,
   policyTargetToKopiaParams,
 } from "@desktop/lib/policy-target";
@@ -12,16 +17,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 export function useDeletePolicy({
   target,
-  onSuccess,
 }: {
   target: PolicyTarget | null | undefined;
-  onSuccess?: () => void;
 }) {
   const queryClient = useQueryClient();
   const { queryKeys } = useQueryKey();
   const { vaultId } = useVaultId();
 
   return useMutation({
+    networkMode: "always",
     mutationKey: [
       "core",
       "vault",
@@ -33,22 +37,32 @@ export function useDeletePolicy({
     mutationFn: async () => {
       if (!vaultId || !target) throw new CustomError("MISSING_REQUIRED_VALUE");
 
-      await vaultApi(vaultId).delete("/api/v1/policy", {
+      await vaultApi(vaultId).delete(policyEndpoint(target), {
         params: policyTargetToKopiaParams(target),
       });
+
+      await invalidateVaultSources(queryClient, queryKeys, vaultId, {
+        policies: true,
+        refetchTargets: target.kind !== "DRAFT_SOURCE",
+      });
+
+      if (target.kind === "DRAFT_SOURCE") {
+        const treeKey = queryKeys.policy.tree(vaultId);
+        const tree = queryClient.getQueryState<PolicyTreePolicy[]>(treeKey);
+        if (
+          tree?.status !== "success" ||
+          tree.isInvalidated ||
+          !Array.isArray(tree.data) ||
+          tree.data.some((policy) =>
+            isPolicyTargetEqual(
+              parseKopiaPolicyTarget(policy.target, policy.draft),
+              target,
+            ),
+          )
+        )
+          throw new CustomError("DRAFT_DISCARD_UNCONFIRMED");
+      }
     },
     onError: showErrorToast,
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.policy.all,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.source.all,
-        }),
-      ]);
-
-      onSuccess?.();
-    },
   });
 }

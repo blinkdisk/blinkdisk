@@ -1,45 +1,57 @@
 {
   "createDialog": {
-    "title": "Add file/folder",
+    "title": "Add to this vault",
     "description": "Choose a file or folder to back up.",
+    "destination": "Back up one file or folder to “{{vault}}”.",
+    "batch": {
+      "destination": "Review each item before adding it to “{{vault}}”.",
+      "progress": "Item {{current}} of {{total}}",
+      "skip": "Skip",
+      "cancel": "Cancel remaining",
+      "remaining_one": "{{count}} item left to review",
+      "remaining_other": "{{count}} items left to review",
+      "resume": "Continue"
+    },
     "type": {
+      "label": "What to back up",
       "folder": "Folder",
       "file": "File"
     },
     "name": {
       "directory": {
         "label": "Folder name",
-        "placeholder": "Enter folder name"
+        "placeholder": "Name in BlinkDisk"
       },
       "file": {
         "label": "File name",
-        "placeholder": "Enter file name"
+        "placeholder": "Name in BlinkDisk"
       }
     },
     "emoji": {
-      "change": "Change emoji",
+      "change": "Choose an emoji",
       "clear": "Remove emoji"
     },
     "path": {
+      "clear": "Clear location",
       "directory": {
-        "label": "Folder path",
-        "placeholder": "Select folder path",
-        "title": "Select folder path"
+        "label": "Folder location",
+        "placeholder": "Choose a folder…",
+        "title": "Choose a folder to back up"
       },
       "file": {
-        "label": "File path",
-        "placeholder": "Select file path",
-        "title": "Select file path"
+        "label": "File location",
+        "placeholder": "Choose a file…",
+        "title": "Choose a file to back up"
       }
     },
     "submit": {
       "directory": "Add folder",
       "file": "Add file"
     },
-    "changePolicy": "Change policy",
+    "changePolicy": "Customize policy",
     "exceedingAlert": {
       "title": "Not enough cloud storage",
-      "description": "This file or folder likely can’t be backed up because it would exceed your available CloudBlink storage. To back it up, you’ll need to upgrade your CloudBlink plan.",
+      "description": "This backup may need more space than you have left in CloudBlink. You can upgrade now or add it anyway. The backup could fail if you run out of space.",
       "continue": "Add anyway",
       "upgrade": "Upgrade storage"
     },
@@ -57,17 +69,28 @@
     "empty": "No emoji found."
   },
   "dropzone": {
-    "title": "Drop file/folder to add",
-    "description": "Drop a file or folder to add it to your vault and start backing it up."
+    "title": "Drop one file or folder",
+    "multiple": "Drop files and folders",
+    "checking": "Checking your selection…",
+    "cancel": "Press Esc to cancel.",
+    "description": "Review each item before adding it to “{{vault}}”."
+  },
+  "selection": {
+    "skipped_one": "Skipped one item that was repeated, unreadable or already set up.",
+    "skipped_other": "Skipped {{count}} items that were repeated, unreadable or already set up.",
+    "unreadable": "BlinkDisk can’t read this item. Check that it exists and you have permission to open it.",
+    "unavailable": "Couldn’t check this vault for existing backups. Try selecting the item again.",
+    "duplicate": "This location is already in this vault. You can manage it from Overview.",
+    "draft": "You already started setting up this location. Continue in Policies.",
+    "changed": "The item at this location changed. Choose it again to continue."
   },
   "list": {
     "item": {
-      "stats": "{{fileCount}} files ⸱ {{size}}",
       "dropdown": {
         "browse": "Browse backups",
         "backup": {
-          "folder": "Backup folder",
-          "file": "Backup file"
+          "folder": "Back up folder",
+          "file": "Back up file"
         },
         "cancel": "Cancel backup",
         "settings": {
@@ -75,30 +98,36 @@
           "file": "File policy"
         },
         "delete": {
-          "folder": "Delete folder",
-          "file": "Delete file"
+          "folder": "Delete folder backups…",
+          "file": "Delete file backups…"
         }
-      }
+      },
+      "stats_one": "{{fileCount}} file · {{size}}",
+      "stats_other": "{{fileCount}} files · {{size}}",
+      "browse": "Browse backups of {{name}}",
+      "more": "More options for {{name}}",
+      "backUp": "Back up {{name}}",
+      "pausedAction": "Backups paused for {{name}}. Open its policy.",
+      "queued": "Queued",
+      "cancelling": "Cancelling…",
+      "incomplete": "Incomplete backup",
+      "noBackups": "No backups yet"
     }
   },
   "deleteDialog": {
     "title": {
-      "folder": "Delete folder",
-      "file": "Delete file"
+      "folder": "Delete this folder’s backups?",
+      "file": "Delete this file’s backups?"
     },
     "description": {
-      "folder": "Are you sure you want to delete this folder? This action cannot be undone.",
-      "file": "Are you sure you want to delete this file? This action cannot be undone."
+      "folder": "BlinkDisk will stop backing up this folder to this vault and permanently delete its backups and policy. Your original folder stays where it is.",
+      "file": "BlinkDisk will stop backing up this file to this vault and permanently delete its backups and policy. Your original file stays where it is."
     },
     "alert": {
-      "title": "Cleanup happens over time",
-      "description": "Storage space won’t be freed instantly. BlinkDisk cleans up unused data later to ensure reliability."
+      "description": "BlinkDisk reclaims unused storage later during cleanup."
     },
     "cancel": "Cancel",
-    "continue": {
-      "folder": "Delete folder",
-      "file": "Delete file"
-    }
+    "continue": "Delete backups"
   },
   "backupError": {
     "label": {
@@ -154,6 +183,7 @@
       "ignored_other": "{{count}} errors were ignored according to your backup policy.",
       "logs": "Technical logs",
       "copy": "Copy details",
+      "privacy": "Includes file paths. Review before sharing.",
       "copied": "Copied",
       "copyFailed": "Couldn’t copy the details. You can select and copy the text above.",
       "close": "Done"

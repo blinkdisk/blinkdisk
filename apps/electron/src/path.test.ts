@@ -70,9 +70,23 @@ describe("corePath", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockedApp.isPackaged = false;
+    vi.stubEnv("BLINKDISK_CORE_PATH", undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   });
 
   it("contains go/bin/core in dev mode", () => {
     expect(corePath()).toContain("go/bin/core");
+  });
+
+  it("only allows a development build to select a worktree-specific core", () => {
+    vi.stubEnv("BLINKDISK_CORE_PATH", "/tmp/dev/core");
+    expect(corePath()).toBe("/tmp/dev/core");
+    mockedApp.isPackaged = true;
+    vi.stubGlobal("process", { ...process, resourcesPath: "/resources" });
+    expect(corePath()).toContain("binaries");
   });
 });

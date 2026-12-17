@@ -3,9 +3,11 @@ import { CustomError } from "@blinkdisk/utils/error";
 import { showErrorToast } from "@blinkdisk/utils/error-toast";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
+import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
 import { convertPolicyToCore } from "@desktop/lib/policy";
 import {
   type PolicyTarget,
+  policyEndpoint,
   policyTargetId,
   policyTargetToKopiaParams,
 } from "@desktop/lib/policy-target";
@@ -24,6 +26,7 @@ export function useUpdatePolicy({
   const { vaultId } = useVaultId();
 
   return useMutation({
+    networkMode: "always",
     mutationKey: [
       "core",
       "vault",
@@ -35,7 +38,7 @@ export function useUpdatePolicy({
       if (!vaultId || !target) throw new CustomError("MISSING_REQUIRED_VALUE");
 
       await vaultApi(vaultId).put(
-        "/api/v1/policy",
+        policyEndpoint(target),
         convertPolicyToCore(values),
         {
           params: policyTargetToKopiaParams(target),
@@ -44,14 +47,9 @@ export function useUpdatePolicy({
     },
     onError: showErrorToast,
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.policy.all,
-        }),
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.source.all,
-        }),
-      ]);
+      await invalidateVaultSources(queryClient, queryKeys, vaultId, {
+        policies: true,
+      });
 
       onSuccess?.();
     },

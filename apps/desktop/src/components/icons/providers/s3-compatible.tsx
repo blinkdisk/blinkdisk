@@ -1,22 +1,62 @@
+import { useId } from "react";
+
 export type S3CompatibleIconProps = {
   className?: string;
 };
 
 export function S3CompatibleIcon({ className }: S3CompatibleIconProps) {
+  const id = useId();
+
   return (
     <svg
-      width="100"
-      height="100"
-      viewBox="0 0 100 100"
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
     >
       <title>S3 compatible</title>
+      <defs>
+        <linearGradient id={`${id}-shell`}>
+          <stop stopColor="#c93034" />
+          <stop offset=".32" stopColor="#ff7461" />
+          <stop offset=".66" stopColor="#ff514c" />
+          <stop offset="1" stopColor="#c4203c" />
+        </linearGradient>
+        <linearGradient id={`${id}-inside`} x2="0" y2="1">
+          <stop stopColor="#7b1835" />
+          <stop offset="1" stopColor="#dc3941" />
+        </linearGradient>
+      </defs>
       <path
-        d="M95.7028 33.1682C96.2669 34.1502 96.6012 35.2993 96.6012 36.5111C96.6012 40.2092 93.6135 43.1969 89.9154 43.1969H88.8499L84.1698 87.6993C83.6266 92.7972 79.3226 96.6833 74.1829 96.6833H25.3765C20.2368 96.6833 15.9328 92.8181 15.3896 87.6993L10.7514 43.1969H9.6858C5.98772 43.1969 3 40.2092 3 36.5111C3 35.2993 3.33429 34.1502 3.89841 33.1682H95.7028ZM49.8006 3C66.4107 3 79.8867 16.4761 79.8867 33.0861V39.7719H69.858V33.0861C69.858 22.0127 60.874 13.0287 49.8006 13.0287C38.7273 13.0287 29.7432 22.0127 29.7432 33.0861V39.7719H19.7145V33.0861C19.7145 16.4761 33.1906 3 49.8006 3Z"
-        fill="currentColor"
+        d="M4 8h24l-3.5 18c-.8 4.2-16.2 4.2-17 0z"
+        fill={`url(#${id}-shell)`}
       />
+      <ellipse
+        cx="16"
+        cy="8"
+        rx="12"
+        ry="4.3"
+        fill={`url(#${id}-inside)`}
+        stroke="#ff8571"
+        strokeWidth="2"
+      />
+      <path
+        d="M5 14c-6 10 17 20 22 0"
+        stroke="#74152d"
+        strokeOpacity=".36"
+        strokeWidth="2.5"
+      />
+      <path d="M5 13c-6 10 17 20 22 0" stroke="#b6c1d5" strokeWidth="1.7" />
+      <path
+        d="M10 24q2.5 1 5 .5"
+        stroke="#35415b"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <circle cx="5" cy="13" r="1.7" fill="#e1e9f4" />
+      <circle cx="27" cy="13" r="1.7" fill="#e1e9f4" />
     </svg>
   );
 }

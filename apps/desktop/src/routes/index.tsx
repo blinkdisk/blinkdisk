@@ -98,8 +98,8 @@ function RouteComponent() {
     }
 
     // A failed lookup must not leave the window blank; the app still works.
-    void redirect().catch((error: unknown) => {
-      posthog.captureException(error);
+    void redirect().catch(() => {
+      posthog.capture("startup_lookup_failed");
       return navigate({
         to: "/$accountId",
         params: { accountId },

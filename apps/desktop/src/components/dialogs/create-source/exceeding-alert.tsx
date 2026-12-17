@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
+import { Artwork } from "@desktop/components/artwork";
 import { useUpgradeDialog } from "@desktop/hooks/state/use-upgrade-dialog";
 import { CircleFadingArrowUpIcon, PlusIcon } from "lucide-react";
 
@@ -30,19 +31,22 @@ export function ExceedingAlert({
 
   return (
     <Dialog open={open} onOpenChange={() => setOpen(false)}>
-      <DialogContent className="w-110">
+      <DialogContent className="w-120">
+        <Artwork name="cloud" className="mb-3 size-16" />
         <DialogHeader>
-          <DialogTitle className="text-xl">{t("title")}</DialogTitle>
-          <DialogDescription>{t("description")}</DialogDescription>
+          <DialogTitle>{t("title")}</DialogTitle>
+          <DialogDescription className="leading-relaxed">
+            {t("description")}
+          </DialogDescription>
         </DialogHeader>
         <DialogFooter className="mt-6">
           <Button
             onClick={() => submit()}
             variant="secondary"
-            className="w-1/2"
+            className="flex-1"
             loading={loading}
           >
-            <PlusIcon className="mr-2" />
+            <PlusIcon />
             {t("continue")}
           </Button>
           <Button
@@ -50,9 +54,9 @@ export function ExceedingAlert({
               setOpen(false);
               openUpgradeDialog();
             }}
-            className="w-1/2"
+            className="flex-1"
           >
-            <CircleFadingArrowUpIcon className="mr-2" />
+            <CircleFadingArrowUpIcon />
             {t("upgrade")}
           </Button>
         </DialogFooter>

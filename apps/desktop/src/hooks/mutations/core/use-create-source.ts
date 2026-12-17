@@ -8,6 +8,7 @@ import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useLocalProfile } from "@desktop/hooks/use-local-profile";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
+import { invalidateVaultSources } from "@desktop/lib/invalidate-vault-sources";
 import { profileFromParts } from "@desktop/lib/profile";
 import { buildSourceId } from "@desktop/lib/source";
 import { vaultApi } from "@desktop/lib/vault";
@@ -19,9 +20,13 @@ import { useMemo } from "react";
 export function useCreateSource({
   onSuccess,
   onError,
+  isCurrent = () => true,
+  navigateOnSuccess = true,
 }: {
   onSuccess: () => void;
   onError?: (error: unknown) => void;
+  isCurrent?: () => boolean;
+  navigateOnSuccess?: boolean;
 }) {
   const posthog = usePostHog();
   const navigate = useNavigate({ from: "/$accountId/$vaultId" });
@@ -44,6 +49,7 @@ export function useCreateSource({
   const { data: space } = useSpace();
 
   return useMutation({
+    networkMode: "always",
     mutationKey: ["source", "create"],
     mutationFn: async (
       values: ZCreateSourceFormType & {
@@ -71,6 +77,7 @@ export function useCreateSource({
         }
       }
 
+      if (!isCurrent()) return;
       await vaultApi(vaultId).post("/api/v1/sources", {
         path: values.path,
         createSnapshot: false,
@@ -90,6 +97,7 @@ export function useCreateSource({
       return { accountId, id, profile, vaultId };
     },
     onError: (error) => {
+      if (!isCurrent()) return;
       onError?.(error);
 
       if (error.message === "SOURCE_TOO_LARGE") return;
@@ -97,29 +105,27 @@ export function useCreateSource({
       showErrorToast(error);
     },
     onSuccess: async (res) => {
+      if (!res) return;
       posthog.capture("source_add", {
         vaultId: res.vaultId,
       });
 
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.source.list(vaultId, res.profile),
-        }),
-        // Policies can be nested inside sources.
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.policy.sources(),
-        }),
-      ]);
-
-      await navigate({
-        to: "/$accountId/$vaultId/$sourceId",
-        params: (params) => ({
-          ...params,
-          sourceId: res.id,
-        }),
+      await invalidateVaultSources(queryClient, queryKeys, res.vaultId, {
+        policies: true,
       });
 
-      onSuccess?.();
+      if (!isCurrent()) return;
+      if (navigateOnSuccess)
+        await navigate({
+          to: "/$accountId/$vaultId/$sourceId",
+          params: {
+            accountId: res.accountId,
+            vaultId: res.vaultId,
+            sourceId: res.id,
+          },
+        });
+
+      onSuccess();
     },
   });
 }

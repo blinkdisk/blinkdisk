@@ -1,8 +1,4 @@
-import {
-  type SourceType,
-  sourceTypeFromKopiaEntryType,
-  sourceTypeWithFallback,
-} from "@blinkdisk/schemas/source";
+import type { SourceType } from "@blinkdisk/schemas/source";
 import type { CoreBackupIncompleteReason } from "@desktop/hooks/queries/core/use-backup-list";
 import type { CoreDirectorySummary } from "@desktop/hooks/queries/core/use-directory";
 import type { CoreTask } from "@desktop/hooks/queries/core/use-task";
@@ -10,13 +6,18 @@ import { useVaultStatus } from "@desktop/hooks/queries/use-vault-status";
 import { type SelectedProfile, useProfile } from "@desktop/hooks/use-profile";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { useVaultId } from "@desktop/hooks/use-vault-id";
-import { isDraftPolicyUserName } from "@desktop/lib/policy-target";
 import { kopiaParamsFromProfile } from "@desktop/lib/profile";
-import { buildSourceId } from "@desktop/lib/source";
+import { normalizeSource, type RawSource } from "@desktop/lib/source";
 import { vaultApi } from "@desktop/lib/vault";
 import { useQuery } from "@tanstack/react-query";
 
-type SourceStatus = "IDLE" | "PENDING" | "UPLOADING" | "REMOTE";
+type SourceStatus =
+  | "IDLE"
+  | "PENDING"
+  | "UPLOADING"
+  | "REMOTE"
+  | "PAUSED"
+  | "FAILED";
 
 export type CoreSourceItem = {
   id: string;
@@ -30,6 +31,7 @@ export type CoreSourceItem = {
     path: string;
   };
   status: SourceStatus;
+  policyPaused?: boolean;
   lastSnapshotTask?: CoreTask;
   lastBackupOutcome?: {
     id: string;
@@ -104,12 +106,11 @@ export type CoreSourceItem = {
 
 type UseSourceListOptions = {
   unfiltered?: boolean;
-  includeDrafts?: boolean;
   profile?: SelectedProfile;
 };
 
 export function useSourceList(options: UseSourceListOptions = {}) {
-  const { includeDrafts = false, unfiltered = false } = options;
+  const { unfiltered = false } = options;
   const { profile: routeSelectedProfile } = useProfile();
   const { queryKeys } = useQueryKey();
   const { vaultId } = useVaultId();
@@ -120,19 +121,17 @@ export function useSourceList(options: UseSourceListOptions = {}) {
     unfiltered || !profile ? undefined : kopiaParamsFromProfile(profile);
 
   return useQuery({
-    queryKey: [
-      ...(unfiltered
-        ? [...queryKeys.source.all, "list", vaultId, "unfiltered"]
-        : queryKeys.source.list(vaultId, profile)),
-      includeDrafts ? "with-drafts" : "without-drafts",
-    ],
+    networkMode: "always",
+    refetchOnReconnect: true,
+    queryKey: queryKeys.source.list(
+      vaultId,
+      unfiltered ? "unfiltered" : profile,
+    ),
     queryFn: async () => {
       if (!unfiltered && !profile) return null;
 
       const res = await vaultApi(vaultId).get<{
-        sources: (Omit<CoreSourceItem, "id" | "type"> & {
-          type?: SourceType;
-        })[];
+        sources: RawSource[];
         error?: string;
       }>("/api/v1/sources", {
         params,
@@ -141,10 +140,6 @@ export function useSourceList(options: UseSourceListOptions = {}) {
       const sources: CoreSourceItem[] = [];
 
       for (const source of res.data.sources) {
-        if (!includeDrafts && isDraftPolicyUserName(source.source.userName)) {
-          continue;
-        }
-
         if (source.status === "UPLOADING" && source.upload) {
           source.upload.progress = !source.upload.estimatedBytes
             ? 0
@@ -152,22 +147,7 @@ export function useSourceList(options: UseSourceListOptions = {}) {
               source.upload.estimatedBytes;
         }
 
-        const id = buildSourceId({
-          device: source.source.host,
-          user: source.source.userName,
-          path: source.source.path,
-        });
-
-        const type =
-          source.type ||
-          sourceTypeFromKopiaEntryType(source.lastSnapshot?.rootEntry?.type) ||
-          sourceTypeWithFallback(source.initialSourceType);
-
-        sources.push({
-          ...source,
-          id,
-          type,
-        });
+        sources.push(normalizeSource(source));
       }
 
       return sources;

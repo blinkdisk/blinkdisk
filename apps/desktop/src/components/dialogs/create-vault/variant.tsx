@@ -1,4 +1,3 @@
-import { TRIAL_DAYS, TRIAL_STORAGE } from "@blinkdisk/constants/space";
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@blinkdisk/ui/button";
 import {
@@ -8,15 +7,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@blinkdisk/ui/card";
-import { CloudBlinkLogo } from "@desktop/components/icons/cloudblink";
-import { useAccountList } from "@desktop/hooks/queries/use-account-list";
-import { useAuthDialog } from "@desktop/hooks/state/use-auth-dialog";
-import { useSelectAccountDialog } from "@desktop/hooks/state/use-select-account-dialog";
+import { Artwork } from "@desktop/components/artwork";
+import { CloudBlinkStorageNote } from "@desktop/components/dialogs/create-vault/storage-note";
 import { useAccountId } from "@desktop/hooks/use-account-id";
-import { useAuth } from "@desktop/hooks/use-auth";
-import { formatSize } from "@desktop/lib/number";
-import { CheckIcon, ExternalLinkIcon, XIcon } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
+import { useStartCloudBlink } from "@desktop/hooks/use-start-cloudblink";
+import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 
 export type CreateVaultVariantProps = {
   selectCloud: () => void;
@@ -29,101 +24,69 @@ export function CreateVaultVariant({
 }: CreateVaultVariantProps) {
   const { t } = useAppTranslation("vault.createDialog.variant");
   const { isOnlineAccount } = useAccountId();
-  const { openAuthDialog } = useAuthDialog();
-  const { openSelectAccountDialog } = useSelectAccountDialog();
-  const { selectAccount } = useAuth();
-  const { accounts } = useAccountList();
-  const waitingForAuth = useRef(false);
-
-  const handleSelectAccount = useCallback(() => {
-    openSelectAccountDialog({
-      onSelect: async (accountId) => {
-        await selectAccount(accountId);
-        selectCloud();
-      },
-    });
-  }, [openSelectAccountDialog, selectAccount, selectCloud]);
-
-  useEffect(() => {
-    if (waitingForAuth.current && isOnlineAccount) {
-      waitingForAuth.current = false;
-      selectCloud();
-    }
-  }, [isOnlineAccount, selectCloud]);
+  const { startCloudBlink, hasAccounts } = useStartCloudBlink();
 
   return (
-    <div className="mt-8 flex flex-col gap-5">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
-          <CloudBlinkLogo className="h-4 w-auto" />
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-muted-foreground px-3"
-            onClick={() =>
-              window.open(`${process.env.MARKETING_URL}/cloudblink?ref=desktop`)
-            }
-          >
-            <ExternalLinkIcon />
-            {t("cloudblink.readMore")}
-          </Button>
+    <div className="grid grid-cols-2 gap-4">
+      <Card className="group min-w-0 rounded-2xl border py-5 ring-0">
+        <CardHeader className="px-5">
+          <div className="flex w-full items-start justify-between">
+            <Artwork
+              name="cloud"
+              className="size-21 -ml-1 transition-transform duration-300 motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:rotate-3"
+            />
+            <a
+              className="text-muted-foreground hover:text-foreground flex items-center gap-1 rounded-md py-1 text-xs font-medium"
+              href={`${process.env.MARKETING_URL}/cloudblink?ref=desktop`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t("cloudblink.readMore")}
+              <ArrowUpRightIcon className="size-3.5" />
+            </a>
+          </div>
+          <CardTitle className="mt-3 text-lg font-semibold tracking-tight">
+            <h3>{t("vault:providers.CLOUDBLINK.name")}</h3>
+          </CardTitle>
         </CardHeader>
-        <CardContent className="pb-6">
-          <p className="text-muted-foreground text-sm">
-            <CheckIcon className="mr-2 inline-block size-4" />
-            {t("cloudblink.features.trialStorage", {
-              trialDays: TRIAL_DAYS,
-              trialStorage: formatSize(TRIAL_STORAGE),
-            })}
-          </p>
-          <p className="text-muted-foreground text-sm">
-            <CheckIcon className="mr-2 inline-block size-4" />
-            {t("cloudblink.features.noSetup")}
-          </p>
-          <p className="text-muted-foreground text-sm">
-            <CheckIcon className="mr-2 inline-block size-4" />
-            {t("cloudblink.features.cheaper")}
-          </p>
+        <CardContent className="text-muted-foreground mt-1 flex-1 px-5 pb-0 leading-5">
+          <p>{t("cloudblink.description")}</p>
         </CardContent>
-        <CardFooter>
+        <CardFooter className="flex-col items-start px-5 pb-5">
+          <p className="text-accent-foreground my-4 text-[13px] font-medium">
+            <CloudBlinkStorageNote />
+          </p>
           <Button
             className="w-full"
-            onClick={() => {
-              if (isOnlineAccount) {
-                selectCloud();
-              } else if (accounts.length > 0) {
-                handleSelectAccount();
-              } else {
-                waitingForAuth.current = true;
-                openAuthDialog();
-              }
-            }}
+            onClick={isOnlineAccount ? selectCloud : startCloudBlink}
           >
             {isOnlineAccount
               ? t("cloudblink.continue")
-              : accounts.length > 0
+              : hasAccounts
                 ? t("cloudblink.selectAccount")
                 : t("cloudblink.signIn")}
+            <ArrowRightIcon />
           </Button>
         </CardFooter>
       </Card>
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-lg">{t("custom.title")}</CardTitle>
+      <Card className="group bg-muted min-w-0 rounded-2xl border py-5 ring-0">
+        <CardHeader className="px-5">
+          <Artwork
+            name="drive"
+            className="size-21 -ml-1 transition-transform duration-300 motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:-rotate-3"
+          />
+          <CardTitle className="mt-3 text-lg font-semibold tracking-tight">
+            <h3>{t("custom.title")}</h3>
+          </CardTitle>
         </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground text-sm">
-            <XIcon className="mr-2 inline-block size-4" />
-            {t("custom.features.noFreeStorage")}
-          </p>
-          <p className="text-muted-foreground text-sm">
-            <XIcon className="mr-2 inline-block size-4" />
-            {t("custom.features.manualSetup")}
-          </p>
+        <CardContent className="text-muted-foreground mt-1 flex-1 px-5 pb-0 leading-5">
+          <p>{t("custom.description")}</p>
         </CardContent>
-        <CardFooter>
-          <Button variant="secondary" className="w-full" onClick={selectCustom}>
+        <CardFooter className="flex-col items-start px-5 pb-5">
+          <p className="my-4 text-[13px] font-medium">{t("custom.note")}</p>
+          <Button className="w-full" variant="secondary" onClick={selectCustom}>
             {t("custom.button")}
+            <ArrowRightIcon />
           </Button>
         </CardFooter>
       </Card>

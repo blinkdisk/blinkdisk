@@ -1,45 +1,41 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ZBackblazeConfigType } from "@blinkdisk/schemas/providers";
-import { CreateVaultAlerts } from "@desktop/components/dialogs/create-vault/alerts";
-import { ProviderSubmitButton } from "@desktop/components/forms/providers/submit-button";
+import { StorageForm } from "@desktop/components/forms/providers/form";
 import { useBackblazeForm } from "@desktop/hooks/forms/providers/use-backblaze-form";
-import type { VaultAction } from "@desktop/hooks/use-config-validation";
+import type { ProviderFormProps } from "@desktop/hooks/use-config-validation";
 
-export type BackblazeFormProps = {
-  action: VaultAction;
-  config?: ZBackblazeConfigType;
-  onSubmit: (config: ZBackblazeConfigType) => void;
-};
+export type BackblazeFormProps = ProviderFormProps<ZBackblazeConfigType>;
 
-export function BackblazeForm({
-  action,
-  config,
-  onSubmit,
-}: BackblazeFormProps) {
+export function BackblazeForm(props: BackblazeFormProps) {
   const { t } = useAppTranslation("vault.providers.BACKBLAZE.fields");
 
-  const form = useBackblazeForm({
-    action,
-    config,
-    onSubmit,
-  });
+  const { form, issue } = useBackblazeForm(props);
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        form.handleSubmit(e);
-      }}
-      className="flex w-full flex-col gap-4"
+    <StorageForm
+      action={props.action}
+      form={form}
+      issue={issue}
+      onOpenExisting={props.onOpenExisting}
     >
-      <form.AppField name="bucket">
-        {(field) => (
-          <field.Text
-            label={{ title: t("bucket.label"), required: true }}
-            placeholder={t("bucket.placeholder")}
-          />
-        )}
-      </form.AppField>
+      <div className="grid grid-cols-2 gap-3">
+        <form.AppField name="bucket">
+          {(field) => (
+            <field.Text
+              label={{ title: t("bucket.label"), required: true }}
+              placeholder={t("bucket.placeholder")}
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="prefix">
+          {(field) => (
+            <field.Text
+              label={{ title: t("prefix.label") }}
+              placeholder={t("prefix.placeholder")}
+            />
+          )}
+        </form.AppField>
+      </div>
       <form.AppField name="keyId">
         {(field) => (
           <field.Text
@@ -56,16 +52,6 @@ export function BackblazeForm({
           />
         )}
       </form.AppField>
-      <form.AppField name="prefix">
-        {(field) => (
-          <field.Text
-            label={{ title: t("prefix.label") }}
-            placeholder={t("prefix.placeholder")}
-          />
-        )}
-      </form.AppField>
-      <CreateVaultAlerts form={form} action={action} />
-      <ProviderSubmitButton action={action} form={form} />
-    </form>
+    </StorageForm>
   );
 }

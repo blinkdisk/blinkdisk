@@ -1,63 +1,81 @@
-import type { ZPolicyType } from "@blinkdisk/schemas/policy";
 import { Skeleton } from "@blinkdisk/ui/skeleton";
+import { Artwork } from "@desktop/components/artwork";
 import { PolicyContext } from "@desktop/components/policy/context";
-import { SettingsPanel, SettingsRow } from "@desktop/components/settings";
+import { SettingsPanel } from "@desktop/components/settings";
 import { type ReactNode, useContext } from "react";
 
+const categoryIcons = {
+  general: "note",
+  schedule: "calendar",
+  files: "exclude",
+  compression: "bundle",
+  retention: "history",
+} as const;
+
 type SettingsCategoryProps = {
-  id: keyof ZPolicyType | string;
-  title: string;
-  description: string;
+  id: keyof typeof categoryIcons;
+  title: ReactNode;
+  description: ReactNode;
+  action?: ReactNode;
   children: ReactNode;
 };
 
-export function SettingsCategory({
+export function SettingsCategory(props: SettingsCategoryProps) {
+  const { loading } = useContext(PolicyContext);
+  return loading ? (
+    <SettingsCategorySkeleton id={props.id} />
+  ) : (
+    <CategoryLayout {...props} />
+  );
+}
+
+function CategoryLayout({
   id,
   title,
   description,
+  action,
   children,
-}: SettingsCategoryProps) {
-  const { loading } = useContext(PolicyContext);
-
+  loading,
+}: SettingsCategoryProps & { loading?: boolean }) {
   return (
-    <section id={id} className="grid scroll-mt-8 gap-4">
-      <div>
-        {loading ? (
-          <SettingsCategoryHeadingSkeleton />
-        ) : (
-          <>
-            <h2 className="text-xl font-semibold">{title}</h2>
-            <p className="text-muted-foreground mt-1 text-sm">{description}</p>
-          </>
-        )}
+    <section
+      id={id}
+      aria-hidden={loading}
+      className="ph-no-capture ph-mask grid min-w-0 scroll-mt-6 gap-3 compact:gap-2"
+    >
+      <div className="flex items-center gap-3">
+        <Artwork
+          name={categoryIcons[id]}
+          className="-ml-1 size-12 compact:size-9"
+        />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-[17px] font-semibold tracking-tight compact:text-base">
+            {title}
+          </h2>
+          <p className="text-muted-foreground mt-1 text-[13px] leading-5 compact:sr-only">
+            {description}
+          </p>
+        </div>
+        {action}
       </div>
-      <SettingsPanel>
-        <SettingsRow fullWidth className="px-7 py-6">
-          {loading ? <Skeleton count={4} height="2.75rem" /> : children}
-        </SettingsRow>
-      </SettingsPanel>
+      <SettingsPanel>{children}</SettingsPanel>
     </section>
   );
 }
 
-function SettingsCategoryHeadingSkeleton() {
+export function SettingsCategorySkeleton({
+  id,
+}: Pick<SettingsCategoryProps, "id">) {
   return (
-    <div className="grid gap-1">
-      <Skeleton width={150} height="1.25rem" />
-      <Skeleton width={260} />
-    </div>
-  );
-}
-
-export function SettingsCategorySkeleton({ id }: { id: string }) {
-  return (
-    <section id={id} className="grid scroll-mt-8 gap-4">
-      <SettingsCategoryHeadingSkeleton />
-      <SettingsPanel>
-        <SettingsRow fullWidth className="px-7 py-6">
-          <Skeleton count={4} height="2.75rem" />
-        </SettingsRow>
-      </SettingsPanel>
-    </section>
+    <CategoryLayout
+      id={id}
+      loading
+      title={<Skeleton width="min(100%, 150px)" />}
+      description={<Skeleton width="min(100%, 260px)" />}
+    >
+      <div className="grid gap-3 px-5 py-4">
+        <Skeleton count={2} height="2.75rem" />
+      </div>
+    </CategoryLayout>
   );
 }

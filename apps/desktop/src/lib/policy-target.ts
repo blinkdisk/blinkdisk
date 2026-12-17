@@ -1,4 +1,7 @@
-const DRAFT_POLICY_USER_PREFIX = "BLINKDISK-DRAFT-";
+import type { CorePolicy } from "@desktop/lib/policy";
+
+// A pause can move between ancestors without changing which sources are paused.
+export const POLICY_REFRESH_INTERVAL = 15_000;
 
 export type PolicyTarget =
   | { kind: "GLOBAL" }
@@ -49,29 +52,24 @@ export type PolicyTreeSource = {
 
 export type PolicyTreePolicy = {
   target: KopiaPolicyTarget;
+  draft?: boolean;
+  policy?: Pick<CorePolicy, "name" | "emoji" | "initialSourceType" | "paused">;
 };
 
 export type PolicyTreeNode = {
   id: string;
   label: string;
   target: PolicyTarget;
-  source?: PolicyTreeSource;
+  source?: Pick<PolicyTreeSource, "id" | "type" | "emoji">;
   hasPolicy?: boolean;
+  pausedHere?: boolean;
   children: PolicyTreeNode[];
 };
 
-export function getDraftPolicyUserName(userName: string) {
-  return `${DRAFT_POLICY_USER_PREFIX}${userName}`;
-}
-
-export function isDraftPolicyUserName(userName?: string | null) {
-  return !!userName && userName.startsWith(DRAFT_POLICY_USER_PREFIX);
-}
-
-export function getRealPolicyUserName(userName: string) {
-  return isDraftPolicyUserName(userName)
-    ? userName.slice(DRAFT_POLICY_USER_PREFIX.length)
-    : userName;
+export function policyEndpoint(target: PolicyTarget) {
+  return target.kind === "DRAFT_SOURCE"
+    ? "/api/v1/policy/draft"
+    : "/api/v1/policy";
 }
 
 export function policyTargetId(target: PolicyTarget): string {
@@ -152,32 +150,13 @@ export function policyTargetToKopiaParams(
     case "USER":
       return { host: target.hostName, userName: target.userName };
     case "SOURCE":
+    case "DRAFT_SOURCE":
       return {
         host: target.hostName,
         userName: target.userName,
         path: target.path,
       };
-    case "DRAFT_SOURCE":
-      return {
-        host: target.hostName,
-        userName: getDraftPolicyUserName(target.userName),
-        path: target.path,
-      };
   }
-}
-
-export function policyTargetToResolveParams(
-  target: PolicyTarget,
-): Record<string, string> | undefined {
-  if (target.kind === "DRAFT_SOURCE") {
-    return {
-      host: target.hostName,
-      userName: target.userName,
-      path: target.path,
-    };
-  }
-
-  return policyTargetToKopiaParams(target);
 }
 
 export function policyTargetParent(target: PolicyTarget): PolicyTarget | null {
@@ -235,24 +214,23 @@ export function createDraftPolicyTarget({
 
 export function parseKopiaPolicyTarget(
   target: KopiaPolicyTarget,
+  draft = false,
 ): PolicyTarget {
   if (!target.host) return { kind: "GLOBAL" };
   if (!target.userName) return { kind: "HOST", hostName: target.host };
-
-  const userName = getRealPolicyUserName(target.userName);
 
   if (!target.path) {
     return {
       kind: "USER",
       hostName: target.host,
-      userName,
+      userName: target.userName,
     };
   }
 
   return {
-    kind: isDraftPolicyUserName(target.userName) ? "DRAFT_SOURCE" : "SOURCE",
+    kind: draft ? "DRAFT_SOURCE" : "SOURCE",
     hostName: target.host,
-    userName,
+    userName: target.userName,
     path: target.path,
   };
 }
@@ -336,44 +314,44 @@ export function buildPolicyTree({
     return node;
   }
 
-  for (const source of sources) {
-    const userName = getRealPolicyUserName(source.source.userName);
-    const node = ensureSource({
-      kind: isDraftPolicyUserName(source.source.userName)
-        ? "DRAFT_SOURCE"
-        : "SOURCE",
-      hostName: source.source.host,
-      userName,
-      path: source.source.path,
-    });
-    node.source = {
-      ...source,
-      source: {
-        ...source.source,
-        userName,
-      },
-    };
-    node.label = source.name || node.label;
-  }
-
   for (const policy of policies) {
-    const target = parseKopiaPolicyTarget(policy.target);
+    const target = parseKopiaPolicyTarget(policy.target, policy.draft);
 
+    let node: PolicyTreeNode;
     switch (target.kind) {
       case "GLOBAL":
-        root.hasPolicy = true;
+        node = root;
         break;
       case "HOST":
-        ensureHost(target.hostName).hasPolicy = true;
+        node = ensureHost(target.hostName);
         break;
       case "USER":
-        ensureUser(target.hostName, target.userName).hasPolicy = true;
+        node = ensureUser(target.hostName, target.userName);
         break;
       case "SOURCE":
-      case "DRAFT_SOURCE":
-        ensureSource(target).hasPolicy = true;
+        node = ensureSource(target);
         break;
+      case "DRAFT_SOURCE": {
+        node = ensureSource(target);
+        node.label = policy.policy?.name || node.label;
+        node.source = {
+          type: policy.policy?.initialSourceType,
+          emoji: policy.policy?.emoji,
+        };
+        break;
+      }
     }
+    node.hasPolicy = true;
+    if (policy.policy?.paused && target.kind !== "DRAFT_SOURCE")
+      node.pausedHere = true;
+  }
+
+  for (const source of sources) {
+    const target = parseKopiaPolicyTarget(source.source);
+    if (target.kind !== "SOURCE") continue;
+    const node = ensureSource(target);
+    node.source = source;
+    node.label = source.name || node.label;
   }
 
   for (const [userId, sources] of sourcesByUser) {
@@ -389,7 +367,10 @@ export function buildPolicyTree({
 
     for (const node of nodes) {
       const parent = [...nodes]
-        .filter((candidate) => candidate.id !== node.id)
+        .filter(
+          (candidate) =>
+            candidate.target.kind === "SOURCE" && candidate.id !== node.id,
+        )
         .filter((candidate) =>
           isChildPath(getNodePath(candidate), getNodePath(node)),
         )

@@ -3,6 +3,7 @@ export type CustomErrorCode =
   | "VAULT_NOT_FOUND"
   | "VAULT_ALREADY_EXISTS"
   | "FOLDER_NOT_FOUND"
+  | "DRAFT_DISCARD_UNCONFIRMED"
   | "PROVIDER_NOT_FOUND"
   | "SPACE_NOT_FOUND"
   | "PRICE_NOT_FOUND"
@@ -19,6 +20,22 @@ export type CustomErrorCode =
   | "STORAGE_UNREACHABLE"
   | "VAULT_SERVER_UNAVAILABLE"
   | "ACCOUNT_SYNC_FAILED";
+
+// Only exact, known system codes may be sent to diagnostics or analytics.
+export const systemErrorCodes = [
+  "ENOENT",
+  "EACCES",
+  "EPERM",
+  "ENOSPC",
+  "EIO",
+  "EBUSY",
+  "EEXIST",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "EPIPE",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+] as const;
 
 // Stable ASCII markers survive Electron IPC error wrapping so the renderer
 // can match them to translated error codes.

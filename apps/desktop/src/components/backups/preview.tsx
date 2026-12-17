@@ -1,8 +1,9 @@
-import { SourceCard } from "@blinkdisk/components/source-card";
+import { SourceCard } from "@desktop/components/sources/card";
 import type { CoreBackupItem } from "@desktop/hooks/queries/core/use-backup-list";
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
-import { useTheme } from "@desktop/hooks/use-theme";
-import { formatBackupDate } from "@desktop/lib/backup";
+import { getBackupSourceType } from "@desktop/lib/backup";
+import { getPathName } from "@desktop/lib/source";
+import { CalendarClockIcon } from "lucide-react";
 
 type BackupPreviewProps = {
   backup: CoreBackupItem;
@@ -10,23 +11,38 @@ type BackupPreviewProps = {
 };
 
 export function BackupPreview({ backup, source }: BackupPreviewProps) {
-  const { dark } = useTheme();
+  const name = source.name || getPathName(source.source.path);
+  const date = new Date(backup.startTime).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 
   return (
-    <div className="flex w-full min-w-0 items-center gap-4">
+    <div className="ph-no-capture ph-mask flex min-w-0 items-center gap-3.5">
       <SourceCard
         emoji={source.emoji}
-        type={source.type}
-        size={2.8}
-        theme={dark ? "dark" : "light"}
+        type={getBackupSourceType(backup, source)}
+        size={3.5}
       />
-      <div className="flex w-full flex-col">
-        <span className="text-muted-foreground ph-no-capture min-w-0 max-w-full truncate text-sm font-normal">
-          {source.name || source.source.path}
-        </span>
-        <span className="ph-no-capture max-w-full truncate text-lg font-semibold">
-          {formatBackupDate(backup)}
-        </span>
+      <div className="min-w-0">
+        <h1 className="page-title truncate" title={source.source.path}>
+          {name}
+        </h1>
+        <div className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px]">
+          <CalendarClockIcon className="size-3.5 shrink-0" />
+          <time
+            className="max-w-full shrink-0 truncate"
+            dateTime={backup.startTime}
+            title={date}
+          >
+            {date}
+          </time>
+          {backup.description && (
+            <span className="min-w-0 truncate" title={backup.description}>
+              · {backup.description}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

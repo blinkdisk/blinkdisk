@@ -44,11 +44,12 @@ const ZSchedulePolicy = z.object({
   interval: z.union([z.string(), z.literal("NONE")]).optional(),
   times: z
     .object({
-      hour: z.number().int().positive().optional(),
-      minute: z.number().int().positive().optional(),
+      hour: z.number().int().min(0).max(23),
+      minute: z.number().int().min(0).max(59),
     })
     .array()
     .optional(),
+  ignoreParentTimes: z.boolean().optional(),
   cron: z
     .object({
       id: z.string(),
@@ -70,6 +71,8 @@ const ZCompressionPolicy = z.object({
     .optional(),
   extensionAllowlist: z.string().array().optional(),
   extensionDenylist: z.string().array().optional(),
+  ignoreParentAllowlist: z.boolean().optional(),
+  ignoreParentDenylist: z.boolean().optional(),
   minFileSize: ZFileSize.optional(),
   maxFileSize: ZFileSize.optional(),
 });

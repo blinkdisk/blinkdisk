@@ -3,9 +3,9 @@ import { z } from "zod";
 
 export const ZAccountEmail = z.email();
 
-export const ZAccountFirstName = z.string().min(1).max(50);
+export const ZAccountFirstName = z.string().trim().min(1).max(50);
 
-export const ZAccountLastName = z.string().min(1).max(50);
+export const ZAccountLastName = z.string().trim().min(1).max(50);
 
 export const ZAccountFullName = z.string().min(3).max(100);
 
@@ -20,3 +20,10 @@ export const ZUpdateAccount = z.object({
 });
 
 export type ZUpdateAccountType = z.infer<typeof ZUpdateAccount>;
+
+export function formatAccountName({
+  firstName,
+  lastName,
+}: Pick<ZUpdateAccountType, "firstName" | "lastName">) {
+  return `${firstName.trim()} ${lastName.trim()}`;
+}

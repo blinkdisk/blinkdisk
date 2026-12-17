@@ -34,10 +34,10 @@ export function RenameBackupDialog() {
       onOpenChange={setIsOpen}
       onClosed={() => form.reset()}
     >
-      <DialogContent className="w-90">
-        <DialogHeader>
+      <DialogContent className="ph-no-capture ph-mask w-108">
+        <DialogHeader className="pr-5">
           <DialogTitle>{t("title")}</DialogTitle>
-          <DialogDescription className="sr-only">
+          <DialogDescription className="leading-relaxed">
             {t("description")}
           </DialogDescription>
         </DialogHeader>
@@ -46,11 +46,12 @@ export function RenameBackupDialog() {
             e.preventDefault();
             form.handleSubmit(e);
           }}
-          className="mt-4 flex w-full flex-col gap-4"
+          className="mt-5 flex w-full min-w-0 flex-col gap-5"
         >
           <form.AppField name="name">
             {(field) => (
               <field.Text
+                className="ph-no-capture ph-mask"
                 label={{ title: t("label") }}
                 placeholder={t("placeholder")}
               />
@@ -58,7 +59,7 @@ export function RenameBackupDialog() {
           </form.AppField>
           <DialogFooter>
             <form.AppForm>
-              <form.Submit>{t("continue")}</form.Submit>
+              <form.Submit className="w-full">{t("continue")}</form.Submit>
             </form.AppForm>
           </DialogFooter>
         </form>

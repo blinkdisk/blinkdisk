@@ -1,6 +1,7 @@
-import { Logo } from "@blinkdisk/components/logo";
+import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@blinkdisk/ui/button";
 import { createFileRoute } from "@tanstack/react-router";
+import { PageHeading } from "@web/components/page";
 import { DownloadIcon } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -8,9 +9,13 @@ export const Route = createFileRoute("/")({
 });
 
 function RouteComponent() {
+  const { t } = useAppTranslation("auth.web.download");
+
   return (
-    <div className="flex h-screen w-screen flex-col items-center justify-center">
-      <Logo className="h-10" />
+    <>
+      <PageHeading illustration="devices" title={t("title")}>
+        {t("description")}
+      </PageHeading>
       <Button
         render={
           <a
@@ -19,13 +24,11 @@ function RouteComponent() {
             rel="noreferrer"
           />
         }
-        size="xl"
-        className="mt-8"
         nativeButton={false}
       >
         <DownloadIcon />
-        Download
+        {t("button")}
       </Button>
-    </div>
+    </>
   );
 }

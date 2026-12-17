@@ -4,11 +4,18 @@ import {
   type ZCreateSourceFormType,
 } from "@blinkdisk/schemas/source";
 
+type SourceAction = "CREATE" | "POLICY" | "FORCE";
+
 export function useCreateSourceForm({
   onSubmit,
+  onSubmitInvalid,
   defaultValues,
 }: {
-  onSubmit?: ({ value }: { value: ZCreateSourceFormType }) => void;
+  onSubmit: (args: {
+    value: ZCreateSourceFormType;
+    meta: SourceAction;
+  }) => Promise<void>;
+  onSubmitInvalid: () => void;
   defaultValues?: Partial<ZCreateSourceFormType> | null;
 }) {
   const form = useAppForm({
@@ -21,6 +28,8 @@ export function useCreateSourceForm({
     validators: {
       onSubmit: ZCreateSourceForm,
     },
+    onSubmitMeta: "CREATE" as SourceAction,
+    onSubmitInvalid,
     onSubmit,
   });
 

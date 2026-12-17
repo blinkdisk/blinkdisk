@@ -1,4 +1,5 @@
 import { PROTOCOL_VAULT_URL } from "@blinkdisk/constants/app";
+import { diagnosticCode } from "@blinkdisk/electron/sentry-privacy";
 import { CoreError } from "@blinkdisk/utils/error";
 
 type VaultRequestConfig = {
@@ -16,22 +17,6 @@ function appendParams(url: URL, params?: VaultRequestConfig["params"]) {
     if (value === undefined || value === null) continue;
     url.searchParams.set(key, String(value));
   }
-}
-
-function parseCoreError(data: unknown) {
-  if (!data || typeof data !== "object" || !("error" in data)) return;
-
-  const error = data.error;
-  const code = getCoreErrorCode(data);
-
-  if (error !== "mount point not found") {
-    console.error("Core error:", code ? `[${code}]` : "", error);
-  }
-
-  throw new CoreError({
-    message: String(error),
-    ...(typeof code === "string" && { code }),
-  });
 }
 
 function getCoreErrorCode(data: unknown) {
@@ -88,16 +73,22 @@ async function request<T>({
   });
   const data = await parseResponse(response);
 
-  parseCoreError(data);
-
-  if (!response.ok) {
-    const code = getCoreErrorCode(data);
-
-    console.error("Request error:", data);
-    throw new CoreError({
-      message: getRequestErrorMessage(data, response),
-      ...(code && { code }),
+  const coreError = data && typeof data === "object" && "error" in data;
+  if (coreError || !response.ok) {
+    const error = new CoreError({
+      message: coreError
+        ? String(data.error)
+        : getRequestErrorMessage(data, response),
+      code: getCoreErrorCode(data),
     });
+    if (error.message !== "mount point not found") {
+      console.error("Core request failed", {
+        method,
+        status: response.status,
+        code: diagnosticCode(error),
+      });
+    }
+    throw error;
   }
 
   return { data: data as T };

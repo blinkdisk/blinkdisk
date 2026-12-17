@@ -5,6 +5,7 @@ type EmptyProps = {
   title: string;
   description: string;
   icon: ReactNode;
+  heading?: "h1" | "h2";
   containerClassName?: string;
   children?: ReactNode;
 };
@@ -13,28 +14,27 @@ export function Empty({
   title,
   description,
   icon,
+  heading: Heading = "h2",
   containerClassName,
   children,
 }: EmptyProps) {
   return (
     <div
       className={cn(
-        "flex h-full w-full flex-col items-center justify-center",
+        "flex w-full flex-1 flex-col items-center justify-center px-6 py-10 text-center compact:py-6",
         containerClassName,
       )}
     >
-      <div className="mt-auto"></div>
-      <div className="bg-card text-muted-foreground flex size-14 items-center justify-center rounded-xl border [&>svg]:size-6">
+      <div className="text-muted-foreground mb-4 flex items-center justify-center [&>svg]:size-8">
         {icon}
       </div>
-      <h1 className="mt-8 text-4xl font-bold">{title}</h1>
-      <p className="text-muted-foreground mt-4 max-w-xs text-center">
+      <Heading className="text-xl font-semibold">{title}</Heading>
+      <p className="text-muted-foreground mt-2 max-w-xs text-balance text-sm leading-5">
         {description}
       </p>
-      {children ? (
-        <div className="mt-10 flex items-center gap-4">{children}</div>
-      ) : null}
-      <div className="mb-auto"></div>
+      {children && (
+        <div className="mt-6 flex items-center gap-3">{children}</div>
+      )}
     </div>
   );
 }

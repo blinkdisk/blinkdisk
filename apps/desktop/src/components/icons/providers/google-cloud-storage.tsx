@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export type GoogleCloudStorageIconProps = {
   className?: string;
 };
@@ -5,6 +7,8 @@ export type GoogleCloudStorageIconProps = {
 export function GoogleCloudStorageIcon({
   className,
 }: GoogleCloudStorageIconProps) {
+  const id = useId();
+
   return (
     <svg
       width="100"
@@ -15,7 +19,7 @@ export function GoogleCloudStorageIcon({
       className={className}
     >
       <title>Google Cloud Storage</title>
-      <g clipPath="url(#google-cloud-storage-clip-0)">
+      <g clipPath={`url(#${id})`}>
         <path
           d="M66.5047 31.9605L75.1973 23.268L75.7766 19.6078C59.9363 5.2043 34.7563 6.8375 20.4766 23.0156C16.5106 27.509 13.568 33.1109 11.9988 38.8957L15.1121 38.457L32.4969 35.5898L33.8391 34.2176C41.5723 25.7246 54.6477 24.582 63.5766 31.8082L66.5047 31.9605Z"
           fill="#EA4335"
@@ -34,7 +38,7 @@ export function GoogleCloudStorageIcon({
         />
       </g>
       <defs>
-        <clipPath id="google-cloud-storage-clip-0">
+        <clipPath id={id}>
           <rect width="100" height="100" fill="white" />
         </clipPath>
       </defs>

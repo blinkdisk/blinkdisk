@@ -349,4 +349,5 @@ export {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarProvider,
+  useSidebar,
 };

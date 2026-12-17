@@ -1,34 +1,28 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
-import { trpc } from "@desktop/lib/trpc";
-import { useMutation } from "@tanstack/react-query";
+import { usePaymentAction } from "@desktop/hooks/mutations/use-payment-action";
 import { toast } from "sonner";
 
 export function useOpenBillingPortal() {
   const { t } = useAppTranslation("subscription.portal");
 
-  return useMutation({
-    mutationKey: ["payment", "billing", "portal"],
-    mutationFn: async () => {
-      await new Promise<void>((resolve) => {
-        const promise = async () => {
-          const res = await trpc.payment.portal.query();
-          window.electron.shell.open.browser(res.url);
-          resolve();
-        };
-
-        toast.promise(promise(), {
-          loading: t("loading.title"),
-          description: t("loading.description"),
-          success: () => ({
-            message: t("success.title"),
-            description: t("success.description"),
-          }),
-          error: () => ({
-            message: t("error.title"),
-            description: t("error.description"),
-          }),
-        });
+  return usePaymentAction(
+    "portal",
+    async (_, { payment, isCurrentAccount }) => {
+      const opening = payment.portal.query().then(({ url }) => {
+        if (isCurrentAccount()) return window.electron.shell.open.browser(url);
       });
+
+      toast.promise(opening, {
+        loading: t("loading.title"),
+        description: t("loading.description"),
+      });
+      await opening;
+      if (isCurrentAccount())
+        toast.success(t("success.title"), {
+          description: t("success.description"),
+        });
     },
-  });
+    () =>
+      toast.error(t("error.title"), { description: t("error.description") }),
+  );
 }

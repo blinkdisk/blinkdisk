@@ -9,7 +9,7 @@ import React, { useContext } from "react";
 const Code = React.forwardRef<
   HTMLInputElement,
   { label?: DynamicFieldProps } & InputOTPProps
->(({ className, label, maxLength, render, disabled }, ref) => {
+>(({ label, disabled, ...props }, ref) => {
   const field = useFieldContext<string>();
   const disabledContext = useContext(FormDisabledContext);
 
@@ -20,7 +20,7 @@ const Code = React.forwardRef<
       name={field.name}
     >
       <InputOTP
-        className={className}
+        {...props}
         ref={ref}
         id={field.name}
         name={field.name}
@@ -28,10 +28,7 @@ const Code = React.forwardRef<
         onBlur={() => field.handleBlur()}
         onChange={(value: string) => field.handleChange(value.toUpperCase())}
         containerClassName="group flex items-center has-[:disabled]:opacity-30"
-        maxLength={maxLength}
-        render={render}
         pasteTransformer={(t) => t.replace(/\s|-/g, "")}
-        children={undefined}
         disabled={disabledContext || disabled}
       />
     </DynamicField>

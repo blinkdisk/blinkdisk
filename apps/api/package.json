@@ -4,7 +4,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "node env.js && wrangler dev --port=4000 -c ./wrangler.jsonc -c ../cloud/wrangler.jsonc --persist-to=../../.wrangler",
+    "dev": "node env.js && wrangler dev --port=4000 --persist-to=../../.wrangler",
     "deploy": "tsc --noEmit && wrangler deploy --minify --var SENTRY_RELEASE:$(sentry-cli releases propose-version) --outdir dist",
     "postdeploy": "bash ./sentry.sh",
     "test": "vitest run",

@@ -1,5 +1,5 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
-import { Badge } from "@blinkdisk/ui/badge";
+import { useClipboard } from "@blinkdisk/hooks/use-clipboard";
 import { Button } from "@blinkdisk/ui/button";
 import {
   Dialog,
@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
+import { cn } from "@blinkdisk/utils/class";
 import { useCancelTask } from "@desktop/hooks/mutations/core/use-cancel-task";
 import { useTask } from "@desktop/hooks/queries/core/use-task";
 import {
@@ -16,67 +17,51 @@ import {
   useTaskLogs,
 } from "@desktop/hooks/queries/core/use-task-logs";
 import { useTaskDialog } from "@desktop/hooks/state/use-task-dialog";
-import { LoaderCircleIcon } from "lucide-react";
-import { memo } from "react";
+import {
+  CheckIcon,
+  CopyIcon,
+  LoaderCircleIcon,
+  ScrollTextIcon,
+} from "lucide-react";
+import { memo, useEffect, useId, useState } from "react";
 
 function formatTimestamp(ts: number) {
-  const date = new Date(ts * 1000);
-  return date.toLocaleTimeString(undefined, {
+  return new Date(ts * 1000).toLocaleTimeString(undefined, {
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
   });
 }
 
-function getStatusVariant(status: string) {
-  switch (status) {
-    case "SUCCESS":
-      return "default" as const;
-    case "RUNNING":
-    case "CANCELING":
-      return "subtle" as const;
-    case "FAILED":
-    case "CANCELED":
-      return "destructive" as const;
-    default:
-      return "muted" as const;
-  }
-}
-
-function getExtraFields(log: CoreTaskLogEntry) {
-  const reserved = new Set(["level", "ts", "mod", "msg"]);
-  return Object.entries(log).filter(([key]) => !reserved.has(key));
-}
-
-function formatValue(value: unknown): string {
-  if (value === null || value === undefined) return "null";
-  if (typeof value === "object") {
-    const str = JSON.stringify(value);
-    return str === "{}" ? "{}" : str;
-  }
-  return String(value);
+function formatCounter(counter: unknown): string {
+  const value =
+    counter && typeof counter === "object" && "value" in counter
+      ? counter.value
+      : counter;
+  return typeof value === "number" ? value.toLocaleString() : String(value);
 }
 
 const LogEntry = memo(function LogEntry({ log }: { log: CoreTaskLogEntry }) {
-  const extras = getExtraFields(log);
-
+  const { ts, mod, msg, level: _level, ...fields } = log;
   return (
-    <p className="text-sm">
-      <span className="text-muted-foreground shrink-0">
-        {formatTimestamp(log.ts)}{" "}
+    <li className="flex items-start gap-3 py-2 text-[12px] leading-5">
+      <span className="text-muted-foreground shrink-0 tabular-nums">
+        {formatTimestamp(ts)}
       </span>
-      <span className="text-primary/70 shrink-0"> [{log.mod}] </span>
-      <span className="text-foreground wrap-break-word mt-0.5 min-w-0">
-        {log.msg}
-      </span>
-      {extras.length > 0 &&
-        extras.map(([key, value]) => (
-          <span key={key}>
-            <span className="text-muted-foreground/70">{key}=</span>
-            <span className="text-foreground/60">{formatValue(value)}</span>
+      <span className="min-w-0 wrap-anywhere whitespace-pre-wrap">
+        {mod && (
+          <span className="text-accent-foreground font-medium">[{mod}] </span>
+        )}
+        {msg}
+        {Object.entries(fields).map(([key, value]) => (
+          <span key={key} className="text-muted-foreground">
+            {" "}
+            {key}=
+            {typeof value === "object" ? JSON.stringify(value) : String(value)}
           </span>
         ))}
-    </p>
+      </span>
+    </li>
   );
 });
 
@@ -88,59 +73,151 @@ export function TaskDialog() {
     isLoading: isTaskLoading,
     isError: isTaskError,
   } = useTask(options?.taskId, isOpen);
-  const { data: logs, isError: isLogsError } = useTaskLogs(
-    options?.taskId,
-    isOpen,
-  );
+  const isActive =
+    !isTaskError &&
+    (task?.status === "RUNNING" || task?.status === "CANCELING");
+  const finished = !!task && !isTaskError && !isActive;
+  const {
+    data: logs,
+    isError: isLogsError,
+    isLoading: isLogsLoading,
+    refetch: refetchLogs,
+  } = useTaskLogs(options?.taskId, isOpen, isActive);
   const { mutate: cancelTask, isPending: isCancelPending } = useCancelTask();
+  const { copy } = useClipboard();
+  const copyHintId = useId();
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
 
-  const isActive = task?.status === "RUNNING" || task?.status === "CANCELING";
+  const counters = Object.entries(task?.counters ?? {});
+
+  useEffect(() => {
+    if (isOpen && finished) void refetchLogs();
+  }, [isOpen, finished, refetchLogs]);
+
+  useEffect(() => {
+    if (copyStatus !== "copied") return;
+    const timer = setTimeout(() => setCopyStatus("idle"), 2000);
+    return () => clearTimeout(timer);
+  }, [copyStatus]);
+
+  async function copyLogs() {
+    if (!logs?.length) return;
+    const copied = await copy(
+      logs
+        .map(
+          ({ ts, mod, msg }) =>
+            `${formatTimestamp(ts)} ${mod ? `[${mod}] ` : ""}${msg}`,
+        )
+        .join("\n"),
+    );
+    setCopyStatus(copied ? "copied" : "failed");
+  }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="size-160 flex max-h-[90vh] max-w-[90vw] flex-col">
-        <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <DialogTitle>
+    <Dialog
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      onClosed={() => setCopyStatus("idle")}
+    >
+      <DialogContent className="ph-no-capture ph-mask flex h-160 w-178 max-w-[90vw] flex-col p-6">
+        <DialogHeader className="shrink-0 pr-10">
+          <div className="flex items-center gap-3">
+            <DialogTitle className="min-w-0 truncate">
               {isTaskLoading
                 ? t("title.loading")
-                : task
-                  ? `${task.kind}: ${task.description}`
-                  : t("title.fallback")}
+                : task?.kind || t("title.fallback")}
             </DialogTitle>
-            {task && (
-              <Badge variant={getStatusVariant(task.status)}>
+            {task && !isTaskError && (
+              <span
+                role="status"
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium",
+                  isActive
+                    ? "bg-accent text-accent-foreground"
+                    : task.status === "SUCCESS"
+                      ? "bg-success/10 text-success"
+                      : task.status === "FAILED"
+                        ? "bg-destructive/10 text-destructive"
+                        : "bg-muted text-muted-foreground",
+                )}
+              >
+                <span className="size-1.5 rounded-full bg-current" />
                 {t(`status.${task.status}`)}
-              </Badge>
+              </span>
             )}
           </div>
-          <DialogDescription className="sr-only">
-            {task?.description ?? t("description.loading")}
+          <DialogDescription
+            className={cn(
+              "ph-no-capture ph-mask max-h-22 overflow-auto text-[13px] leading-5 wrap-anywhere select-text",
+              !task?.description && !isTaskLoading && "sr-only",
+            )}
+          >
+            {task?.description ||
+              (isTaskLoading ? t("description.loading") : t("logs.title"))}
           </DialogDescription>
         </DialogHeader>
 
-        {task?.progressInfo && (
-          <p className="text-muted-foreground mt-1 text-sm">
-            {task.progressInfo}
+        {task &&
+          (task.progressInfo || task.errorMessage || counters.length > 0) && (
+            <div className="ph-no-capture ph-mask mt-3 max-h-32 shrink-0 space-y-3 overflow-y-auto text-[13px] wrap-anywhere select-text">
+              {task.errorMessage && (
+                <p className="text-destructive">{task.errorMessage}</p>
+              )}
+              {task.progressInfo && <p>{task.progressInfo}</p>}
+              {counters.length > 0 && (
+                <dl className="flex flex-wrap gap-x-6 gap-y-2">
+                  {counters.map(([key, value]) => (
+                    <div key={key} className="flex items-baseline gap-2">
+                      <dt className="text-muted-foreground">{key}</dt>
+                      <dd className="font-semibold tabular-nums">
+                        {formatCounter(value)}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          )}
+
+        <div className="mt-4 mb-2 flex shrink-0 items-center justify-between gap-3">
+          <h3 className="flex items-center gap-2 font-semibold">
+            <ScrollTextIcon className="text-muted-foreground size-4" />
+            {t("logs.title")}
+          </h3>
+          {logs?.length ? (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span id={copyHintId}>{t("logs.privacy")}</span>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ph-no-capture ph-mask h-8 shrink-0 px-2 text-xs"
+                aria-describedby={copyHintId}
+                onClick={copyLogs}
+              >
+                {copyStatus === "copied" ? <CheckIcon /> : <CopyIcon />}
+                {t(copyStatus === "copied" ? "logs.copied" : "logs.copy")}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+        {copyStatus === "failed" && (
+          <p role="alert" className="text-destructive mb-2 text-xs">
+            {t("logs.copyFailed")}
           </p>
         )}
-
-        {task?.counters && Object.keys(task.counters).length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-2">
-            {Object.entries(task.counters).map(([key, value]) => (
-              <Badge key={key} variant="muted">
-                {key}: {value}
-              </Badge>
-            ))}
-          </div>
-        )}
-
-        <div className="bg-muted/40 border-border mt-4 flex min-h-0 flex-col gap-2 overflow-y-auto rounded-lg border p-4">
-          {!logs || logs.length === 0 ? (
-            <div className="text-muted-foreground flex items-center justify-center p-8 text-sm">
+        {logs?.length && (isTaskError || isLogsError) ? (
+          <p role="status" className="text-muted-foreground mb-2 text-xs">
+            {t("logs.stale")}
+          </p>
+        ) : null}
+        <div className="bg-muted/50 flex min-h-28 flex-1 flex-col overflow-y-auto rounded-xl border px-4 py-1">
+          {!logs?.length ? (
+            <div className="text-muted-foreground m-auto max-w-sm py-4 text-center text-sm text-pretty">
               {isTaskError || isLogsError ? (
                 t("logs.unavailable")
-              ) : isActive ? (
+              ) : isActive || isLogsLoading || isTaskLoading ? (
                 <span className="flex items-center gap-2">
                   <LoaderCircleIcon className="size-4 animate-spin" />
                   {t("logs.waiting")}
@@ -150,17 +227,19 @@ export function TaskDialog() {
               )}
             </div>
           ) : (
-            logs.map((log, i) => <LogEntry key={i} log={log} />)
+            <ol className="ph-no-capture ph-mask divide-y select-text">
+              {logs.map((log, index) => (
+                <LogEntry key={index} log={log} />
+              ))}
+            </ol>
           )}
         </div>
 
-        <DialogFooter className="mt-4">
-          <Button variant="secondary" onClick={() => setIsOpen(false)}>
-            {t("close")}
-          </Button>
-          {task?.status === "RUNNING" && (
+        <DialogFooter className="mt-5 shrink-0">
+          {!isTaskError && task?.status === "RUNNING" && (
             <Button
-              variant="destructive"
+              variant="destructive-secondary"
+              className="mr-auto"
               loading={isCancelPending}
               onClick={() => {
                 if (options?.taskId) cancelTask({ taskId: options.taskId });
@@ -169,6 +248,9 @@ export function TaskDialog() {
               {t("cancel")}
             </Button>
           )}
+          <Button variant="secondary" onClick={() => setIsOpen(false)}>
+            {t("close")}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

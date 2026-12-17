@@ -4,22 +4,22 @@ import {
   type ZS3CompatibleConfigType,
 } from "@blinkdisk/schemas/providers";
 import {
+  type ProviderFormProps,
   useConfigValidation,
-  type VaultAction,
 } from "@desktop/hooks/use-config-validation";
 
 export function useS3CompatibleForm({
   action,
   config,
   onSubmit,
-}: {
-  action: VaultAction;
-  config?: ZS3CompatibleConfigType;
-  onSubmit: (value: ZS3CompatibleConfigType) => void;
-}) {
-  const { onSubmitAsync } = useConfigValidation("S3_COMPATIBLE", action);
+}: ProviderFormProps<ZS3CompatibleConfigType>) {
+  const { issue, ...validation } = useConfigValidation(
+    "S3_COMPATIBLE",
+    action,
+    onSubmit,
+  );
 
-  return useAppForm({
+  const form = useAppForm({
     defaultValues: {
       endpoint: "",
       bucket: "",
@@ -34,8 +34,9 @@ export function useS3CompatibleForm({
     } as ZS3CompatibleConfigType,
     validators: {
       onSubmit: ZS3CompatibleConfig,
-      onSubmitAsync,
     },
-    onSubmit: ({ value }) => onSubmit(value),
+    ...validation,
   });
+
+  return { form, issue };
 }

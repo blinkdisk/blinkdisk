@@ -1,4 +1,6 @@
 {
+  "required": "{{field}} is required",
+  "requiredLabel": "(required)",
   "optional": "Optional",
   "string_too_small": "{{field}} must be at least {{minimum}} characters",
   "string_too_big": "{{field}} must be at most {{maximum}} characters",
@@ -10,6 +12,7 @@
   "custom_password_mismatch": "Passwords do not match",
   "custom_terms_required": "You must agree to the ToS and Privacy Policy",
   "custom_plan_change": "You must confirm this",
+  "custom_invalid_transfer_limit": "Enter a valid speed above zero",
   "custom_invalid_zip_extension": "{{field}} must end with .zip",
   "custom_restore_confirmation": "Please confirm that you understand the risks"
 }
