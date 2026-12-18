@@ -17,7 +17,7 @@ vi.mock("@blinkdisk/ui/dialog", () => {
   const Content = ({ children }: PropsWithChildren) => children;
   return {
     Dialog: Content,
-    DialogContent: Content,
+    DialogContent: "div",
     DialogHeader: Content,
     DialogTitle: Content,
     DialogDescription: Content,
@@ -55,9 +55,12 @@ describe("source deletion confirmation", () => {
 
     const markup = renderToStaticMarkup(<DeleteSourceDialog />);
     expect(markup).toContain(`title.${label}`);
-    expect(markup).toContain("Archive");
-    expect(markup).toContain("alex@MacBook");
-    expect(markup).toContain("/work/archive");
+    expect(markup).not.toContain("ph-no-capture");
+    expect(markup).not.toMatch(/<div[^>]*ph-mask/);
+    expect(markup).toMatch(/<p[^>]*ph-mask[^>]*>Archive<\/p>/);
+    expect(markup).toMatch(
+      /<p[^>]*ph-mask[^>]*>alex@MacBook · \/work\/archive<\/p>/,
+    );
     expect(markup).not.toContain(' disabled=""');
   });
 

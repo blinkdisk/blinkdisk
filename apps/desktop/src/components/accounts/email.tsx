@@ -20,7 +20,7 @@ export function Email({
   return (
     <span
       className={cn(
-        "ph-no-capture min-w-0",
+        "min-w-0",
         className,
         shouldBlurEmail && "!overflow-visible",
       )}
@@ -31,7 +31,7 @@ export function Email({
           className={cn(
             "block",
             isEmailVisible
-              ? "truncate"
+              ? "ph-mask truncate"
               : "select-none whitespace-nowrap blur-[3px]",
           )}
         >

@@ -57,7 +57,7 @@ export function SidebarTrialAlert({
     <Alert
       role="status"
       variant={variant}
-      className="ph-no-capture ph-mask rounded-[14px] p-3.5 compact:p-2.5"
+      className="rounded-[14px] p-3.5 compact:p-2.5"
     >
       <AlertTitle className="text-[13px] font-semibold line-clamp-none">
         <span className="compact:hidden">{t(`${copyThreshold}.title`)}</span>

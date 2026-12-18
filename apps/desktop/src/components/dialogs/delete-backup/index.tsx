@@ -22,7 +22,7 @@ export function DeleteBackupDialog() {
   const { isOpen, setIsOpen, options } = useDeleteBackupDialog();
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="ph-no-capture ph-mask w-120">
+      <DialogContent className="w-120">
         {options && (
           <ConfirmDelete
             backupId={options.backupId}
@@ -57,12 +57,18 @@ function ConfirmDelete({
         </DialogDescription>
       </DialogHeader>
       {backup && source && (
-        <div className="ph-no-capture ph-mask bg-muted mt-4 flex min-w-0 items-center gap-3 rounded-xl px-4 py-3">
+        <div className="bg-muted mt-4 flex min-w-0 items-center gap-3 rounded-xl px-4 py-3">
           <SourceCard type={type} emoji={source.emoji} size={2.75} />
           <div className="min-w-0 wrap-anywhere">
-            <p className="font-semibold">{source.name || source.source.path}</p>
+            <p className="ph-mask font-semibold">
+              {source.name || source.source.path}
+            </p>
             <p className="text-muted-foreground mt-0.5 text-[13px]">
-              {backup.description && `${backup.description} · `}
+              {backup.description && (
+                <>
+                  <span className="ph-mask">{backup.description}</span> ·{" "}
+                </>
+              )}
               {formatBackupDate(backup)}
               {!backup.summaryMissing &&
                 ` · ${formatSize(backup.summary.size)}`}

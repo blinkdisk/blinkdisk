@@ -121,7 +121,7 @@ function RouteComponent() {
   return (
     <div
       key={JSON.stringify([accountId, vaultId])}
-      className="ph-no-capture ph-mask app-page grid min-h-0 flex-1 grid-cols-[clamp(11.5rem,20vw,17rem)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-5 pb-0 xl:gap-x-8"
+      className="app-page grid min-h-0 flex-1 grid-cols-[clamp(11.5rem,20vw,17rem)_minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] gap-x-5 pb-0 xl:gap-x-8"
     >
       <PolicyTreePanel
         selectedTarget={selectedTarget}
@@ -240,7 +240,7 @@ function PolicyTreeItem({
           aria-current={active ? "true" : undefined}
           title={"path" in node.target ? node.target.path : label}
           onClick={() => onSelectTarget(node.target)}
-          className="ph-no-capture ph-mask focus-visible:ring-foreground/55 flex h-full min-w-0 flex-1 items-center gap-2 rounded-[inherit] px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
+          className="focus-visible:ring-foreground/55 flex h-full min-w-0 flex-1 items-center gap-2 rounded-[inherit] px-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
         >
           {node.source ? (
             <SourceCard
@@ -252,7 +252,14 @@ function PolicyTreeItem({
             <Icon className="size-4 shrink-0" aria-hidden="true" />
           )}
           <span className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="min-w-0 truncate">{label}</span>
+            <span
+              className={cn(
+                "min-w-0 truncate",
+                node.target.kind !== "GLOBAL" && "ph-mask",
+              )}
+            >
+              {label}
+            </span>
             {node.pausedHere && (
               <span
                 title={t("tree.paused")}
@@ -280,7 +287,7 @@ function PolicyTreeItem({
               name: label,
             })}
             onClick={() => onToggleNode(node.id)}
-            className="ph-no-capture ph-mask hover:bg-foreground/5 focus-visible:ring-foreground/55 flex size-7 shrink-0 items-center justify-center rounded-md text-current transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
+            className="hover:bg-foreground/5 focus-visible:ring-foreground/55 flex size-7 shrink-0 items-center justify-center rounded-md text-current transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset"
           >
             <ChevronRightIcon
               className={cn(
@@ -666,7 +673,9 @@ function PolicyEditorHeader({
       <header className={policyEditorHeaderClassName}>
         <div className="min-w-0 flex-1">
           <h1 className="page-title compact:text-2xl">{t("editor.title")}</h1>
-          <p className="ph-no-capture ph-mask sr-only">{scope}</p>
+          <p className={cn("sr-only", target.kind !== "GLOBAL" && "ph-mask")}>
+            {scope}
+          </p>
         </div>
         <Tabs
           value={mode}
@@ -730,10 +739,7 @@ function PolicyEditorHeader({
             >
               <SaveIcon />
             </Button>
-            <span
-              className="ph-no-capture ph-mask inline-flex"
-              title={remoteHint}
-            >
+            <span className="inline-flex" title={remoteHint}>
               <Button
                 type="button"
                 size="sm"

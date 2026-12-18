@@ -1,27 +1,10 @@
 import { getStorageProvider } from "@blinkdisk/constants/providers";
+import { createReplayTextFilter, mask } from "@desktop/lib/replay-text";
 import { telemetryErrorCode } from "@desktop/lib/telemetry-error";
 import type { CaptureResult, PostHogConfig } from "posthog-js";
 
 const replayOrigin = "https://desktop.blinkdisk.com";
-const mask = (value: string) => value.replace(/\S/g, "*");
-const privateSurfaces = [
-  ".ph-no-capture",
-  ".ph-mask",
-  "input",
-  "textarea",
-  "select",
-  "option",
-  "datalist",
-  "[contenteditable]",
-  "canvas",
-  "iframe",
-  "video",
-  "[data-sonner-toaster]",
-  '[data-slot="tooltip-content"]',
-  '[data-slot="popover-content"]',
-  '[data-slot="select-content"]',
-  '[data-slot="dropdown-menu-content"]',
-].join(",");
+type FilterText = (value: string) => string;
 
 type Data = Record<string, unknown>;
 function isObject(input: unknown): input is Data {
@@ -104,21 +87,22 @@ function cleanAttributes(attributes: Data) {
   }
 }
 
-function cleanNode(node: unknown) {
+function cleanNode(node: unknown, filterText: FilterText) {
   if (!isObject(node)) return;
   if (isObject(node.attributes)) cleanAttributes(node.attributes);
   if (typeof node.textContent === "string") {
     node.textContent =
       node.isStyle === true
         ? cleanCSS(node.textContent)
-        : mask(node.textContent);
+        : filterText(node.textContent);
   }
-  if (Array.isArray(node.childNodes)) node.childNodes.forEach(cleanNode);
+  if (Array.isArray(node.childNodes))
+    for (const child of node.childNodes) cleanNode(child, filterText);
 }
 
 // PostHog 1.395 sends batches of rrweb frames. Reject opaque/unknown
 // payloads, plugin events (console and network) and custom event data.
-function keepReplayFrame(frame: unknown): boolean {
+function keepReplayFrame(frame: unknown, filterText: FilterText): boolean {
   if (!isObject(frame) || !isObject(frame.data) || "cv" in frame) return false;
   const { data } = frame;
   switch (frame.type) {
@@ -135,7 +119,7 @@ function keepReplayFrame(frame: unknown): boolean {
       return true;
     case 2: // Full snapshot
       if (!isObject(data.node)) return false;
-      cleanNode(data.node);
+      cleanNode(data.node, filterText);
       return true;
     case 3: // Incremental snapshot
       if (data.source === 0) {
@@ -146,13 +130,14 @@ function keepReplayFrame(frame: unknown): boolean {
         )
           return false;
         if (Array.isArray(data.adds))
-          for (const added of data.adds) cleanNode(added.node);
+          for (const added of data.adds) cleanNode(added.node, filterText);
         if (Array.isArray(data.attributes))
           for (const item of data.attributes) {
             if (isObject(item.attributes)) cleanAttributes(item.attributes);
           }
         if (Array.isArray(data.texts))
-          for (const item of data.texts) item.value = mask(String(item.value));
+          for (const item of data.texts)
+            item.value = filterText(String(item.value));
         return true;
       }
       // Only pointer, scroll, viewport, touch and drag activity. Input,
@@ -267,14 +252,13 @@ function addProductProperties(event: CaptureResult, target: Data) {
     for (const key of ["folders", "failed"])
       if (Number.isSafeInteger(values[key])) target[key] = values[key];
   }
-  if (
-    (event.event === "vault_create" || event.event === "vault_delete") &&
-    typeof values.name === "string"
-  )
-    target.name = values.name;
 }
 
-export function desktopAnalytics(screen: () => string): Partial<PostHogConfig> {
+export function desktopAnalytics(
+  screen: () => string,
+  resources: Record<string, object>,
+): Partial<PostHogConfig> {
+  const { refresh, filterText } = createReplayTextFilter(resources);
   const cleanEvent = (event: CaptureResult | null): CaptureResult | null => {
     if (!event?.properties) return null;
     const source = event.properties;
@@ -289,7 +273,10 @@ export function desktopAnalytics(screen: () => string): Partial<PostHogConfig> {
     if (event.event === "$snapshot") {
       try {
         if (!Array.isArray(source.$snapshot_data)) return null;
-        const frames = source.$snapshot_data.filter(keepReplayFrame);
+        refresh();
+        const frames = source.$snapshot_data.filter((frame: unknown) =>
+          keepReplayFrame(frame, filterText),
+        );
         if (!frames.length) return null;
         properties.$snapshot_data = frames;
         properties.$snapshot_bytes = source.$snapshot_bytes;
@@ -329,9 +316,10 @@ export function desktopAnalytics(screen: () => string): Partial<PostHogConfig> {
     mask_all_text: true,
     session_recording: {
       blockClass: "ph-no-capture",
-      blockSelector: privateSurfaces,
+      blockSelector: "canvas,iframe,video",
       maskAllInputs: true,
-      maskTextSelector: "*",
+      maskTextSelector:
+        '.ph-mask,textarea,select,option,datalist,[contenteditable],[data-slot="input-otp-slot"]',
       maskTextFn: mask,
       maskInputFn: mask,
       recordHeaders: false,

@@ -35,7 +35,7 @@ export function DropVaultPicker({ vaults, count, onChoose, onCancel }: Props) {
     >
       <DialogContent
         initialFocus={titleRef}
-        className="ph-no-capture ph-mask flex max-h-[calc(100dvh-2rem)] w-108 flex-col gap-5 p-7"
+        className="flex max-h-[calc(100dvh-2rem)] w-108 flex-col gap-5 p-7"
       >
         <DialogHeader className="pr-7">
           <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
@@ -60,7 +60,7 @@ export function DropVaultPicker({ vaults, count, onChoose, onCancel }: Props) {
               >
                 <ProviderArt provider={provider} className="size-9" />
                 <span className="grid min-w-0 flex-1 gap-0.5">
-                  <span className="truncate font-medium" title={name}>
+                  <span className="ph-mask truncate font-medium" title={name}>
                     {name}
                   </span>
                   <span className="text-muted-foreground truncate text-xs">

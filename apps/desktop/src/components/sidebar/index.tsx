@@ -196,7 +196,7 @@ export function Sidebar() {
           <AccountSelectDropdown>
             <SidebarMenuButton
               size="lg"
-              className="ph-no-capture h-13 justify-between gap-2 compact:h-10"
+              className="h-13 justify-between gap-2 compact:h-10"
             >
               <AccountPreview account={account} local={!!isLocalAccount} />
               <ChevronsUpDownIcon className="text-muted-foreground" />
@@ -234,16 +234,14 @@ function VaultLink({
         params={{ vaultId: vault.id }}
         className={cn(
           navLink,
-          "ph-no-capture gap-2.5 pr-2",
+          "gap-2.5 pr-2",
           selected && "text-foreground font-semibold",
         )}
         activeOptions={{ exact: true, includeSearch: false }}
         title={vault.name}
       >
         <ProviderIcon className="size-5!" />
-        <span className="ph-no-capture min-w-0 flex-1 truncate">
-          {vault.name}
-        </span>
+        <span className="ph-mask min-w-0 flex-1 truncate">{vault.name}</span>
         <ChevronRightIcon
           className={cn(
             "text-muted-foreground size-3.5! transition-transform",

@@ -53,7 +53,6 @@ export function SourceGeneralSettings({
                 label={{ title: t("name.label"), required: true }}
                 placeholder={t("name.placeholder")}
                 aria-invalid={field.state.meta.errors.length > 0}
-                className="ph-no-capture ph-mask"
               />
             )}
           </form.AppField>
@@ -64,7 +63,7 @@ export function SourceGeneralSettings({
         >
           <Input
             id="source-path"
-            className="ph-no-capture ph-mask bg-muted text-muted-foreground"
+            className="bg-muted text-muted-foreground"
             title={path}
             value={path}
             readOnly

@@ -45,7 +45,7 @@ export function BackupFit({ vaults, space, onShowPlan }: BackupFitProps) {
   return (
     <div
       id="backup-fit"
-      className="ph-no-capture surface mb-3 flex flex-col gap-3 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1"
+      className="surface mb-3 flex flex-col gap-3 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1"
     >
       <div className="flex items-center gap-5">
         <Select
@@ -61,16 +61,16 @@ export function BackupFit({ vaults, space, onShowPlan }: BackupFitProps) {
             aria-label={t("vault", { name: vault.name })}
           >
             <ProviderArt provider={vault.provider} className="size-7" />
-            <span className="min-w-0 flex-1 truncate text-left">
+            <span className="ph-mask min-w-0 flex-1 truncate text-left">
               {vault.name}
             </span>
           </SelectTrigger>
-          <SelectContent className="ph-no-capture max-w-80">
+          <SelectContent className="max-w-80">
             {vaults.map((item) => (
               <SelectItem key={item.id} value={item.id}>
                 <span className="flex min-w-0 items-center gap-2">
                   <ProviderArt provider={item.provider} className="size-6" />
-                  <span className="truncate">{item.name}</span>
+                  <span className="ph-mask truncate">{item.name}</span>
                 </span>
               </SelectItem>
             ))}

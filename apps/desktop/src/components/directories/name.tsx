@@ -70,7 +70,7 @@ function FileIcon({ name }: { name: string }) {
       </svg>
       {extension ? (
         <span className="relative inline-flex min-w-6 max-w-7 items-center justify-center rounded-[3px] bg-current px-0.5 shadow-xs">
-          <span className="truncate text-[8px] leading-3 font-bold tracking-tight text-white dark:text-zinc-950">
+          <span className="ph-mask truncate text-[8px] leading-3 font-bold tracking-tight text-white dark:text-zinc-950">
             {extension.slice(0, 4)}
           </span>
         </span>
@@ -85,26 +85,21 @@ export function DirectoryNameCell({ item }: { item: DirectoryItem }) {
   const { t } = useAppTranslation("directory.table");
 
   return (
-    <div className="ph-no-capture ph-mask flex min-w-0 items-center gap-2.5">
+    <div className="flex min-w-0 items-center gap-2.5">
       {item.type === "DIRECTORY" ? (
         <SourceCard size={1.75} />
       ) : (
         <FileIcon name={item.name} />
       )}
-      <span className="truncate" title={item.name}>
+      <span className="ph-mask truncate" title={item.name}>
         {item.name}
       </span>
       {item.type === "SYMLINK" && (
         <Tooltip>
-          <TooltipTrigger
-            className="ph-no-capture ph-mask"
-            aria-label={t("symlink.tooltip")}
-          >
+          <TooltipTrigger aria-label={t("symlink.tooltip")}>
             <FileSymlinkIcon className="text-accent-foreground size-4" />
           </TooltipTrigger>
-          <TooltipContent className="ph-no-capture ph-mask">
-            {t("symlink.tooltip")}
-          </TooltipContent>
+          <TooltipContent>{t("symlink.tooltip")}</TooltipContent>
         </Tooltip>
       )}
     </div>

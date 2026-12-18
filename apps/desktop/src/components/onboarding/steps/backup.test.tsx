@@ -165,14 +165,10 @@ describe("first backup screens", () => {
     const markup = renderToStaticMarkup(<OnboardingBackup />);
     expect(markup).toContain('aria-label="onboarding.backup.running.title"');
     expect(markup).toContain("backup.folder.NOT_ADDED");
-    expect(markup).toMatch(/<ul[^>]*ph-no-capture ph-mask/);
-    for (const tooltip of ['title="/photos"', 'title="/work"']) {
-      const label = markup
-        .match(/<p[^>]*>/g)
-        ?.find((tag) => tag.includes(tooltip));
-      expect(label).toContain("ph-no-capture ph-mask");
-    }
-    expect(markup).toContain("work");
+    expect(markup).not.toContain("ph-no-capture");
+    expect(markup.match(/ph-mask/g)).toHaveLength(2);
+    expect(markup).toMatch(/<p[^>]*ph-mask[^>]*>photos<\/p>/);
+    expect(markup).toMatch(/<p[^>]*ph-mask[^>]*>work<\/p>/);
     expect(markup).toContain("50%");
     expect(markup).not.toContain("backup.done.title");
   });

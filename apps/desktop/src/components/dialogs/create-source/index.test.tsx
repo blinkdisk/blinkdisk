@@ -94,7 +94,11 @@ describe("reviewing dropped sources", () => {
   it("adds each item independently, clears edited fields and stays in the vault", async () => {
     dialog.openCreateSource([first, second]);
     const markup = render();
-    expect(markup).toContain("ph-no-capture ph-mask");
+    expect(markup).not.toContain("ph-no-capture");
+    expect(markup.match(/ph-mask/g)).toHaveLength(1);
+    expect(markup).toContain(
+      '<span class="ph-mask">batch.destination Backups</span>',
+    );
     expect(markup).toContain("batch.progress 1 2");
     expect(markup).toContain("batch.skip");
     expect(markup).toContain("batch.cancel");

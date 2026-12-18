@@ -136,7 +136,7 @@ function SourceReview({
     >
       <DialogContent
         initialFocus={batch ? titleRef : undefined}
-        className="ph-no-capture ph-mask block max-h-[calc(100dvh-2rem)] max-w-120 overflow-y-auto compact:py-6"
+        className="block max-h-[calc(100dvh-2rem)] max-w-120 overflow-y-auto compact:py-6"
       >
         <div className="flex items-center gap-4 pr-6">
           <Artwork name="folder" className="size-14 shrink-0" />
@@ -144,12 +144,16 @@ function SourceReview({
             <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
               {t("title")}
             </DialogTitle>
-            <DialogDescription className="ph-no-capture text-[13px] leading-5 [overflow-wrap:anywhere]">
-              {vault
-                ? t(batch ? "batch.destination" : "destination", {
+            <DialogDescription className="text-[13px] leading-5 [overflow-wrap:anywhere]">
+              {vault ? (
+                <span className="ph-mask">
+                  {t(batch ? "batch.destination" : "destination", {
                     vault: vault.name,
-                  })
-                : t("description")}
+                  })}
+                </span>
+              ) : (
+                t("description")
+              )}
             </DialogDescription>
           </DialogHeader>
         </div>

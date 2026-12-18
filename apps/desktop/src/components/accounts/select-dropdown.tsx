@@ -42,7 +42,7 @@ export function AccountSelectDropdown({
     <DropdownMenu>
       <DropdownMenuTrigger render={children} />
       <DropdownMenuContent
-        className="ph-no-capture w-64 rounded-xl"
+        className="w-64 rounded-xl"
         side="top"
         align="start"
         sideOffset={4}

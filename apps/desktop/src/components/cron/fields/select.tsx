@@ -105,17 +105,13 @@ export function CustomSelect(props: CustomSelectProps) {
       <SelectTrigger
         aria-label={t(unit.type)}
         title={selected || placeholder}
-        className="ph-no-capture ph-mask w-auto max-w-48 gap-1 px-2.5 text-[13px] tabular-nums data-[size=default]:h-9"
+        className="w-auto max-w-48 gap-1 px-2.5 text-[13px] tabular-nums data-[size=default]:h-9"
       >
         <SelectValue className="min-w-0 truncate" placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent className="ph-no-capture ph-mask">
+      <SelectContent>
         {options.map((item) => (
-          <SelectItem
-            key={item.value}
-            value={item.value}
-            className="ph-no-capture"
-          >
+          <SelectItem key={item.value} value={item.value}>
             {item.label}
           </SelectItem>
         ))}

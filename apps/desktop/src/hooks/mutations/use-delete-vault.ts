@@ -39,13 +39,12 @@ export function useDeleteVault({ onSuccess }: { onSuccess?: () => void }) {
       logsnag({
         icon: "🗑",
         title: "Vault deleted",
-        description: `(${vault.provider}) ${vault.name} just got deleted.`,
+        description: `(${vault.provider}) Vault deleted.`,
         channel: "vaults",
       });
 
       posthog.capture("vault_delete", {
         provider: vault.provider,
-        name: vault.name,
         vaultId,
       });
     },

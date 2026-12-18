@@ -34,10 +34,7 @@ export function StorageForm({
         event.preventDefault();
         if (!connected && !form.state.isSubmitting) void form.handleSubmit();
       }}
-      className={cn(
-        "ph-no-capture ph-mask flex w-full flex-col gap-4",
-        className,
-      )}
+      className={cn("flex w-full flex-col gap-4", className)}
     >
       {children}
       <CreateVaultAlerts issue={issue} onOpenExisting={onOpenExisting} />

@@ -59,11 +59,11 @@ export function FilesSettings({
                         <PopoverTrigger
                           type="button"
                           openOnHover
-                          className="ph-no-capture text-accent-foreground ml-1 cursor-pointer font-medium underline underline-offset-2 hover:opacity-90"
+                          className="text-accent-foreground ml-1 cursor-pointer font-medium underline underline-offset-2 hover:opacity-90"
                         >
                           {t("excludeCacheDirs.learnMore")}
                         </PopoverTrigger>
-                        <PopoverContent className="ph-no-capture ph-mask text-muted-foreground w-64 text-xs">
+                        <PopoverContent className="text-muted-foreground w-64 text-xs">
                           {t("excludeCacheDirs.details")}
                         </PopoverContent>
                       </Popover>
@@ -103,7 +103,6 @@ export function FilesSettings({
             {(field) => (
               <PolicyField>
                 <field.Filesize
-                  className="ph-no-capture ph-mask"
                   min={0}
                   step="any"
                   label={{
@@ -163,13 +162,13 @@ function ExclusionsEditor({ label, description, form }: ExclusionsEditorProps) {
       }
     >
       {brokenCount > 0 ? (
-        <Alert variant="warn" className="ph-no-capture ph-mask mb-2 mt-1">
+        <Alert variant="warn" className="mb-2 mt-1">
           <TriangleAlertIcon />
           <AlertTitle className="line-clamp-none">
             {t("exclusions.broken.title", { count: brokenCount })}
           </AlertTitle>
           <AlertDescription>
-            <p>
+            <p className={root && allOutsideRoot ? "ph-mask" : undefined}>
               {!root
                 ? t("exclusions.broken.descriptionWithoutRoot")
                 : allOutsideRoot
@@ -181,7 +180,7 @@ function ExclusionsEditor({ label, description, form }: ExclusionsEditorProps) {
                 type="button"
                 size="sm"
                 variant="secondary"
-                className="ph-no-capture mt-1"
+                className="mt-1"
                 disabled={disabledContext}
                 onClick={() => {
                   field.handleChange(
@@ -216,7 +215,7 @@ function ExclusionsEditor({ label, description, form }: ExclusionsEditorProps) {
                       size="icon-sm"
                       title={t("exclusions.edit")}
                       aria-label={t("exclusions.edit")}
-                      className="ph-no-capture text-muted-foreground hover:text-foreground"
+                      className="text-muted-foreground hover:text-foreground"
                       disabled={disabledContext}
                       onClick={() => {
                         openEditExclusionDialog({
@@ -238,7 +237,7 @@ function ExclusionsEditor({ label, description, form }: ExclusionsEditorProps) {
                       size="icon-sm"
                       title={t("exclusions.remove")}
                       aria-label={t("exclusions.remove")}
-                      className="ph-no-capture text-muted-foreground hover:text-destructive"
+                      className="text-muted-foreground hover:text-destructive"
                       disabled={disabledContext}
                       onClick={() => {
                         field.removeValue(index);
@@ -308,10 +307,7 @@ function ExclusionPreview({ rule, root }: ExclusionPreviewProps) {
   );
 
   return (
-    <div
-      className="ph-no-capture ph-mask flex min-w-0 flex-col gap-0.5 text-sm"
-      title={rule}
-    >
+    <div className="flex min-w-0 flex-col gap-0.5 text-sm" title={rule}>
       {broken ? (
         <>
           <p className="flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
@@ -324,19 +320,19 @@ function ExclusionPreview({ rule, root }: ExclusionPreviewProps) {
                   ? t("broken.isRoot")
                   : t("broken.invalid")}
           </p>
-          <p className="truncate font-medium">{rule}</p>
+          <p className="ph-mask truncate font-medium">{rule}</p>
         </>
       ) : parsed.type === "PATH" && parsed.path ? (
         <>
           <p className="text-muted-foreground text-xs">{t("path")}</p>
-          <p className="truncate font-medium">
+          <p className="ph-mask truncate font-medium">
             {formatRelativeExclusionPath(parsed.path, root)}
           </p>
         </>
       ) : parsed.type === "EXTENSION" ? (
         <>
           <p className="text-muted-foreground text-xs">{t("extension")}</p>
-          <p className="truncate font-medium">{parsed.extension}</p>
+          <p className="ph-mask truncate font-medium">{parsed.extension}</p>
         </>
       ) : (
         <>
@@ -344,7 +340,7 @@ function ExclusionPreview({ rule, root }: ExclusionPreviewProps) {
             {parsed.foldersOnly ? t("name.foldersOnly") : t("name.both")}{" "}
             {t(`matchType.${parsed.matchType}`)}
           </p>
-          <p className="truncate font-medium">{parsed.pattern}</p>
+          <p className="ph-mask truncate font-medium">{parsed.pattern}</p>
         </>
       )}
     </div>
@@ -423,7 +419,7 @@ function ExclusionRuleFilesEditor({
                     size="icon-sm"
                     aria-label={t("exclusionRuleFiles.remove")}
                     title={t("exclusionRuleFiles.remove")}
-                    className="ph-no-capture text-muted-foreground hover:text-destructive mt-1"
+                    className="text-muted-foreground hover:text-destructive mt-1"
                     disabled={disabledContext}
                     onClick={() => {
                       field.removeValue(index);

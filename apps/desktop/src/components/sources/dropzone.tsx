@@ -215,7 +215,7 @@ export function SourceDropzone() {
   return (
     <div
       role="status"
-      className="ph-no-capture ph-mask bg-background/75 pointer-events-none fixed inset-3 z-[100] flex items-center justify-center rounded-3xl border-2 border-dashed border-primary/70 backdrop-blur-md"
+      className="bg-background/75 pointer-events-none fixed inset-3 z-[100] flex items-center justify-center rounded-3xl border-2 border-dashed border-primary/70 backdrop-blur-md"
     >
       <Empty
         icon={<Artwork name="folder" className="size-24" />}
@@ -227,11 +227,15 @@ export function SourceDropzone() {
               : "dropzone.title",
         )}
         description={
-          drag === "checking"
-            ? t("dropzone.cancel")
-            : destination
-              ? t("dropzone.description", { vault: destination.name })
-              : t("dropzone.choose")
+          drag === "checking" ? (
+            t("dropzone.cancel")
+          ) : destination ? (
+            <span className="ph-mask">
+              {t("dropzone.description", { vault: destination.name })}
+            </span>
+          ) : (
+            t("dropzone.choose")
+          )
         }
         containerClassName="[overflow-wrap:anywhere]"
       />

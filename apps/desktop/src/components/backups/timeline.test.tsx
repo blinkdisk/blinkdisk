@@ -1,3 +1,4 @@
+import { BackupPreview } from "@desktop/components/backups/preview";
 import { BackupTimeline } from "@desktop/components/backups/timeline";
 import type { CoreBackupItem } from "@desktop/hooks/queries/core/use-backup-list";
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
@@ -88,7 +89,10 @@ describe("backup history", () => {
     const markup = renderToStaticMarkup(
       <BackupTimeline backups={[item]} source={source} />,
     );
-    expect(markup).toContain("Keep forever");
+    expect(markup).toMatch(/<span[^>]*ph-mask[^>]*>Documents<\/span>/);
+    expect(markup).toMatch(/<span[^>]*ph-mask[^>]*>Keep forever<\/span>/);
+    expect(markup.match(/ph-mask/g)).toHaveLength(2);
+    expect(markup).not.toContain("ph-no-capture");
     expect(markup).toContain("errors 1");
     expect(markup).toContain("files 5");
     expect(markup).toContain("dropdown.browse");
@@ -112,14 +116,26 @@ describe("backup history", () => {
     expect(markup.match(/files 5/g)).toHaveLength(1);
   });
 
-  it("keeps the selected profile on private browse links without carrying a stale directory path", () => {
-    link.mockClear();
-    renderToStaticMarkup(
-      <BackupTimeline backups={[backup("Folder", 2, 12)]} source={source} />,
+  it("masks source and version names in the preview while leaving the date visible", () => {
+    const markup = renderToStaticMarkup(
+      <BackupPreview backup={backup("History", 2, 12)} source={source} />,
     );
+    expect(markup).toMatch(/<h1[^>]*ph-mask[^>]*>documents<\/h1>/);
+    expect(markup).toMatch(/<span[^>]*ph-mask[^>]*>History<\/span>/);
+    expect(markup).toContain("<time");
+    expect(markup).not.toMatch(/<(?:div|time)[^>]*ph-(?:no-capture|mask)/);
+  });
+
+  it("keeps the selected profile on visible browse links without carrying a stale directory path", () => {
+    link.mockClear();
+    const item = backup("Folder", 2, 12);
+    item.description = "";
+    const markup = renderToStaticMarkup(
+      <BackupTimeline backups={[item]} source={source} />,
+    );
+    expect(markup).not.toMatch(/ph-no-capture|ph-mask/);
     const props = link.mock.calls[0]?.[0];
-    expect(props.className).toContain("ph-no-capture");
-    expect(props.className).toContain("ph-mask");
+    expect(props.className).not.toMatch(/ph-no-capture|ph-mask/);
     const profile = { otherHostName: "laptop", otherUserName: "guest" };
     expect(props.search({ ...profile, path: ["old"] })).toEqual(profile);
   });

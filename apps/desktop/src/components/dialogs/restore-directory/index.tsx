@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
+import { cn } from "@blinkdisk/utils/class";
 import { SourceCard } from "@desktop/components/sources/card";
 import { useRestoreDirectoryForm } from "@desktop/hooks/forms/use-restore-directory-form";
 import { useDirectoryEmpty } from "@desktop/hooks/queries/use-directory-empty";
@@ -25,11 +26,11 @@ export function RestoreDirectoryDialog() {
   const { t } = useAppTranslation("directory.restoreDialog");
   const { isOpen, setIsOpen, options } = useRestoreDirectoryDialog();
 
-  const folderName =
+  const selectedName =
     options?.path?.at(-1)?.name ||
     options?.source?.name ||
-    options?.source?.source.path.split(/[\\/]/).filter(Boolean).at(-1) ||
-    t("fallback");
+    options?.source?.source.path.split(/[\\/]/).filter(Boolean).at(-1);
+  const folderName = selectedName || t("fallback");
 
   const form = useRestoreDirectoryForm({
     label: folderName,
@@ -56,25 +57,37 @@ export function RestoreDirectoryDialog() {
       onOpenChange={setIsOpen}
       onClosed={() => form.reset()}
     >
-      <DialogContent className="ph-no-capture ph-mask w-120">
+      <DialogContent className="w-120">
         <DialogHeader className="pr-5">
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
         {options?.backup && (
-          <div className="ph-no-capture ph-mask bg-muted mt-5 flex min-w-0 items-center gap-3 rounded-xl px-4 py-3">
+          <div className="bg-muted mt-5 flex min-w-0 items-center gap-3 rounded-xl px-4 py-3">
             <SourceCard
               size={2.75}
               emoji={options.path?.length ? undefined : options.source?.emoji}
             />
             <div className="min-w-0">
-              <p className="truncate font-semibold" title={folderName}>
+              <p
+                className={cn(
+                  "truncate font-semibold",
+                  selectedName && "ph-mask",
+                )}
+                title={folderName}
+              >
                 {folderName}
               </p>
               <p className="text-muted-foreground mt-0.5 truncate text-[13px]">
                 {formatBackupDate(options.backup)}
-                {options.backup.description &&
-                  ` · ${options.backup.description}`}
+                {options.backup.description && (
+                  <>
+                    {" · "}
+                    <span className="ph-mask">
+                      {options.backup.description}
+                    </span>
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -126,7 +139,6 @@ export function RestoreDirectoryDialog() {
               <form.AppField name="directoryPath">
                 {(field) => (
                   <field.Path
-                    className="ph-no-capture ph-mask"
                     label={{ title: t("directoryPath.label"), required: true }}
                     placeholder={t("directoryPath.placeholder")}
                     title={t("directoryPath.placeholder")}
@@ -180,7 +192,6 @@ export function RestoreDirectoryDialog() {
               <form.AppField name="filePath">
                 {(field) => (
                   <field.Path
-                    className="ph-no-capture ph-mask"
                     label={{ title: t("filePath.label"), required: true }}
                     placeholder={t("filePath.placeholder")}
                     title={t("filePath.placeholder")}

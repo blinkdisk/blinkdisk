@@ -39,7 +39,7 @@ export function BackupProgress({
       aria-valuetext={
         hasEstimate ? t("value", { title, description }) : description
       }
-      className="ph-no-capture ph-mask flex items-center gap-2.5 text-left tabular-nums"
+      className="flex items-center gap-2.5 text-left tabular-nums"
     >
       {hasEstimate ? (
         <CircularProgress

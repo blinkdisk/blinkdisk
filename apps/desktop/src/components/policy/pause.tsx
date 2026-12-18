@@ -73,19 +73,29 @@ function PauseHeading({ target, sourceType }: PauseProps) {
           className="mb-1 size-20 compact:size-16"
         />
       )}
-      <DialogTitle className="ph-no-capture ph-mask max-w-full text-balance text-[22px] leading-tight tracking-tight wrap-anywhere">
-        {name ? t(`scope.${target.kind}`, { name }) : t("vault")}
+      <DialogTitle className="max-w-full text-balance text-[22px] leading-tight tracking-tight wrap-anywhere">
+        {name ? (
+          <span className="ph-mask">{t(`scope.${target.kind}`, { name })}</span>
+        ) : (
+          t("vault")
+        )}
       </DialogTitle>
       {target.kind === "SOURCE" && (
-        <p className="ph-no-capture ph-mask text-muted-foreground max-w-full text-[13px] leading-5 wrap-anywhere select-text">
-          {t("profile", { user: target.userName, device: target.hostName })}
-          <span className="block">{target.path}</span>
+        <p className="text-muted-foreground max-w-full text-[13px] leading-5 wrap-anywhere select-text">
+          <span className="ph-mask">
+            {t("profile", { user: target.userName, device: target.hostName })}
+          </span>
+          <span className="ph-mask block">{target.path}</span>
         </p>
       )}
       <DialogDescription className="mt-1 text-balance leading-relaxed">
-        {t(`description.${target.kind}`, {
-          device: "hostName" in target ? target.hostName : undefined,
-        })}{" "}
+        {target.kind === "USER" ? (
+          <span className="ph-mask">
+            {t("description.USER", { device: target.hostName })}
+          </span>
+        ) : (
+          t(`description.${target.kind}`)
+        )}{" "}
         {t("restores")}
       </DialogDescription>
     </DialogHeader>
@@ -169,7 +179,7 @@ export function PolicyPauseAction({ target, sourceType }: PauseProps) {
         }}
       >
         <DialogContent
-          className="ph-no-capture ph-mask w-116 max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto p-7 compact:gap-4 compact:p-6"
+          className="w-116 max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto p-7 compact:gap-4 compact:p-6"
           initialFocus={cancel}
           showCloseButton={!update.isPending}
         >
@@ -239,17 +249,21 @@ export function PolicyPauseNotice({
       />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{t("paused")}</p>
-        <p className="ph-no-capture ph-mask text-muted-foreground mt-0.5 text-[13px] leading-5 wrap-anywhere">
-          {!inherited
-            ? t("restores")
-            : origin.kind === "HOST"
-              ? t("inherited.HOST", { device: origin.hostName })
-              : origin.kind === "USER"
-                ? t("inherited.USER", {
+        <p className="text-muted-foreground mt-0.5 text-[13px] leading-5 wrap-anywhere">
+          {!inherited ? (
+            t("restores")
+          ) : origin.kind === "HOST" || origin.kind === "USER" ? (
+            <span className="ph-mask">
+              {origin.kind === "HOST"
+                ? t("inherited.HOST", { device: origin.hostName })
+                : t("inherited.USER", {
                     user: origin.userName,
                     device: origin.hostName,
-                  })
-                : t("inherited.GLOBAL")}
+                  })}
+            </span>
+          ) : (
+            t("inherited.GLOBAL")
+          )}
         </p>
       </div>
       {inherited && !dirty && (

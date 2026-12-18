@@ -67,10 +67,10 @@ describe("private folder emoji picker", () => {
     expect(markup).not.toContain('aria-label="clear"');
   });
 
-  it("masks the trigger and portal and renders native glyphs without image requests", () => {
+  it("masks only the chosen emoji and renders native glyphs without image requests", () => {
     const { markup, onChange } = renderPicker();
-    expect(markup).toMatch(/<button[^>]*ph-no-capture ph-mask/);
-    expect(markup).toMatch(/<section[^>]*ph-no-capture ph-mask/);
+    expect(markup).toMatch(/<span[^>]*ph-mask[^>]*>🦦<\/span>/);
+    expect(markup).not.toMatch(/ph-no-capture|<(button|section)[^>]*ph-mask/);
     const search = markup.match(/<input[^>]*frimousse-search[^>]*>/)?.[0];
     expect(search).toMatch(/spellcheck="false"/i);
     expect(search).toMatch(/autocomplete="off"/i);

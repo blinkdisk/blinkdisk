@@ -34,7 +34,7 @@ export function RenameBackupDialog() {
       onOpenChange={setIsOpen}
       onClosed={() => form.reset()}
     >
-      <DialogContent className="ph-no-capture ph-mask w-108">
+      <DialogContent className="w-108">
         <DialogHeader className="pr-5">
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription className="leading-relaxed">
@@ -51,7 +51,6 @@ export function RenameBackupDialog() {
           <form.AppField name="name">
             {(field) => (
               <field.Text
-                className="ph-no-capture ph-mask"
                 label={{ title: t("label") }}
                 placeholder={t("placeholder")}
               />

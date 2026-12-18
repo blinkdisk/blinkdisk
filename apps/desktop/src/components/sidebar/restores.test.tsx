@@ -49,8 +49,13 @@ vi.mock("@desktop/hooks/use-app-storage", () => ({
 }));
 vi.mock("@blinkdisk/ui/popover", () => ({
   Popover: ({ children }: PropsWithChildren) => children,
-  PopoverTrigger: ({ children }: PropsWithChildren) => (
-    <button type="button">{children}</button>
+  PopoverTrigger: ({
+    children,
+    className,
+  }: PropsWithChildren<{ className: string }>) => (
+    <button type="button" className={className}>
+      {children}
+    </button>
   ),
   PopoverContent: ({
     children,
@@ -169,7 +174,6 @@ describe("restore notifications", () => {
   it("keeps historical issues without new toasts or exposing details outside the active vaults", async () => {
     const markup = await render("PARTIAL");
     expect(markup).toContain("details.PARTIAL");
-    expect(markup).toContain('<aside class="ph-no-capture ph-mask');
     expect(state.toast.warning).not.toHaveBeenCalled();
     state.data = state.data.map((row) => ({ ...row, vaultId: "different" }));
     expect(await update()).toBe("");
@@ -226,13 +230,33 @@ describe("restore notifications", () => {
     const active = await render("RUNNING");
     expect(active).toContain("status.RUNNING");
     expect(active).toContain("50%");
-    expect(active).toContain("ph-no-capture");
-    expect(active).toContain("ph-mask");
     const completed = await render("COMPLETE", 1);
     expect(completed).toContain("status.COMPLETE");
     expect(completed).not.toContain("100%");
     expect(state.toast.error).not.toHaveBeenCalled();
     expect(state.toast.warning).not.toHaveBeenCalled();
+  });
+
+  it("masks restore names and paths while keeping progress, statuses and actions visible", async () => {
+    await render("RUNNING");
+    const masked = () =>
+      Array.from(
+        view?.container.querySelectorAll(".ph-mask") ?? [],
+        (node) => node.textContent,
+      );
+    expect(masked()).toEqual([
+      "Personal vault",
+      "Personal vault",
+      "/private/path",
+    ]);
+    state.data = state.data.map((restore) => ({ ...restore, label: "Home" }));
+    expect(await update()).not.toContain("ph-no-capture");
+    expect(masked()).toEqual([
+      "Home",
+      "Home",
+      "Personal vault",
+      "/private/path",
+    ]);
   });
 
   it("waits for cancellation to finish before notifying", async () => {
@@ -313,7 +337,6 @@ describe("restore notifications", () => {
         description: `details.${status}`,
         id: "restore-batch",
         duration: 8000,
-        className: "ph-no-capture ph-mask",
       },
     );
   });

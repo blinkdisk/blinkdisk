@@ -63,10 +63,7 @@ export function HomeActions({
       {multiple ? (
         <DropdownMenu>
           <DropdownMenuTrigger render={add} />
-          <DropdownMenuContent
-            className="ph-no-capture ph-mask w-72"
-            align="start"
-          >
+          <DropdownMenuContent className="w-72" align="start">
             <p className="text-muted-foreground px-3 py-2 text-xs font-medium">
               {t("home.chooseVault")}
             </p>
@@ -78,7 +75,7 @@ export function HomeActions({
               >
                 <ProviderArt provider={provider} className="size-7" />
                 <span className="grid min-w-0 gap-0.5">
-                  <span className="truncate font-medium" title={name}>
+                  <span className="ph-mask truncate font-medium" title={name}>
                     {name}
                   </span>
                   <span className="text-muted-foreground truncate text-xs">

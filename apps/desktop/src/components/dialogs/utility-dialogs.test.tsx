@@ -9,8 +9,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 const fixture = vi.hoisted(() => ({
   authPage: "login",
   browserFailed: false,
-  accounts: [] as { id: string; name: string }[],
-  vaults: [] as { id: string; name: string }[],
+  accounts: [] as { id: string; name: string; email: string }[],
+  vaults: [] as { id: string; name: string; provider: string }[],
   update: {
     available: true,
     phase: "downloading",
@@ -80,12 +80,8 @@ vi.mock("@desktop/hooks/use-reactivity", () => ({
   useReactivity: () => fixture.vaults,
 }));
 vi.mock("@desktop/lib/db", () => ({}));
-vi.mock("@desktop/components/accounts/preview", () => ({
-  AccountPreview: ({ account }: { account?: { name: string } }) =>
-    account?.name ?? "Guest",
-}));
-vi.mock("@desktop/components/vaults/preview", () => ({
-  VaultPreview: ({ vault }: { vault: { name: string } }) => vault.name,
+vi.mock("@desktop/hooks/use-email-visibility", () => ({
+  useEmailVisibility: () => ({ isEmailVisible: true }),
 }));
 
 describe("desktop utility dialogs", () => {
@@ -102,6 +98,7 @@ describe("desktop utility dialogs", () => {
   it.each(["login", "register"])("identifies the browser %s flow", (page) => {
     fixture.authPage = page;
     const markup = renderToStaticMarkup(<AuthDialog />);
+    expect(markup).not.toMatch(/ph-no-capture|ph-mask/);
     expect(markup).toContain(`${page}.title`);
     expect(markup).toContain(`${page}.description`);
     expect(markup).toContain("waiting.title");
@@ -127,10 +124,15 @@ describe("desktop utility dialogs", () => {
     fixture.accounts = Array.from({ length: 20 }, (_, i) => ({
       id: String(i),
       name: `Account ${i}`,
+      email: `account${i}@example.test`,
     }));
     const markup = renderToStaticMarkup(<SelectAccountDialog />);
-    expect(markup).toContain("ph-no-capture");
-    expect(markup).toContain("Account 19");
+    expect(markup).not.toContain("ph-no-capture");
+    expect(markup).not.toMatch(/<(?:div|button|label)[^>]*ph-mask/);
+    expect(markup).toMatch(/<span[^>]*ph-mask[^>]*>Account 19<\/span>/);
+    expect(markup).toMatch(
+      /<span[^>]*ph-mask[^>]*>account19@example\.test<\/span>/,
+    );
     expect(markup).toMatch(
       /<button[^>]* disabled=""[^>]*>[^<]*<span[^>]*>select/,
     );
@@ -149,6 +151,7 @@ describe("desktop utility dialogs", () => {
     fixture.vaults = Array.from({ length: 12 }, (_, i) => ({
       id: String(i),
       name: `Vault ${i}`,
+      provider: "INTERNAL_DRIVE",
     }));
     const missingDestination = renderToStaticMarkup(<MoveVaultsDialog />);
     expect(missingDestination).toContain("Vault 11");
@@ -157,10 +160,16 @@ describe("desktop utility dialogs", () => {
       /<button[^>]* disabled=""[^>]*>[^<]*<span[^>]*>submit/,
     );
 
-    fixture.accounts = [{ id: "online", name: "Alex" }];
+    fixture.accounts = [
+      { id: "online", name: "Alex", email: "alex@example.test" },
+    ];
     const ready = renderToStaticMarkup(<MoveVaultsDialog />);
-    expect(ready).toContain("Alex");
-    expect(ready).toContain("Guest");
+    expect(ready).not.toContain("ph-no-capture");
+    expect(ready).not.toMatch(/<(?:div|button|label)[^>]*ph-mask/);
+    expect(ready).toMatch(/<span[^>]*ph-mask[^>]*>Alex<\/span>/);
+    expect(ready).toMatch(/<span[^>]*ph-mask[^>]*>Vault 11<\/span>/);
+    expect(ready).toContain("local.name");
+    expect(ready).toContain("providers.INTERNAL_DRIVE.name");
     expect(ready).not.toContain(' disabled=""');
   });
 

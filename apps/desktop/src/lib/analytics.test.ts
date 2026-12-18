@@ -3,7 +3,7 @@ import type { CaptureResult } from "posthog-js";
 
 const path = "/Users/Alex/🔑 Private accounting/invoice.pdf";
 const route = "/$accountId/$vaultId/$sourceId";
-const config = desktopAnalytics(() => route);
+const config = desktopAnalytics(() => route, {});
 function send(event: string, properties: CaptureResult["properties"]) {
   const clean = config.before_send;
   if (typeof clean !== "function") throw new Error("Missing PostHog filter");
@@ -52,7 +52,7 @@ describe("desktop analytics privacy", () => {
       enable_recording_console_log: false,
       session_recording: {
         maskAllInputs: true,
-        maskTextSelector: "*",
+        maskTextSelector: expect.stringContaining(".ph-mask"),
         blockClass: "ph-no-capture",
         compress_events: false,
         recordBody: false,
@@ -63,8 +63,8 @@ describe("desktop analytics privacy", () => {
     const recorder = config.session_recording;
     expect(recorder?.maskInputFn?.(path)).not.toContain("Private");
     expect(recorder?.maskTextFn?.(path)).not.toContain("🔑");
-    expect(recorder?.blockSelector).toContain("[data-sonner-toaster]");
-    expect(recorder?.blockSelector).toContain("input");
+    expect(recorder?.blockSelector).not.toContain("ph-mask");
+    expect(recorder?.blockSelector).not.toContain("input");
     const maskRequest = recorder?.maskCapturedNetworkRequestFn;
     if (!maskRequest) throw new Error("Missing replay URL filter");
     type Request = Parameters<typeof maskRequest>[0];
@@ -104,10 +104,11 @@ describe("desktop analytics privacy", () => {
       $current_url: `https://desktop.blinkdisk.com${route}`,
     });
     expect(JSON.stringify(result)).not.toContain("invoice");
-    expect(
-      send("vault_create", { provider: "INTERNAL_DRIVE", name: "Laptop" })
-        ?.properties.name,
-    ).toBe("Laptop");
+    for (const event of ["vault_create", "vault_delete"]) {
+      const result = send(event, { provider: "INTERNAL_DRIVE", name: path });
+      expect(result?.properties.provider).toBe("INTERNAL_DRIVE");
+      expect(result?.properties.name).toBeUndefined();
+    }
   });
 
   it("drops unapproved event text, keys and exception strings", () => {

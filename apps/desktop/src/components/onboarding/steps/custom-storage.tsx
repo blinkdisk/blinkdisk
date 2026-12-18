@@ -41,7 +41,7 @@ export function OnboardingConfig() {
         })}
         description={t("description")}
       />
-      <OnboardingSection className="ph-no-capture ph-mask compact:mt-3.5 mt-6">
+      <OnboardingSection className="compact:mt-3.5 mt-6">
         <CreateVaultConfig
           provider={provider}
           config={config}

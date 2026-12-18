@@ -125,7 +125,7 @@ function AccountSettingsSection() {
   return (
     <SettingsPanel>
       <form
-        className="ph-no-capture contents"
+        className="contents"
         onSubmit={(e) => {
           e.preventDefault();
           submitIfNeeded();

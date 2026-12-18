@@ -122,7 +122,7 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
     });
 
   return (
-    <div className="ph-no-capture ph-mask source-row group hover:bg-card-hover relative isolate flex min-h-18 items-center gap-3 px-5 py-3.5 transition-colors first:rounded-t-2xl last:rounded-b-2xl compact:min-h-15 compact:px-4 compact:py-2">
+    <div className="source-row group hover:bg-card-hover relative isolate flex min-h-18 items-center gap-3 px-5 py-3.5 transition-colors first:rounded-t-2xl last:rounded-b-2xl compact:min-h-15 compact:px-4 compact:py-2">
       {showProgress && !!source.upload?.progress && (
         <div
           aria-hidden="true"
@@ -144,7 +144,7 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
           search={preserveProfileSearch}
           aria-label={t("browse", { name: label })}
           title={source.source.path}
-          className="ph-no-capture ph-mask absolute inset-0 z-1 rounded-lg"
+          className="absolute inset-0 z-1 rounded-lg"
         />
       )}
       <SourcePreview
@@ -152,13 +152,15 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
         detail={
           allowBackupActions && source ? (
             <span className="truncate">
-              {stats
-                ? t("stats", {
-                    count: stats.fileCount,
-                    fileCount: formatInt(stats.fileCount),
-                    size: formatSize(stats.totalSize),
-                  })
-                : source.source.path}
+              {stats ? (
+                t("stats", {
+                  count: stats.fileCount,
+                  fileCount: formatInt(stats.fileCount),
+                  size: formatSize(stats.totalSize),
+                })
+              ) : (
+                <span className="ph-mask">{source.source.path}</span>
+              )}
             </span>
           ) : undefined
         }
@@ -267,7 +269,6 @@ function Source({ source, profile, allowBackupActions }: SourceProps) {
                 <DropdownMenuItem
                   render={
                     <Link
-                      className="ph-no-capture"
                       to="/$accountId/$vaultId/$sourceId"
                       from="/$accountId/$vaultId"
                       params={sourceRouteParams}

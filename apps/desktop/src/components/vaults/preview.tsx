@@ -19,7 +19,7 @@ export function VaultPreview({ vault }: VaultPreviewProps) {
         <Icon className="size-4" />
       </div>
       <div className="grid flex-1 text-left leading-tight">
-        <span className="truncate text-[0.875rem] font-semibold">
+        <span className="ph-mask truncate text-[0.875rem] font-semibold">
           {vault.name}
         </span>
         <span className="text-muted-foreground truncate text-xs">

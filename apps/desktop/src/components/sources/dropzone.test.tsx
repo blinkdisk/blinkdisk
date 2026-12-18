@@ -114,7 +114,12 @@ describe("window-level source drops", () => {
     await act(async () => {
       expect(drag("dragover").dataTransfer.dropEffect).toBe("copy");
     });
-    expect(container.textContent).toContain("Travel Photos");
+    expect(container.querySelector(".ph-mask")?.textContent).toContain(
+      "Travel Photos",
+    );
+    expect(
+      container.querySelector("h2")?.closest(".ph-mask, .ph-no-capture"),
+    ).toBeNull();
     await act(async () => {
       const event = drag("drop");
       expect(inspectDrop).toHaveBeenCalledWith(
@@ -238,7 +243,11 @@ describe("drops outside a vault", () => {
       event.dataTransfer.files.length = 0;
     });
     expect(document.body.textContent).toContain("review 2");
-    expect(document.body.textContent).toContain("Travel Photos");
+    const choices = document.querySelectorAll('[role="dialog"] .ph-mask');
+    expect(Array.from(choices, (node) => node.textContent)).toEqual([
+      "Travel Photos",
+      "Personal",
+    ]);
     await choose("Personal");
     expect(state.navigate).toHaveBeenCalledExactlyOnceWith({
       to: "/$accountId/$vaultId",

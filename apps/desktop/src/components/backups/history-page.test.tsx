@@ -7,8 +7,14 @@ vi.mock("@blinkdisk/hooks/use-app-translation", () => ({
   useAppTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to }: PropsWithChildren<{ to: string }>) => (
-    <a href={to}>{children}</a>
+  Link: ({
+    children,
+    to,
+    className,
+  }: PropsWithChildren<{ to: string; className?: string }>) => (
+    <a href={to} className={className}>
+      {children}
+    </a>
   ),
 }));
 vi.mock("@desktop/components/artwork", () => ({ Artwork: () => null }));
@@ -82,6 +88,7 @@ describe("history and file lookup", () => {
       </HistoryPage>,
     );
     expect(markup).toContain(`href="${href}"`);
+    expect(markup).not.toMatch(/ph-no-capture|ph-mask/);
     expect(markup).toMatch(/<h1 aria-live="polite"[^>]*>error\./);
     expect(markup).not.toMatch(/<h1[^>]*role=/);
     expect(markup).toContain(`error.${issue}</h1>`);

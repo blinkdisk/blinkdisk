@@ -95,7 +95,7 @@ function RestoreRow({
   const time = new Date(restore.finishedAt ?? restore.startedAt);
   const progress = percent(restore);
   return (
-    <li className="ph-no-capture ph-mask flex items-start gap-2.5 px-4 py-4">
+    <li className="flex items-start gap-2.5 px-4 py-4">
       <RestoreIcon restore={restore} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
@@ -122,14 +122,17 @@ function RestoreRow({
           )}
         </div>
         <p className="mt-1 truncate text-[13px]" title={label}>
-          {label || items}
+          {label ? <span className="ph-mask">{label}</span> : items}
           {vaultName && (
-            <span className="text-muted-foreground"> · {vaultName}</span>
+            <span className="text-muted-foreground">
+              {" "}
+              · <span className="ph-mask">{vaultName}</span>
+            </span>
           )}
         </p>
         {destination && (
           <p
-            className="text-muted-foreground mt-1 truncate text-xs select-text"
+            className="ph-mask text-muted-foreground mt-1 truncate text-xs select-text"
             title={destination}
             dir="auto"
           >
@@ -210,7 +213,7 @@ export function SidebarRestores({
     if (active.length === 1 || restores.length === 1)
       return {
         title: t(`status.${first.status}`),
-        detail,
+        detail: detail && <span className="ph-mask">{detail}</span>,
         progress: percent(first),
       };
     return {
@@ -229,7 +232,7 @@ export function SidebarRestores({
         aria-label={t("show", { status: summary })}
         title={collapsed ? summary : undefined}
         className={cn(
-          "ph-no-capture ph-mask hover:bg-foreground/5 data-popup-open:bg-foreground/5 flex shrink-0 items-center rounded-[10px] text-left transition-colors",
+          "hover:bg-foreground/5 data-popup-open:bg-foreground/5 flex shrink-0 items-center rounded-[10px] text-left transition-colors",
           collapsed
             ? "size-8 justify-center"
             : "surface w-full gap-2.5 px-2.5 py-2.5 compact:py-1.5",
@@ -273,7 +276,7 @@ export function SidebarRestores({
         align={collapsed ? "start" : "end"}
         sideOffset={10}
         aria-label={t("title")}
-        className="ph-no-capture ph-mask max-h-[min(34rem,calc(100dvh_-_3.5rem))] w-[25rem] max-w-[calc(100vw-4rem)] gap-0 overflow-hidden rounded-2xl p-0 shadow-lg"
+        className="max-h-[min(34rem,calc(100dvh_-_3.5rem))] w-[25rem] max-w-[calc(100vw-4rem)] gap-0 overflow-hidden rounded-2xl p-0 shadow-lg"
       >
         <div className="flex h-13 shrink-0 items-center justify-between border-b px-5">
           <h2

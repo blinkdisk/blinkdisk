@@ -33,6 +33,9 @@ describe("CloudBlink size comparison", () => {
       <BackupFit vaults={vaults} space={trial} onShowPlan={show} />,
     );
     expect(check).toHaveBeenCalledWith([vaults[0]], { watch: false });
+    expect(html).not.toContain("ph-no-capture");
+    expect(html).toMatch(/<span[^>]*ph-mask[^>]*>Studio<\/span>/);
+    expect(html).not.toMatch(/<(div|button)[^>]*ph-mask/);
     expect(html).toContain("trial 120 GB 100 GB");
     expect(html).toContain("over 20 GB");
     expect(html).toContain("withUsage 80 GB 40 GB");

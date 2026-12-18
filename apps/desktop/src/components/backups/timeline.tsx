@@ -196,17 +196,21 @@ function BackupRow({
   }
 
   const actionClassName =
-    "ph-no-capture ph-mask text-muted-foreground group-hover:text-accent-foreground focus-visible:text-accent-foreground after:absolute after:inset-0 flex shrink-0 items-center gap-2 px-2 py-2 text-[13px] font-medium outline-none transition-colors focus-visible:after:ring-ring focus-visible:after:ring-2 focus-visible:after:ring-inset";
+    "text-muted-foreground group-hover:text-accent-foreground focus-visible:text-accent-foreground after:absolute after:inset-0 flex shrink-0 items-center gap-2 px-2 py-2 text-[13px] font-medium outline-none transition-colors focus-visible:after:ring-ring focus-visible:after:ring-2 focus-visible:after:ring-inset";
 
   return (
-    <li className="ph-no-capture ph-mask group hover:bg-card-hover relative flex min-h-17 items-center gap-3 py-3 pr-3 pl-5 text-sm transition-colors compact:min-h-15 compact:py-2.5">
+    <li className="group hover:bg-card-hover relative flex min-h-17 items-center gap-3 py-3 pr-3 pl-5 text-sm transition-colors compact:min-h-15 compact:py-2.5">
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <p
-            className="ph-no-capture ph-mask truncate font-semibold"
+            className="truncate font-semibold"
             title={backup.description || date}
           >
-            {backup.description || time}
+            {backup.description ? (
+              <span className="ph-mask">{backup.description}</span>
+            ) : (
+              time
+            )}
           </p>
           {backup.pins.map((pin) => (
             <PinBadge key={pin} pin={pin} size="sm" />
@@ -265,13 +269,13 @@ function BackupRow({
               size="icon-sm"
               variant="ghost"
               aria-label={t("actions", { date })}
-              className="ph-no-capture ph-mask text-muted-foreground hover:text-foreground"
+              className="text-muted-foreground hover:text-foreground"
             >
               <EllipsisIcon className="size-4.5" />
             </Button>
           }
         />
-        <DropdownMenuContent className="ph-no-capture ph-mask w-48" align="end">
+        <DropdownMenuContent className="w-48" align="end">
           {backup.id && backup.rootID && (
             <>
               {isFile ? (
@@ -285,7 +289,7 @@ function BackupRow({
               ) : (
                 <DropdownMenuItem
                   render={
-                    <Link {...linkProps} className="ph-no-capture ph-mask">
+                    <Link {...linkProps}>
                       <FileSearchIcon />
                       {t("dropdown.browse")}
                     </Link>

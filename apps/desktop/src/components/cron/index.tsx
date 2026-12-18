@@ -123,19 +123,17 @@ export function Cron(props: CronProps) {
 
   if (!selection) {
     return (
-      <div className="ph-no-capture ph-mask min-w-0 text-[13px]">
+      <div className="min-w-0 text-[13px]">
         <p className="text-muted-foreground">
           {t("policy:schedule.cron.unsupported")}
         </p>
-        <code className="wrap-anywhere">{value}</code>
+        <code className="ph-mask wrap-anywhere">{value}</code>
       </div>
     );
   }
 
   return (
-    <div
-      className={cn("ph-no-capture ph-mask flex flex-wrap gap-2", className)}
-    >
+    <div className={cn("flex flex-wrap gap-2", className)}>
       {allowedDropdowns.includes("period") && (
         <Period
           value={periodForRender}
