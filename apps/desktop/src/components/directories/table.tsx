@@ -139,7 +139,7 @@ export function DirectoryTable({
             onCheckedChange={(value) => row.toggleSelected(value)}
             disabled={!row.getCanSelect()}
             aria-label={t("select", { name: row.original.name })}
-            className="ph-no-capture ph-mask border-muted-foreground/35"
+            className="border-muted-foreground/35"
             preventPropagation
           />
         ),
@@ -305,7 +305,7 @@ export function DirectoryTable({
               ref={search}
               aria-label={t("search.placeholder")}
               placeholder={t("search.placeholder")}
-              className="ph-no-capture ph-mask h-9 w-55 pr-9 pl-9 md:text-[13px]"
+              className="h-9 w-55 pr-9 pl-9 md:text-[13px]"
               value={query}
               disabled={!items?.length}
               onChange={(event) => setQuery(event.target.value)}
@@ -359,7 +359,7 @@ export function DirectoryTable({
           </DropdownMenu>
         </div>
       </div>
-      <div className="ph-no-capture ph-mask surface flex min-h-44 flex-1 flex-col overflow-hidden">
+      <div className="surface flex min-h-44 flex-1 flex-col overflow-hidden">
         {!items ? (
           <div className="space-y-4 overflow-hidden p-4">
             <Skeleton width="50%" />

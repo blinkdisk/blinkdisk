@@ -11,7 +11,7 @@ export function showErrorToast(error: unknown) {
   if (coreCode && toastForCode(coreCode)) return;
 
   if (error instanceof Error && error.message) {
-    toast.error(error.message);
+    toast.error(error.message, { className: "ph-mask" });
     return;
   }
 

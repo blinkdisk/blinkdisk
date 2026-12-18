@@ -348,13 +348,12 @@ export function useCreateVault(
       logsnag({
         icon: "🔒",
         title: "Vault created",
-        description: `(${provider.type}) ${values.name} just got created.`,
+        description: `(${provider.type}) Vault created.`,
         channel: "vaults",
       });
 
       posthog.capture("vault_create", {
         provider: provider.type,
-        name: values.name,
         vaultId,
       });
 

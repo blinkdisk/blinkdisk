@@ -91,6 +91,12 @@
     "title": "Backup engine did not start",
     "description": "The backup engine did not start in time. Please try again or restart the app."
   },
+  "ACCOUNT_SESSION_UNAVAILABLE": {
+    "title": "Reconnect your account",
+    "description": "BlinkDisk can’t read your saved sign-in. Unlock your system keychain and try again, or sign in again with the same account.",
+    "signIn": "Sign in again",
+    "differentAccount": "You signed in to a different account. To reconnect, sign in with the original account."
+  },
   "ACCOUNT_SYNC_FAILED": {
     "title": "Could not sync your account",
     "description": "Please try again. If this keeps happening, contact support@blinkdisk.com."

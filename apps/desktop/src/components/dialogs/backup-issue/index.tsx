@@ -107,7 +107,7 @@ export function BackupIssueDialog({
       <DialogContent
         initialFocus={doneRef}
         finalFocus={finalFocus}
-        className="ph-no-capture ph-mask flex max-h-[85vh] w-152 flex-col gap-0 overflow-hidden p-0"
+        className="flex max-h-[85vh] w-152 flex-col gap-0 overflow-hidden p-0"
       >
         <DialogHeader className="shrink-0 flex-row gap-4 p-6 pr-14">
           <div
@@ -129,7 +129,7 @@ export function BackupIssueDialog({
               <span className="flex min-w-0 items-center gap-1.5">
                 <SourceIcon className="size-3.5 shrink-0" />
                 <span
-                  className="ph-no-capture ph-mask truncate select-text"
+                  className="ph-mask truncate select-text"
                   title={source.source.path}
                 >
                   {source.source.path}
@@ -151,7 +151,7 @@ export function BackupIssueDialog({
               <h3 className="text-muted-foreground text-xs font-medium">
                 {t("error")}
               </h3>
-              <pre className="ph-no-capture ph-mask bg-muted/60 rounded-lg border p-3.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-text">
+              <pre className="ph-mask bg-muted/60 rounded-lg border p-3.5 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap select-text">
                 {issue.message}
               </pre>
             </section>
@@ -168,7 +168,7 @@ export function BackupIssueDialog({
                 </span>
               </div>
               <div className="bg-card overflow-hidden rounded-xl border">
-                <ul className="ph-no-capture ph-mask divide-border divide-y select-text">
+                <ul className="divide-border divide-y select-text">
                   {details.entries.map((entry, index) => {
                     const { name, folder } = splitPath(entry.path);
                     return (
@@ -184,16 +184,18 @@ export function BackupIssueDialog({
                             className="flex min-w-0 items-baseline gap-2"
                             title={entry.path}
                           >
-                            <span className="truncate font-medium">{name}</span>
+                            <span className="ph-mask truncate font-medium">
+                              {name}
+                            </span>
                             {folder && (
-                              <span className="text-muted-foreground min-w-0 truncate text-xs">
+                              <span className="ph-mask text-muted-foreground min-w-0 truncate text-xs">
                                 {folder}
                               </span>
                             )}
                           </p>
                           <p
                             className={cn(
-                              "text-xs leading-relaxed break-words",
+                              "ph-mask text-xs leading-relaxed break-words",
                               partial
                                 ? "text-amber-700 dark:text-amber-500"
                                 : "text-destructive",
@@ -248,7 +250,6 @@ export function BackupIssueDialog({
             )}
             <div className="ml-auto flex gap-2">
               <Button
-                className="ph-no-capture ph-mask"
                 aria-describedby={copyHintId}
                 variant="secondary"
                 size="sm"

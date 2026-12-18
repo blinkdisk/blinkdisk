@@ -21,7 +21,10 @@ vi.mock("@desktop/hooks/use-account-id", () => ({
   useAccountId: () => ({ accountId: "account" }),
 }));
 vi.mock("@blinkdisk/hooks/use-app-translation", () => ({
-  useAppTranslation: () => ({ t: (key: string) => key }),
+  useAppTranslation: () => ({
+    t: (key: string, values?: { name?: string }) =>
+      values?.name ? `${key} ${values.name}` : key,
+  }),
 }));
 vi.mock("@desktop/lib/db", () => ({
   getVaultCollection: () => ({ find: () => ({ fetch: () => [] }) }),
@@ -55,7 +58,7 @@ it.each([
   "S3_COMPATIBLE",
   "SFTP",
   "WEBDAV",
-] as const)("reuses the masked %s form without probing on mount", (provider) => {
+] as const)("keeps %s form controls visible without probing on mount", (provider) => {
   const client = new QueryClient();
   const markup = renderToStaticMarkup(
     <QueryClientProvider client={client}>
@@ -67,7 +70,9 @@ it.each([
       />
     </QueryClientProvider>,
   );
-  expect(markup).toContain("ph-no-capture ph-mask");
+  expect(markup).not.toMatch(
+    /<(?:form|label|button)[^>]*ph-(?:no-capture|mask)/,
+  );
   expect(markup).toContain("createDialog.config.import.submit");
   if (provider.endsWith("_DRIVE")) {
     expect(markup).toContain("vault:createDialog.config.import.label");
@@ -107,6 +112,18 @@ it("renders an inline empty-location explanation without a create action", () =>
   expect(markup).not.toContain("<button");
 });
 
+it("masks private validation details and keeps the alert title visible", () => {
+  const markup = renderToStaticMarkup(
+    <CreateVaultAlerts
+      issue={{ code: "VAULT_VALIDATION_FAILED", message: "/private/backups" }}
+    />,
+  );
+  expect(markup).not.toContain("ph-no-capture");
+  expect(markup.match(/ph-mask/g)).toHaveLength(1);
+  expect(markup).toMatch(/<div[^>]*ph-mask[^>]*>\/private\/backups<\/div>/);
+  expect(markup).toContain(">title<");
+});
+
 it("opens only the matched vault without submitting the storage form again", () => {
   const markup = renderToStaticMarkup(
     <StorageForm
@@ -124,7 +141,9 @@ it("opens only the matched vault without submitting the storage form again", () 
   );
   expect(markup).toContain('type="button"');
   expect(markup).not.toContain('type="submit"');
-  expect(markup).toContain("ph-no-capture ph-mask");
+  expect(markup).not.toContain("ph-no-capture");
+  expect(markup.match(/ph-mask/g)).toHaveLength(1);
+  expect(markup).toContain('<span class="ph-mask">description Archive</span>');
   openVault?.();
   expect(onOpenExisting).toHaveBeenCalledExactlyOnceWith("vlt_example");
   expect(validate).not.toHaveBeenCalled();

@@ -3,6 +3,7 @@ import { getPlanPrice } from "@desktop/components/subscriptions/price";
 import { useSpace } from "@desktop/hooks/queries/use-space";
 import { useSubscription } from "@desktop/hooks/queries/use-subscription";
 import { useAccountId } from "@desktop/hooks/use-account-id";
+import { isSessionUnavailable } from "@desktop/lib/account-query";
 import {
   type CloudBlinkSpace,
   resolveCloudBlinkSpace,
@@ -37,6 +38,9 @@ export function useCloudBlinkPlan(refetchInterval?: number) {
   const { isOnlineAccount } = useAccountId();
   const spaceQuery = useSpace();
   const subscriptionQuery = useSubscription({ refetchInterval });
+  const sessionUnavailable =
+    isSessionUnavailable(spaceQuery.error) ||
+    isSessionUnavailable(subscriptionQuery.error);
   // A failed refetch may still return the previous successful result.
   const subscription = subscriptionQuery.error
     ? undefined
@@ -48,10 +52,13 @@ export function useCloudBlinkPlan(refetchInterval?: number) {
         ? undefined
         : spaceQuery.data,
   );
-  const availability = isOnlineAccount
-    ? getPlanAvailability(space, subscription)
-    : "start";
+  const availability = sessionUnavailable
+    ? "unavailable"
+    : isOnlineAccount
+      ? getPlanAvailability(space, subscription)
+      : "start";
   return {
+    sessionUnavailable,
     availability,
     isOnlineAccount,
     subscription,

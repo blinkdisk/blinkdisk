@@ -3,7 +3,6 @@ import { DeleteSourceDialog } from "@desktop/components/dialogs/delete-source";
 import { DeleteVaultDialog } from "@desktop/components/dialogs/delete-vault";
 import { EditExclusionDialog } from "@desktop/components/dialogs/edit-exclusion";
 import { TaskDialog } from "@desktop/components/dialogs/task";
-import { SourceDropzone } from "@desktop/components/sources/dropzone";
 import { VaultFailed } from "@desktop/components/vaults/failed";
 import { Setup } from "@desktop/components/vaults/setup";
 import { VaultStarting } from "@desktop/components/vaults/starting";
@@ -48,8 +47,6 @@ function RouteComponent() {
         <Setup />
       ) : (
         <>
-          <SourceDropzone />
-
           <CreateSourceDialog />
           <DeleteSourceDialog />
           <EditExclusionDialog />

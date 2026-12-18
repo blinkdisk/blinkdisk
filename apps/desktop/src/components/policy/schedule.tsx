@@ -142,8 +142,7 @@ export function ScheduleSettings({
                       innerClassName:
                         "flex-row flex-wrap items-center justify-between gap-2",
                     }}
-                    triggerClassName="ph-no-capture ph-mask w-56 data-[size=default]:h-10"
-                    contentClassName="ph-no-capture ph-mask"
+                    triggerClassName="w-56 data-[size=default]:h-10"
                     placeholder={t("interval.placeholder")}
                     items={intervalItems}
                   />
@@ -253,7 +252,7 @@ function CronEditor({ label, form }: CronEditorProps) {
                       size="icon-sm"
                       aria-label={t("cron.remove")}
                       title={t("cron.remove")}
-                      className="ph-no-capture text-muted-foreground hover:text-destructive"
+                      className="text-muted-foreground hover:text-destructive"
                       onClick={() => {
                         field.removeValue(index);
                       }}

@@ -32,7 +32,12 @@ vi.mock("@blinkdisk/ui/button", () => ({
 vi.mock("@blinkdisk/ui/dropdown-menu", () => ({
   DropdownMenu: ({ children }: PropsWithChildren) => children,
   DropdownMenuTrigger: ({ render }: { render: ReactNode }) => render,
-  DropdownMenuContent: ({ children }: PropsWithChildren) => children,
+  DropdownMenuContent: ({
+    children,
+    className,
+  }: PropsWithChildren<{ className: string }>) => (
+    <div className={className}>{children}</div>
+  ),
   DropdownMenuItem: (props: Action) => {
     mocks.choices(props);
     return props.children;
@@ -79,6 +84,9 @@ it("lets people choose the destination before opening the dialog and keeps backu
   expect(html).toContain("lucide-plus");
   expect(html).not.toContain("lucide-chevron-down");
   expect(html).toMatch(/home.chooseVault.*USB.*Off-site/);
+  expect(html).not.toMatch(/ph-no-capture|<div[^>]*ph-mask/);
+  expect(html).toMatch(/<span[^>]*ph-mask[^>]*>USB<\/span>/);
+  expect(html).toMatch(/<span[^>]*ph-mask[^>]*>Off-site<\/span>/);
   expect(mocks.buttons.mock.calls[0]?.[0].variant).toBe("secondary");
   expect(mocks.navigate).not.toHaveBeenCalled();
   mocks.choices.mock.calls[1]?.[0].onClick();

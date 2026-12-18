@@ -4,6 +4,7 @@ import { systemErrorCodes } from "@blinkdisk/utils/error";
 const allowedCodes = new Set([
   ...systemErrorCodes,
   "ACCESS_DENIED",
+  "ACCOUNT_SESSION_UNAVAILABLE",
   "ACCOUNT_SYNC_FAILED",
   "ALREADY_CONNECTED",
   "ALREADY_INITIALIZED",

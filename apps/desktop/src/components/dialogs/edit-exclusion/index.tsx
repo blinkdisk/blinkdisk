@@ -105,7 +105,7 @@ export function EditExclusionDialog() {
       onOpenChange={setIsOpen}
       onClosed={() => form.reset()}
     >
-      <DialogContent className="ph-no-capture ph-mask w-120 compact:py-6">
+      <DialogContent className="w-120 compact:py-6">
         <DialogHeader className="pr-6">
           <DialogTitle>
             {t(options?.initialValue ? "title" : "addTitle")}
@@ -187,14 +187,17 @@ export function EditExclusionDialog() {
               >
                 {(field) => (
                   <field.Text
-                    className="ph-no-capture ph-mask"
                     aria-invalid={field.state.meta.errors.length > 0}
                     label={{
                       title: t("path.label"),
-                      containerClassName: "ph-no-capture ph-mask wrap-anywhere",
-                      description: root
-                        ? t("path.description", { root })
-                        : t("path.descriptionWithoutRoot"),
+                      containerClassName: "wrap-anywhere",
+                      description: root ? (
+                        <span className="ph-mask">
+                          {t("path.description", { root })}
+                        </span>
+                      ) : (
+                        t("path.descriptionWithoutRoot")
+                      ),
                     }}
                     placeholder={
                       root
@@ -211,7 +214,6 @@ export function EditExclusionDialog() {
                     type="button"
                     variant="secondary"
                     size="sm"
-                    className="ph-no-capture"
                     onClick={() => browse("folder")}
                   >
                     <FolderIcon />
@@ -221,7 +223,6 @@ export function EditExclusionDialog() {
                     type="button"
                     variant="secondary"
                     size="sm"
-                    className="ph-no-capture"
                     onClick={() => browse("file")}
                   >
                     <FileIcon />
@@ -241,8 +242,6 @@ export function EditExclusionDialog() {
                   <form.AppField name="matchType">
                     {(field) => (
                       <field.Select
-                        triggerClassName="ph-no-capture ph-mask"
-                        contentClassName="ph-no-capture ph-mask"
                         label={{
                           title: t("matchType.label"),
                           labelClassName: "sr-only",
@@ -289,7 +288,6 @@ export function EditExclusionDialog() {
                           title: t("pattern.label"),
                           labelClassName: "sr-only",
                         }}
-                        className="ph-no-capture ph-mask"
                         placeholder={t("pattern.placeholder")}
                         spellCheck={false}
                       />
@@ -310,7 +308,6 @@ export function EditExclusionDialog() {
                           type="button"
                           size="sm"
                           variant="secondary"
-                          className="ph-no-capture"
                           onClick={convertPatternToPath}
                         >
                           {t("pattern.pathHint.action")}
@@ -345,7 +342,6 @@ export function EditExclusionDialog() {
             >
               {(field) => (
                 <field.Text
-                  className="ph-no-capture ph-mask"
                   aria-invalid={field.state.meta.errors.length > 0}
                   label={{
                     title: t("extension.label"),
@@ -378,7 +374,7 @@ function PathRulePreview({ path, root }: { path: string; root: string }) {
   if ("error" in result) return null;
 
   return (
-    <p className="ph-no-capture ph-mask text-muted-foreground -mt-2 text-[13px] wrap-anywhere">
+    <p className="ph-mask text-muted-foreground -mt-2 text-[13px] wrap-anywhere">
       {t("preview", {
         path: formatRelativeExclusionPath(result.path, root),
       })}

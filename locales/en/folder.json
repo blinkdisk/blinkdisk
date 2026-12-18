@@ -71,6 +71,10 @@
   "dropzone": {
     "title": "Drop one file or folder",
     "multiple": "Drop files and folders",
+    "choose": "Choose a vault next, then review what to back up.",
+    "review_one": "You’ll review this item before adding it.",
+    "review_other": "You’ll review all {{count}} items before adding them to the selected vault.",
+    "empty": "Create a vault first, then drop your files and folders here again.",
     "checking": "Checking your selection…",
     "cancel": "Press Esc to cancel.",
     "description": "Review each item before adding it to “{{vault}}”."

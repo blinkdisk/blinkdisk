@@ -18,14 +18,14 @@ export function BackupPreview({ backup, source }: BackupPreviewProps) {
   });
 
   return (
-    <div className="ph-no-capture ph-mask flex min-w-0 items-center gap-3.5">
+    <div className="flex min-w-0 items-center gap-3.5">
       <SourceCard
         emoji={source.emoji}
         type={getBackupSourceType(backup, source)}
         size={3.5}
       />
       <div className="min-w-0">
-        <h1 className="page-title truncate" title={source.source.path}>
+        <h1 className="ph-mask page-title truncate" title={source.source.path}>
           {name}
         </h1>
         <div className="text-muted-foreground mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px]">
@@ -39,7 +39,7 @@ export function BackupPreview({ backup, source }: BackupPreviewProps) {
           </time>
           {backup.description && (
             <span className="min-w-0 truncate" title={backup.description}>
-              · {backup.description}
+              · <span className="ph-mask">{backup.description}</span>
             </span>
           )}
         </div>

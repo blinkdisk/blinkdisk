@@ -48,7 +48,7 @@ const LogEntry = memo(function LogEntry({ log }: { log: CoreTaskLogEntry }) {
       <span className="text-muted-foreground shrink-0 tabular-nums">
         {formatTimestamp(ts)}
       </span>
-      <span className="min-w-0 wrap-anywhere whitespace-pre-wrap">
+      <span className="ph-mask min-w-0 wrap-anywhere whitespace-pre-wrap">
         {mod && (
           <span className="text-accent-foreground font-medium">[{mod}] </span>
         )}
@@ -121,7 +121,7 @@ export function TaskDialog() {
       onOpenChange={setIsOpen}
       onClosed={() => setCopyStatus("idle")}
     >
-      <DialogContent className="ph-no-capture ph-mask flex h-160 w-178 max-w-[90vw] flex-col p-6">
+      <DialogContent className="flex h-160 w-178 max-w-[90vw] flex-col p-6">
         <DialogHeader className="shrink-0 pr-10">
           <div className="flex items-center gap-3">
             <DialogTitle className="min-w-0 truncate">
@@ -150,7 +150,8 @@ export function TaskDialog() {
           </div>
           <DialogDescription
             className={cn(
-              "ph-no-capture ph-mask max-h-22 overflow-auto text-[13px] leading-5 wrap-anywhere select-text",
+              "max-h-22 overflow-auto text-[13px] leading-5 wrap-anywhere select-text",
+              task?.description && "ph-mask",
               !task?.description && !isTaskLoading && "sr-only",
             )}
           >
@@ -161,11 +162,13 @@ export function TaskDialog() {
 
         {task &&
           (task.progressInfo || task.errorMessage || counters.length > 0) && (
-            <div className="ph-no-capture ph-mask mt-3 max-h-32 shrink-0 space-y-3 overflow-y-auto text-[13px] wrap-anywhere select-text">
+            <div className="mt-3 max-h-32 shrink-0 space-y-3 overflow-y-auto text-[13px] wrap-anywhere select-text">
               {task.errorMessage && (
-                <p className="text-destructive">{task.errorMessage}</p>
+                <p className="ph-mask text-destructive">{task.errorMessage}</p>
               )}
-              {task.progressInfo && <p>{task.progressInfo}</p>}
+              {task.progressInfo && (
+                <p className="ph-mask">{task.progressInfo}</p>
+              )}
               {counters.length > 0 && (
                 <dl className="flex flex-wrap gap-x-6 gap-y-2">
                   {counters.map(([key, value]) => (
@@ -192,7 +195,7 @@ export function TaskDialog() {
               <Button
                 size="sm"
                 variant="ghost"
-                className="ph-no-capture ph-mask h-8 shrink-0 px-2 text-xs"
+                className="h-8 shrink-0 px-2 text-xs"
                 aria-describedby={copyHintId}
                 onClick={copyLogs}
               >
@@ -227,7 +230,7 @@ export function TaskDialog() {
               )}
             </div>
           ) : (
-            <ol className="ph-no-capture ph-mask divide-y select-text">
+            <ol className="divide-y select-text">
               {logs.map((log, index) => (
                 <LogEntry key={index} log={log} />
               ))}

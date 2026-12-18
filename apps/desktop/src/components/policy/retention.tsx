@@ -28,7 +28,7 @@ export function RetentionSettings({ form }: { form: PolicyForm }) {
             {(field) => (
               <PolicyField>
                 <field.Counter
-                  className="ph-no-capture ph-mask h-9 tabular-nums"
+                  className="h-9 tabular-nums"
                   min={0}
                   increaseLabel={t("increase", {
                     setting: t(`${period}.label`),

@@ -84,7 +84,7 @@ function VaultSetup({ vault }: { vault: VaultItem }) {
         <h1 className="page-title mt-5 text-center" aria-live="polite">
           {t(showConfig ? "config.title" : "title")}
         </h1>
-        <p className="text-muted-foreground mt-2 max-w-92 text-balance text-center text-sm leading-5 [overflow-wrap:anywhere]">
+        <p className="ph-mask text-muted-foreground mt-2 max-w-92 text-balance text-center text-sm leading-5 [overflow-wrap:anywhere]">
           {t(showConfig ? "config.description" : "description", {
             name: vault.name,
             provider: t(`vault:providers.${provider}.name`),

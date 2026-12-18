@@ -88,7 +88,7 @@ function PasswordForm({
               return;
             form.handleSubmit(e);
           }}
-          className="ph-no-capture ph-mask compact:grid-cols-2 compact:gap-3 grid grid-cols-1 gap-4"
+          className="compact:grid-cols-2 compact:gap-3 grid grid-cols-1 gap-4"
         >
           <div className="flex flex-col gap-2">
             <form.AppField
@@ -98,7 +98,6 @@ function PasswordForm({
               {(field) => (
                 <field.Password
                   disabled={creating}
-                  className="ph-no-capture ph-mask"
                   autoFocus
                   label={{ title: t("password.label") }}
                   placeholder={t("password.placeholder")}
@@ -120,7 +119,6 @@ function PasswordForm({
             {(field) => (
               <field.Password
                 disabled={creating}
-                className="ph-no-capture ph-mask"
                 label={{ title: t("confirmPassword.label") }}
                 placeholder={t("confirmPassword.placeholder")}
               />

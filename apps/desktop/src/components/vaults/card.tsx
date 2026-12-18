@@ -71,7 +71,7 @@ export function VaultCard({ vault, health, unavailable }: VaultCardProps) {
       to="/$accountId/$vaultId"
       from="/$accountId"
       params={{ vaultId: vault.id }}
-      className="ph-no-capture surface group flex min-w-0 flex-col gap-3.5 p-[clamp(1rem,1.5vw,1.25rem)] transition-[box-shadow,border-color] hover:border-primary/35 hover:shadow-md compact:p-4"
+      className="surface group flex min-w-0 flex-col gap-3.5 p-[clamp(1rem,1.5vw,1.25rem)] transition-[box-shadow,border-color] hover:border-primary/35 hover:shadow-md compact:p-4"
     >
       <div className="flex items-center gap-3">
         <ProviderArt
@@ -80,7 +80,7 @@ export function VaultCard({ vault, health, unavailable }: VaultCardProps) {
         />
         <div className="min-w-0 flex-1">
           <h3
-            className="ph-no-capture truncate text-[17px] font-semibold tracking-[-0.03em]"
+            className="ph-mask truncate text-[17px] font-semibold tracking-[-0.03em]"
             title={vault.name}
           >
             {vault.name}

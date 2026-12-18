@@ -85,6 +85,14 @@ export function ImportVaultProviders({
   const viewVaults = () => setOptions({ step: "CLOUD_VAULTS" });
   const signIn = () => openAuthDialog("login", "cloudblink-import");
 
+  function accountDescription(
+    key: "checking" | "failed" | "empty" | "linked" | "openHint",
+    count?: number,
+  ) {
+    const text = t(key, { account, count });
+    return identity ? <span className="ph-mask">{text}</span> : text;
+  }
+
   function cloudOption(): CreateVaultProvidersProps["cloudBlink"] {
     if (!isOnlineAccount)
       return accounts.length
@@ -99,10 +107,13 @@ export function ImportVaultProviders({
             onSelect: signIn,
           };
     if (checking)
-      return { description: t("checking", { account }), label: t("syncing") };
+      return {
+        description: accountDescription("checking"),
+        label: t("syncing"),
+      };
     if (sync.isError)
       return {
-        description: t("failed", { account }),
+        description: accountDescription("failed"),
         label: t("retry"),
         onSelect: () => {
           viewVaults();
@@ -111,12 +122,12 @@ export function ImportVaultProviders({
       };
     if (!cloudVaults.length)
       return {
-        description: t("empty", { account }),
+        description: accountDescription("empty"),
         label: t("switch"),
         onSelect: chooseAccount,
       };
     return {
-      description: t("linked", { account, count: cloudVaults.length }),
+      description: accountDescription("linked", cloudVaults.length),
       label: t("view"),
       onSelect: viewVaults,
     };
@@ -137,10 +148,10 @@ export function ImportVaultProviders({
   function description() {
     if (connecting) return t("connecting");
     if (choosing) return t("chooseHint");
-    if (checking) return t("checking", { account });
-    if (sync.isError) return t("failed", { account });
-    if (!cloudVaults.length) return t("empty", { account });
-    return identity ? t("openHint", { account }) : t("open");
+    if (checking) return accountDescription("checking");
+    if (sync.isError) return accountDescription("failed");
+    if (!cloudVaults.length) return accountDescription("empty");
+    return identity ? accountDescription("openHint") : t("open");
   }
 
   return (
@@ -196,7 +207,7 @@ export function ImportVaultProviders({
                 <VaultIcon className="size-5" />
               </span>
               <span className="grid min-w-0 flex-1 gap-0.5">
-                <span className="truncate font-medium">{name}</span>
+                <span className="ph-mask truncate font-medium">{name}</span>
                 <span className="text-muted-foreground text-xs">
                   {t("created", {
                     date: new Date(createdAt).toLocaleDateString(language, {

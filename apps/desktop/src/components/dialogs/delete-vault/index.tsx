@@ -85,7 +85,7 @@ export function DeleteVaultDialog() {
         ) : null}
         {vault && (
           <DynamicField
-            labelClassName="[overflow-wrap:anywhere]"
+            labelClassName="ph-mask [overflow-wrap:anywhere]"
             name="confirm"
             title={t("confirm.label", { vaultName: vault.name })}
             errors={

@@ -34,7 +34,7 @@ export function SourceIconPicker({
         disabled={locked}
         title={t("change")}
         aria-label={t("change")}
-        className="ph-no-capture ph-mask group focus-visible:ring-ring relative shrink-0 rounded-xl p-1 outline-none focus-visible:ring-2"
+        className="group focus-visible:ring-ring relative shrink-0 rounded-xl p-1 outline-none focus-visible:ring-2"
       >
         <SourceCard emoji={emoji} type={type} size={3.25} />
         <span className="bg-secondary text-muted-foreground group-hover:text-accent-foreground group-hover:border-primary/40 absolute right-0 bottom-0 flex size-5.5 items-center justify-center rounded-full border shadow-sm transition-colors">

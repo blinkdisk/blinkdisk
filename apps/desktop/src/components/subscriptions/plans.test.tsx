@@ -132,6 +132,17 @@ describe("CloudBlink plans", () => {
     state.checkoutPending = false;
   });
 
+  it("offers sign-in instead of a network error or checkout for an unreadable saved session", () => {
+    state.spaceError = { code: "ACCOUNT_SESSION_UNAVAILABLE" };
+    state.space = { used: 0, capacity: 100_000_000_000 };
+    const markup = renderCloudBlink();
+    expect(markup).toContain("signIn");
+    expect(markup).toContain("cloudblink:page.retry");
+    expect(markup).not.toContain("loadError");
+    expect(markup).not.toContain("plan.upgrade");
+    expect(markup).not.toContain("newAccountTrial");
+  });
+
   it.each([
     { hasAccounts: false, action: "signIn" },
     { hasAccounts: true, action: "chooseAccount" },

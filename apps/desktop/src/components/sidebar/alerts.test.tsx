@@ -23,11 +23,10 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
-it("blocks the sidebar storage amount and usage bar from replay", () => {
+it("keeps the sidebar storage amount and usage bar visible in replay", () => {
   const markup = renderToStaticMarkup(<StorageCard />);
-  expect(markup).toMatch(
-    /<a[^>]*ph-no-capture ph-mask[^>]*>.*width:25%.*>amount<.*<\/a>/,
-  );
+  expect(markup).toMatch(/<a[^>]*>.*width:25%.*>amount<.*<\/a>/);
+  expect(markup).not.toMatch(/ph-no-capture|ph-mask/);
 });
 
 it.each([
@@ -44,6 +43,6 @@ it.each([
       trialEndsAt={new Date(100)}
     />,
   );
-  expect(markup).toMatch(/<div[^>]*ph-no-capture ph-mask/);
+  expect(markup).not.toMatch(/ph-no-capture|ph-mask/);
   expect(markup).toContain(`data-button-variant="${variant}"`);
 });

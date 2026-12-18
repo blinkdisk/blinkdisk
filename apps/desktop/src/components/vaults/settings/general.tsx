@@ -131,7 +131,7 @@ function VaultNameEditor({ name }: { name: string }) {
                 }}
                 maxLength={30}
                 placeholder={t("name.placeholder")}
-                className="ph-no-capture w-72"
+                className="w-72"
               />
             )}
           </form.AppField>

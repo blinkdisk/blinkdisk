@@ -73,7 +73,7 @@ export function DirectoryItemRow({ row, virtualRow }: DirectoryItemRowProps) {
         transform: `translateY(${virtualRow.start}px)`,
         height: virtualRow.size,
       }}
-      className="ph-no-capture ph-mask source-row group hover:bg-card-hover data-[state=selected]:bg-accent absolute flex w-full cursor-default"
+      className="source-row group hover:bg-card-hover data-[state=selected]:bg-accent absolute flex w-full cursor-default"
     >
       {row.getVisibleCells().map((cell) => (
         <TableCell
@@ -85,6 +85,7 @@ export function DirectoryItemRow({ row, virtualRow }: DirectoryItemRowProps) {
             cell.column.id === "name" &&
               "text-foreground min-w-0 flex-1 text-sm font-medium",
             cell.column.id === "select" && "pl-4",
+            ["mode", "uid", "gid"].includes(cell.column.id) && "ph-mask",
           )}
         >
           {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -94,7 +95,7 @@ export function DirectoryItemRow({ row, virtualRow }: DirectoryItemRowProps) {
         <button
           data-directory-action=""
           type="button"
-          className="ph-no-capture ph-mask text-muted-foreground group-hover:text-accent-foreground hover:bg-foreground/5 focus-visible:text-accent-foreground grid size-8 shrink-0 place-items-center rounded-lg transition-colors"
+          className="text-muted-foreground group-hover:text-accent-foreground hover:bg-foreground/5 focus-visible:text-accent-foreground grid size-8 shrink-0 place-items-center rounded-lg transition-colors"
           title={action}
           aria-label={action}
           disabled={isPending || !item.objectId}

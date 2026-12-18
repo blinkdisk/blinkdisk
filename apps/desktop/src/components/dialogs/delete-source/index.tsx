@@ -32,7 +32,7 @@ export function DeleteSourceDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="ph-no-capture ph-mask w-120">
+      <DialogContent className="w-120">
         <DialogHeader className="pr-5">
           <DialogTitle>{t(`title.${typeKey}`)}</DialogTitle>
           <DialogDescription className="leading-relaxed">
@@ -40,13 +40,13 @@ export function DeleteSourceDialog() {
           </DialogDescription>
         </DialogHeader>
         {source ? (
-          <div className="ph-no-capture bg-muted mt-4 flex min-w-0 items-center gap-3 rounded-xl px-4 py-3">
+          <div className="bg-muted mt-4 flex min-w-0 items-center gap-3 rounded-xl px-4 py-3">
             <SourceCard type={source.type} emoji={source.emoji} size={2.75} />
             <div className="min-w-0">
-              <p className="text-sm font-semibold wrap-anywhere">
+              <p className="ph-mask text-sm font-semibold wrap-anywhere">
                 {source.name || source.source.path}
               </p>
-              <p className="text-muted-foreground mt-0.5 text-[13px] wrap-anywhere">
+              <p className="ph-mask text-muted-foreground mt-0.5 text-[13px] wrap-anywhere">
                 {source.source.userName}@{source.source.host}
                 {source.name ? ` · ${source.source.path}` : null}
               </p>

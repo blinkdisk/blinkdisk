@@ -19,6 +19,7 @@ export type CustomErrorCode =
   | "CONFIG_NOT_FOUND"
   | "STORAGE_UNREACHABLE"
   | "VAULT_SERVER_UNAVAILABLE"
+  | "ACCOUNT_SESSION_UNAVAILABLE"
   | "ACCOUNT_SYNC_FAILED";
 
 // Only exact, known system codes may be sent to diagnostics or analytics.
@@ -42,6 +43,7 @@ export const systemErrorCodes = [
 export const VAULT_SERVER_UNAVAILABLE_MARKER = "VAULT_SERVER_UNAVAILABLE";
 export const VAULT_REQUEST_TIMEOUT_MARKER = "VAULT_REQUEST_TIMEOUT";
 export const ACCOUNT_SYNC_FAILED_MARKER = "ACCOUNT_SYNC_FAILED";
+export const ACCOUNT_SESSION_UNAVAILABLE_MARKER = "ACCOUNT_SESSION_UNAVAILABLE";
 
 export class CustomError extends Error {
   code: CustomErrorCode;
@@ -76,7 +78,10 @@ export function getErrorCode(error: unknown) {
   if ("code" in error && typeof error.code === "string") return error.code;
   const dataCode = "data" in error ? (error as ErrorDataCode).data?.code : null;
   if (typeof dataCode === "string") return dataCode;
-  if (extractErrorMessage(error).endsWith(ACCOUNT_SYNC_FAILED_MARKER))
+  const message = extractErrorMessage(error);
+  if (message.endsWith(ACCOUNT_SESSION_UNAVAILABLE_MARKER))
+    return ACCOUNT_SESSION_UNAVAILABLE_MARKER;
+  if (message.endsWith(ACCOUNT_SYNC_FAILED_MARKER))
     return ACCOUNT_SYNC_FAILED_MARKER;
 }
 

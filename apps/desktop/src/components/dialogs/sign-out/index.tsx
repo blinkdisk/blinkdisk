@@ -64,7 +64,7 @@ export function SignOutDialog() {
             {t("warning")}
           </DialogDescription>
         </DialogHeader>
-        <div className="ph-no-capture bg-muted min-w-0 rounded-xl px-4 py-3">
+        <div className="bg-muted min-w-0 rounded-xl px-4 py-3">
           <AccountPreview account={account} />
         </div>
         {pending > 0 ? <p className="text-sm">{t("pending")}</p> : null}

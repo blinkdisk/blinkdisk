@@ -179,10 +179,7 @@ export function VaultOverview({ vault }: VaultOverviewProps) {
       <div className="flex min-h-full flex-col gap-[clamp(1.5rem,3vh,2.25rem)] compact:gap-4">
         <header className="flex items-center justify-between gap-5">
           <div className="min-w-0">
-            <h1
-              className="page-title ph-no-capture truncate"
-              title={vault?.name}
-            >
+            <h1 className="page-title ph-mask truncate" title={vault?.name}>
               {vault?.name ?? <Skeleton width={180} />}
             </h1>
             <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-[13px]">
@@ -288,11 +285,15 @@ export function VaultOverview({ vault }: VaultOverviewProps) {
               allowBackupActions={!stale}
               actions={
                 localProfile && (
-                  <span className="ph-no-capture text-muted-foreground flex min-w-0 items-center gap-1.5 text-[13px]">
+                  <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-[13px]">
                     <MonitorIcon className="size-3.5 shrink-0" />
-                    <span className="truncate">{localProfile.deviceName}</span>
+                    <span className="ph-mask truncate">
+                      {localProfile.deviceName}
+                    </span>
                     <span className="mx-0.5">·</span>
-                    <span className="truncate">{localProfile.userName}</span>
+                    <span className="ph-mask truncate">
+                      {localProfile.userName}
+                    </span>
                   </span>
                 )
               }
@@ -398,11 +399,7 @@ function ProfileSelects({ profiles, value, onChange }: ProfileSelectsProps) {
   return (
     <DropdownMenu>
       <div className="relative">
-        <DropdownMenuTrigger
-          className={cn(
-            "ph-no-capture border-input bg-card hover:bg-card-hover flex h-9 w-56 select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border py-2 pl-3 pr-3 text-sm transition-colors focus:z-10",
-          )}
-        >
+        <DropdownMenuTrigger className="border-input bg-card hover:bg-card-hover flex h-9 w-56 select-none items-center justify-between gap-1.5 whitespace-nowrap rounded-lg border py-2 pl-3 pr-3 text-sm transition-colors focus:z-10">
           <div
             className={cn(
               "flex min-w-0 items-center gap-2.5",
@@ -410,7 +407,9 @@ function ProfileSelects({ profiles, value, onChange }: ProfileSelectsProps) {
             )}
           >
             <TriggerIcon className="size-4.25 shrink-0" />
-            <span className="truncate">{selectedLabel}</span>
+            <span className={cn("truncate", isFiltered && "ph-mask")}>
+              {selectedLabel}
+            </span>
           </div>
           {!isFiltered ? (
             <ChevronDownIcon className="text-muted-foreground pointer-events-none size-4 shrink-0" />
@@ -436,7 +435,7 @@ function ProfileSelects({ profiles, value, onChange }: ProfileSelectsProps) {
           </button>
         ) : null}
       </div>
-      <DropdownMenuContent align="end" className="ph-no-capture w-56">
+      <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuGroup>
           <DropdownMenuItem
             onClick={() => {
@@ -480,7 +479,7 @@ function ProfileSelects({ profiles, value, onChange }: ProfileSelectsProps) {
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <MonitorIcon className="size-4 shrink-0" />
-                    <span className="truncate">{device.hostName}</span>
+                    <span className="ph-mask truncate">{device.hostName}</span>
                   </span>
                   {isDeviceSelected ? (
                     <CheckIcon className="text-primary ml-auto size-4" />
@@ -506,7 +505,7 @@ function ProfileSelects({ profiles, value, onChange }: ProfileSelectsProps) {
                         >
                           <span className="flex min-w-0 items-center gap-2">
                             <UserIcon className="text-muted-foreground size-4 shrink-0" />
-                            <span className="truncate">{userName}</span>
+                            <span className="ph-mask truncate">{userName}</span>
                           </span>
                           {isUserSelected ? (
                             <CheckIcon className="text-primary ml-auto size-4" />

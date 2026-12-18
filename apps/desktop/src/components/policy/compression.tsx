@@ -89,7 +89,6 @@ export function CompressionSettings({
               {(field) => (
                 <PolicyField>
                   <field.Filesize
-                    className="ph-no-capture ph-mask"
                     min={0}
                     step="any"
                     label={{
@@ -105,7 +104,6 @@ export function CompressionSettings({
               {(field) => (
                 <PolicyField>
                   <field.Filesize
-                    className="ph-no-capture ph-mask"
                     min={0}
                     step="any"
                     label={{
@@ -251,19 +249,12 @@ function AlgorithmSelector() {
             disabled={disabledContext}
             items={algorithms}
           >
-            <SelectTrigger
-              className="ph-no-capture ph-mask"
-              aria-label={t("algorithm.label")}
-            >
+            <SelectTrigger aria-label={t("algorithm.label")}>
               <SelectValue placeholder={t("algorithm.placeholder")} />
             </SelectTrigger>
-            <SelectContent className="ph-no-capture ph-mask max-h-64">
+            <SelectContent className="max-h-64">
               {algorithms.map((alg) => (
-                <SelectItem
-                  key={alg.value}
-                  value={alg.value}
-                  className="ph-no-capture"
-                >
+                <SelectItem key={alg.value} value={alg.value}>
                   {alg.label}
                 </SelectItem>
               ))}
@@ -332,7 +323,7 @@ function ExtensionListEditor({
                     size="icon-sm"
                     aria-label={t("removeExtension")}
                     title={t("removeExtension")}
-                    className="ph-no-capture text-muted-foreground hover:text-destructive mt-1"
+                    className="text-muted-foreground hover:text-destructive mt-1"
                     disabled={disabledContext}
                     onClick={() => {
                       field.removeValue(index);

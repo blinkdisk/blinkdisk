@@ -13,6 +13,7 @@ import { Button } from "@blinkdisk/ui/button";
 import { Progress } from "@blinkdisk/ui/progress";
 import { Skeleton } from "@blinkdisk/ui/skeleton";
 import { cn } from "@blinkdisk/utils/class";
+import { SessionRecovery } from "@desktop/components/accounts/session-recovery";
 import { Artwork } from "@desktop/components/artwork";
 import { CloudBlinkLogo } from "@desktop/components/icons/cloudblink";
 import { SubscriptionPlans } from "@desktop/components/subscriptions/plans";
@@ -56,6 +57,7 @@ function RouteComponent() {
   const { queryKeys } = useQueryKey();
   const {
     isOnlineAccount,
+    sessionUnavailable,
     availability,
     space,
     subscription,
@@ -119,7 +121,9 @@ function RouteComponent() {
           </div>
         </header>
 
-        {canStart ? (
+        {sessionUnavailable ? (
+          <SessionRecovery />
+        ) : canStart ? (
           <StartTrialSection
             onSeePlans={() => {
               plansHeading.current?.focus({ preventScroll: true });

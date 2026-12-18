@@ -55,13 +55,12 @@ function errorKey(error: unknown) {
   }
 }
 
-function vaultLocation(config: ProviderConfig, providerName: string) {
+function vaultLocation(config: ProviderConfig) {
   if ("path" in config) return config.path;
   if ("bucket" in config || "container" in config) {
     const root = "bucket" in config ? config.bucket : config.container;
     return config.prefix ? [root, config.prefix].join("/") : root;
   }
-  return providerName;
 }
 
 export function UnlockVault({
@@ -132,10 +131,10 @@ export function UnlockVault({
       </div>
     );
 
-  const location = vaultLocation(config, providerName);
+  const location = vaultLocation(config);
   return (
     <>
-      <DialogHeader className="ph-no-capture ph-mask flex-row items-center gap-3.5 pr-8">
+      <DialogHeader className="flex-row items-center gap-3.5 pr-8">
         <Artwork name="key" className="-ml-1 size-16 compact:size-14" />
         <div className="min-w-0">
           <DialogTitle
@@ -146,14 +145,20 @@ export function UnlockVault({
             {t("unlock")}
           </DialogTitle>
           <DialogDescription className="mt-1 flex min-w-0 items-center text-[13px]">
-            <span dir="rtl" className="truncate text-left" title={location}>
-              <bdi>{location}</bdi>
+            <span
+              dir="rtl"
+              className="truncate text-left"
+              title={location ?? providerName}
+            >
+              <bdi className={location ? "ph-mask" : undefined}>
+                {location ?? providerName}
+              </bdi>
             </span>
           </DialogDescription>
         </div>
       </DialogHeader>
       <form
-        className="ph-no-capture ph-mask flex min-w-0 shrink-0 flex-col gap-4 compact:gap-3.5"
+        className="flex min-w-0 shrink-0 flex-col gap-4 compact:gap-3.5"
         onSubmit={(event) => {
           event.preventDefault();
           if (!form.state.isSubmitting) void form.handleSubmit();

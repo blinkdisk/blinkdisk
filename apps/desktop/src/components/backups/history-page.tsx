@@ -30,7 +30,7 @@ export function HistoryPage({ source, backup, children }: HistoryPageProps) {
   const backToHistory = !!backup && !sourceUnavailable;
 
   return (
-    <div className="ph-no-capture ph-mask app-page flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div className="app-page flex min-h-0 flex-1 flex-col overflow-y-auto">
       <Link
         to={
           backToHistory
@@ -39,7 +39,7 @@ export function HistoryPage({ source, backup, children }: HistoryPageProps) {
         }
         from="/$accountId/$vaultId/$sourceId"
         search={preserveProfileSearch}
-        className="ph-no-capture ph-mask text-muted-foreground hover:text-foreground mb-4 inline-flex w-fit items-center gap-1.5 rounded-sm text-[13px] font-medium transition-colors compact:mb-3"
+        className="text-muted-foreground hover:text-foreground mb-4 inline-flex w-fit items-center gap-1.5 rounded-sm text-[13px] font-medium transition-colors compact:mb-3"
       >
         <ArrowLeftIcon className="size-3.5" />
         {backToHistory ? t("history") : t("back")}

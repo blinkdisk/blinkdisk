@@ -33,7 +33,11 @@ function RootComponent() {
   const theme = useTheme();
   const router = useRouter();
   const analytics = useMemo(
-    () => desktopAnalytics(() => router.state.matches.at(-1)?.fullPath ?? "/"),
+    () =>
+      desktopAnalytics(
+        () => router.state.matches.at(-1)?.fullPath ?? "/",
+        i18n.store.data,
+      ),
     [router],
   );
 
@@ -62,7 +66,6 @@ function RootComponent() {
               <SkeletonTheme dark={theme.dark}>
                 <Outlet />
                 <Toaster
-                  className="toaster group ph-no-capture ph-mask"
                   theme={theme.dark ? "dark" : "light"}
                   dark={theme.dark}
                 />

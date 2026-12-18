@@ -72,7 +72,7 @@ export function OnboardingFolders() {
           suggestionsFailed || folders?.length === 0 ? "empty" : "description",
         )}
       />
-      <OnboardingSection className="ph-no-capture ph-mask compact:mt-3.5 compact:gap-2.5 mt-6 grid grid-cols-2 gap-3">
+      <OnboardingSection className="compact:mt-3.5 compact:gap-2.5 mt-6 grid grid-cols-2 gap-3">
         {folders
           ? folders.map((folder) => (
               <FolderTile
@@ -94,7 +94,7 @@ export function OnboardingFolders() {
           variant="secondary"
           disabled={choosing || !folders}
           onClick={chooseFolder}
-          className="ph-no-capture ph-mask compact:h-10 col-span-full h-12 rounded-xl"
+          className="compact:h-10 col-span-full h-12 rounded-xl"
         >
           <FolderPlusIcon className="size-4" />
           {t("add")}
@@ -177,7 +177,7 @@ function FolderTile({ folder, size, isMeasuring, onToggle }: FolderTileProps) {
       htmlFor={id}
       title={folder.path}
       className={cn(
-        "group ph-no-capture ph-mask compact:h-15 has-focus-visible:ring-ring/50 flex h-[clamp(4rem,9vh,4.75rem)] min-w-0 items-center gap-2.5 rounded-xl border px-2.5 text-left transition-colors has-focus-visible:ring-3",
+        "group compact:h-15 has-focus-visible:ring-ring/50 flex h-[clamp(4rem,9vh,4.75rem)] min-w-0 items-center gap-2.5 rounded-xl border px-2.5 text-left transition-colors has-focus-visible:ring-3",
         folder.selected
           ? "bg-primary/5 border-primary/55"
           : "bg-card hover:bg-card-hover hover:border-foreground/25",
@@ -192,10 +192,10 @@ function FolderTile({ folder, size, isMeasuring, onToggle }: FolderTileProps) {
         )}
       />
       <span className="min-w-0 flex-1">
-        <span className="ph-no-capture ph-mask block truncate text-sm font-semibold">
+        <span className="ph-mask block truncate text-sm font-semibold">
           {folder.name}
         </span>
-        <span className="text-muted-foreground ph-no-capture ph-mask mt-0.5 block truncate text-xs tabular-nums">
+        <span className="text-muted-foreground mt-0.5 block truncate text-xs tabular-nums">
           {size === undefined
             ? t(isMeasuring ? "calculating" : "notMeasured")
             : size === null
@@ -207,7 +207,7 @@ function FolderTile({ folder, size, isMeasuring, onToggle }: FolderTileProps) {
         id={id}
         checked={folder.selected}
         onCheckedChange={onToggle}
-        className="ph-no-capture ph-mask size-4.5 rounded-[5px]"
+        className="size-4.5 rounded-[5px]"
       />
     </label>
   );

@@ -4,6 +4,10 @@ import { LOCAL_ACCOUNT_ID } from "@blinkdisk/constants/account";
 import { ZConfig, type ZConfigType } from "@blinkdisk/schemas/config";
 import { ZVault, type ZVaultType } from "@blinkdisk/schemas/vault";
 import { setupSignalDBMain } from "@blinkdisk/signaldb-electron/main";
+import {
+  ACCOUNT_SESSION_UNAVAILABLE_MARKER,
+  getErrorCode,
+} from "@blinkdisk/utils/error";
 import { getAccountCache } from "@electron/cache";
 import { SchemaCollection } from "@electron/db/schema";
 import { getLastSync, syncManager } from "@electron/db/sync";
@@ -24,7 +28,13 @@ export async function setupCollections() {
   const accounts = getAccountCache();
 
   for (const account of accounts) {
-    await initAccountCollections(account.id);
+    try {
+      await initAccountCollections(account.id);
+    } catch (error) {
+      // The collections are registered. First sync can retry after sign-in.
+      if (getErrorCode(error) !== ACCOUNT_SESSION_UNAVAILABLE_MARKER)
+        throw error;
+    }
   }
 }
 
