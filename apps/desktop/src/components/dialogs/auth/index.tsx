@@ -85,7 +85,7 @@ export function AuthDialog() {
     >
       <DialogContent
         initialFocus={titleRef}
-        className="ph-no-capture ph-mask w-116 gap-5 p-7 compact:gap-4 compact:py-5"
+        className="w-116 gap-5 p-7 compact:gap-4 compact:py-5"
       >
         <DialogHeader className="items-center text-center">
           <Artwork
@@ -145,7 +145,6 @@ export function AuthDialog() {
             {t("waiting.description")}
           </p>
           <Button
-            className="ph-no-capture ph-mask"
             onClick={handlePasteCode}
             disabled={!!pending}
             loading={pending === "paste"}

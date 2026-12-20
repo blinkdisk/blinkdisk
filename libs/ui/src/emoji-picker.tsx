@@ -32,7 +32,7 @@ export function EmojiPicker({
       <PopoverTrigger render={children} />
       <PopoverContent
         aria-label={t("search")}
-        className="ph-no-capture ph-mask w-fit overflow-hidden rounded-xl p-0"
+        className="w-fit overflow-hidden rounded-xl p-0"
       >
         <Picker.Root
           onEmojiSelect={({ emoji }) => {

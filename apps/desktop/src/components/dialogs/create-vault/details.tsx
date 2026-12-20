@@ -215,7 +215,7 @@ function VaultDetailsForm({
             </p>
             {destination && (
               <p
-                className="text-muted-foreground truncate text-[13px]"
+                className="ph-mask text-muted-foreground truncate text-[13px]"
                 title={destination}
               >
                 {destination}

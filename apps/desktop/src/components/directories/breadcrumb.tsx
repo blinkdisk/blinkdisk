@@ -45,7 +45,7 @@ export function DirectoryBreadcrumb({
   return (
     <Breadcrumb
       aria-label={t("label")}
-      className="ph-no-capture ph-mask flex min-w-0 items-center gap-2"
+      className="flex min-w-0 items-center gap-2"
     >
       {current && rootId ? (
         <Button
@@ -53,7 +53,7 @@ export function DirectoryBreadcrumb({
           size="icon-sm"
           aria-label={t("up")}
           title={t("up")}
-          className="ph-no-capture ph-mask text-muted-foreground hover:text-foreground -ml-2"
+          className="text-muted-foreground hover:text-foreground -ml-2"
           nativeButton={false}
           render={<Link {...location(path.length - 1)} />}
         >
@@ -69,7 +69,6 @@ export function DirectoryBreadcrumb({
         <BreadcrumbItem className="shrink-0">
           {current && rootId ? (
             <BreadcrumbLink
-              className="ph-no-capture ph-mask"
               render={<Link {...location(0)}>{t("root")}</Link>}
             />
           ) : (
@@ -92,17 +91,14 @@ export function DirectoryBreadcrumb({
                     </Button>
                   }
                 />
-                <DropdownMenuContent className="ph-no-capture ph-mask w-max max-w-80">
+                <DropdownMenuContent className="w-max max-w-80">
                   {path.slice(0, -2).map(({ objectId, name }, index) => (
                     <DropdownMenuItem
                       key={objectId}
                       render={
-                        <Link
-                          {...location(index + 1)}
-                          className="ph-no-capture ph-mask"
-                        >
+                        <Link {...location(index + 1)}>
                           <FolderOpenIcon />
-                          <span className="truncate" title={name}>
+                          <span className="ph-mask truncate" title={name}>
                             {name}
                           </span>
                         </Link>
@@ -117,12 +113,14 @@ export function DirectoryBreadcrumb({
         {parent && (
           <>
             <BreadcrumbSeparator />
-            <BreadcrumbItem className="ph-no-capture ph-mask min-w-0 max-w-32">
+            <BreadcrumbItem className="min-w-0 max-w-32">
               <BreadcrumbLink
-                className="ph-no-capture ph-mask truncate"
+                className="truncate"
                 title={parent.name}
                 render={
-                  <Link {...location(path.length - 1)}>{parent.name}</Link>
+                  <Link {...location(path.length - 1)}>
+                    <span className="ph-mask">{parent.name}</span>
+                  </Link>
                 }
               />
             </BreadcrumbItem>
@@ -131,9 +129,9 @@ export function DirectoryBreadcrumb({
         {current && (
           <>
             <BreadcrumbSeparator />
-            <BreadcrumbItem className="ph-no-capture ph-mask min-w-0">
+            <BreadcrumbItem className="min-w-0">
               <BreadcrumbPage
-                className="truncate font-medium"
+                className="ph-mask truncate font-medium"
                 title={current.name}
               >
                 {current.name}

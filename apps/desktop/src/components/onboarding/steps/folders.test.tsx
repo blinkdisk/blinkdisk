@@ -45,17 +45,17 @@ vi.mock("@desktop/components/onboarding/progress", () => ({
   }),
 }));
 
-it("protects the entire folder tile, its tooltip, custom emoji and selection control", () => {
+it("masks only the folder name and custom emoji, keeping sizes and controls visible", () => {
   const markup = renderToStaticMarkup(<OnboardingFolders />);
   const tile = markup.match(/<label[^>]*>[\s\S]*?<\/label>/)?.[0];
-  expect(tile).toMatch(/<label[^>]*ph-no-capture ph-mask/);
+  expect(markup).not.toContain("ph-no-capture");
+  expect(markup.match(/ph-mask/g)).toHaveLength(2);
   expect(tile).toContain('title="/private/photos"');
-  expect(tile).toContain("🌻");
-  expect(tile).toMatch(/<span[^>]*ph-no-capture ph-mask[^>]*>Family album/);
-  expect(tile).toMatch(/<span[^>]*ph-no-capture ph-mask[^>]*>400 B/);
+  expect(tile).toMatch(/<span[^>]*ph-mask[^>]*>🌻<\/span>/);
+  expect(tile).toMatch(/<span[^>]*ph-mask[^>]*>Family album<\/span>/);
+  expect(tile).toContain(">400 B</span>");
   expect(tile).not.toContain(">/private/photos");
-  const checkbox = tile?.match(/<[^>]*data-slot="checkbox"[^>]*>/)?.[0];
-  expect(checkbox).toContain("ph-no-capture ph-mask");
+  expect(tile).toContain('data-slot="checkbox"');
 });
 
 it.each([
@@ -88,9 +88,18 @@ it("makes the folder picker a secondary action", () => {
   );
 });
 
-it("protects selected folder names in the live plan and its native tooltip", () => {
+it("masks selected folder names without hiding other plan details", () => {
   const markup = renderToStaticMarkup(<OnboardingPlan step="folders" />);
-  expect(markup).toMatch(/<ol[^>]*ph-no-capture ph-mask/);
-  const detail = markup.match(/<p[^>]*title="Family album"[^>]*>/)?.[0];
-  expect(detail).toContain("ph-no-capture ph-mask");
+  expect(markup).not.toContain("ph-no-capture");
+  expect(markup.match(/ph-mask/g)).toHaveLength(1);
+  expect(markup).toMatch(
+    /<p[^>]*ph-mask[^>]*title="Family album"[^>]*>Family album<\/p>/,
+  );
+  expect(markup).toContain("storage.pending");
+  expect(markup).toContain("encryption.pending");
+
+  folder.selected = false;
+  const empty = renderToStaticMarkup(<OnboardingPlan step="folders" />);
+  expect(empty).toContain("files.empty");
+  expect(empty).not.toContain("ph-mask");
 });

@@ -124,7 +124,6 @@ export function CreateSourceGeneral({
             title={t(`path.${pathType}.title`)}
             clearLabel={t("path.clear")}
             type={pathType}
-            className="ph-no-capture"
             disabled={saving}
           />
         )}
@@ -139,7 +138,6 @@ export function CreateSourceGeneral({
         <form.AppField name="name">
           {(field) => (
             <field.Text
-              className="ph-no-capture"
               disabled={saving}
               aria-invalid={field.state.meta.errors.length > 0}
               label={{ title: t(`name.${pathType}.label`), required: true }}

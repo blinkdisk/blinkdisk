@@ -41,7 +41,7 @@ function CategoryLayout({
     <section
       id={id}
       aria-hidden={loading}
-      className="ph-no-capture ph-mask grid min-w-0 scroll-mt-6 gap-3 compact:gap-2"
+      className="grid min-w-0 scroll-mt-6 gap-3 compact:gap-2"
     >
       <div className="flex items-center gap-3">
         <Artwork

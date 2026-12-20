@@ -140,7 +140,6 @@ export function CreateVaultDialog({ onOpenVault }: CreateVaultDialogProps) {
         showCloseButton={!busy}
         initialFocus={titleRef}
         className={cn(
-          "ph-no-capture ph-mask",
           "flex flex-col gap-5 p-7 compact:py-5",
           unlocking || cloudPicker
             ? "w-120 compact:gap-4"

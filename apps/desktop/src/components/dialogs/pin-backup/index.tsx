@@ -71,7 +71,7 @@ export function PinBackupDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="ph-no-capture ph-mask w-112">
+      <DialogContent className="w-112">
         <DialogHeader className="pr-5">
           <DialogTitle>
             {t(options?.currentPins.length ? "manage" : "title")}
@@ -86,7 +86,6 @@ export function PinBackupDialog() {
               ref={input}
               value={newPin}
               aria-label={t("label")}
-              className="ph-no-capture ph-mask"
               onChange={(event) => setNewPin(event.target.value)}
               placeholder={t("placeholder")}
               onKeyDown={(event) => {

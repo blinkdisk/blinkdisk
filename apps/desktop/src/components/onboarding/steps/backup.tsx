@@ -436,7 +436,7 @@ function FolderList({
   return (
     <ul
       className={cn(
-        "ph-no-capture ph-mask compact:max-h-26 compact:gap-2 grid max-h-44 gap-3 overflow-y-auto",
+        "compact:max-h-26 compact:gap-2 grid max-h-44 gap-3 overflow-y-auto",
         className,
       )}
     >
@@ -445,7 +445,7 @@ function FolderList({
           <SourceCard size={1.75} />
           <p
             title={path}
-            className="ph-no-capture ph-mask min-w-0 flex-1 truncate text-sm font-medium"
+            className="ph-mask min-w-0 flex-1 truncate text-sm font-medium"
           >
             {getPathName(path)}
           </p>
@@ -460,7 +460,7 @@ function FolderList({
           <SourceCard emoji={source.emoji} size={1.75} />
           <p
             title={source.source.path}
-            className="ph-no-capture ph-mask min-w-0 flex-1 truncate text-sm font-medium"
+            className="ph-mask min-w-0 flex-1 truncate text-sm font-medium"
           >
             {source.name || getPathName(source.source.path)}
           </p>

@@ -109,17 +109,13 @@ export function Period(props: PeriodProps) {
         <SelectTrigger
           data-policy-item
           aria-label={t("labels.period")}
-          className="ph-no-capture ph-mask w-auto gap-1 px-2.5 text-[13px] data-[size=default]:h-9"
+          className="w-auto gap-1 px-2.5 text-[13px] data-[size=default]:h-9"
         >
           <SelectValue placeholder={t("placeholders.period")} />
         </SelectTrigger>
-        <SelectContent className="ph-no-capture ph-mask">
+        <SelectContent>
           {options.map((option) => (
-            <SelectItem
-              key={option.value}
-              value={option.value}
-              className="ph-no-capture"
-            >
+            <SelectItem key={option.value} value={option.value}>
               {option.label}
             </SelectItem>
           ))}

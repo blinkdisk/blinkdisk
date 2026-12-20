@@ -38,7 +38,13 @@ vi.mock("@blinkdisk/hooks/use-app-translation", () => ({
 }));
 vi.mock("@blinkdisk/ui/dialog", () => ({
   Dialog: ({ children }: { children: ReactNode }) => children,
-  DialogContent: ({ children }: { children: ReactNode }) => children,
+  DialogContent: ({
+    children,
+    className,
+  }: {
+    children: ReactNode;
+    className: string;
+  }) => <div className={className}>{children}</div>,
   DialogHeader: "header",
   DialogTitle: "h2",
   DialogDescription: "p",
@@ -165,7 +171,9 @@ it("offers saved accounts and browser login, excluding the current account", () 
   dialog.openImportVault();
   expect(renderDialog()).toContain("choose");
   session.accountId = "first";
-  expect(renderDialog()).toContain("empty alex@example.com");
+  expect(renderDialog()).toContain(
+    '<span class="ph-mask">empty alex@example.com</span>',
+  );
   dialog.setOptions({ step: "CLOUD_ACCOUNTS" });
   const picker = renderDialog();
   expect(picker).toContain("Sam");
@@ -184,12 +192,14 @@ it("lists only CloudBlink vaults, including earlier provider names, and respects
   ];
   dialog.openImportVault();
   const options = renderDialog();
-  expect(options).toContain("linked Alex");
+  expect(options).toContain('<span class="ph-mask">linked Alex</span>');
   expect(options).not.toContain("alex@example.com");
   dialog.setOptions({ step: "CLOUD_VAULTS" });
   const picker = renderDialog();
-  expect(picker).toContain("Personal");
-  expect(picker).toContain("Archive");
+  expect(picker).not.toContain("ph-no-capture");
+  expect(picker).not.toMatch(/<button[^>]*ph-mask/);
+  expect(picker).toMatch(/<span[^>]*ph-mask[^>]*>Personal<\/span>/);
+  expect(picker).toMatch(/<span[^>]*ph-mask[^>]*>Archive<\/span>/);
   expect(picker).not.toContain("Other");
   expect(picker).not.toContain("alex@example.com");
   expect(picker).toContain("switch");
@@ -223,7 +233,9 @@ it.each([
   configStep.onSubmit(config, repoId);
   const html = renderDialog();
   expect(dialog.options.importRepoId).toBe(repoId);
-  expect(html).toContain("ph-no-capture ph-mask");
+  expect(html).not.toContain("ph-no-capture");
+  expect(html.match(/ph-mask/g)).toHaveLength(1);
+  expect(html).toContain('<bdi class="ph-mask">/existing</bdi>');
   expect(html).toContain("unlock");
   expect(html).toContain('title="/existing"');
   expect(html).toContain('aria-label="vault:createDialog.back"');
@@ -246,6 +258,7 @@ it("keeps credentials out of the location shown when unlocking web storage", () 
   });
   const html = renderDialog();
   expect(html).toContain("vault:providers.WEBDAV.name");
+  expect(html).not.toMatch(/ph-no-capture|ph-mask/);
   expect(html).not.toContain("private");
   expect(html).not.toContain("example.test");
 });

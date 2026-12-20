@@ -17,8 +17,13 @@ vi.mock("electron", () => ({
 }));
 
 import path from "node:path";
+import type { AppRouter } from "@blinkdisk/api/router";
 import { INTERNAL_SCHEME } from "@blinkdisk/constants/app";
-import { VAULT_REQUEST_TIMEOUT_MARKER } from "@blinkdisk/utils/error";
+import {
+  getErrorCode,
+  VAULT_REQUEST_TIMEOUT_MARKER,
+} from "@blinkdisk/utils/error";
+import { getAccountCookie } from "@electron/auth";
 import {
   isPathSafe,
   listenProtocol,
@@ -28,6 +33,7 @@ import {
 import { vaultUnavailable } from "@electron/vault/error";
 import { fetchVaultRaw } from "@electron/vault/fetch";
 import { getVault } from "@electron/vault/manage";
+import { createTRPCProxyClient, httpBatchLink } from "@trpc/client";
 import { protocol } from "electron";
 
 describe("registerProtcol", () => {
@@ -87,6 +93,64 @@ describe("isPathSafe", () => {
   it("returns true for nested paths", () => {
     const filePath = path.resolve(baseDir, "assets/js/main.js");
     expect(isPathSafe(baseDir, filePath)).toBe(true);
+  });
+});
+
+describe("internal account protocol", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    listenProtocol();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({})),
+    );
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  function request(req: Request) {
+    const handler = vi.mocked(protocol.handle).mock.calls[0]?.[1];
+    if (!handler) throw new Error("Missing protocol handler");
+    return handler(req);
+  }
+
+  it("reports an unreadable session to every CloudBlink query without a network request", async () => {
+    vi.mocked(getAccountCookie).mockImplementationOnce(() => {
+      throw new Error("ACCOUNT_SESSION_UNAVAILABLE");
+    });
+    const client = createTRPCProxyClient<AppRouter>({
+      links: [
+        httpBatchLink({
+          url: "app://api/trpc",
+          headers: { "x-account-id": "acct_1" },
+          fetch: async (url, options) => request(new Request(url, options)),
+        }),
+      ],
+    });
+    const codes = await Promise.all([
+      client.cloudblink.space.query().catch(getErrorCode),
+      client.payment.getSubscription.query().catch(getErrorCode),
+    ]);
+    expect(codes).toEqual([
+      "ACCOUNT_SESSION_UNAVAILABLE",
+      "ACCOUNT_SESSION_UNAVAILABLE",
+    ]);
+    expect(getAccountCookie).toHaveBeenCalledExactlyOnceWith("acct_1");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "session=fresh",
+    null,
+  ])("sends only the selected account's cookie (%s)", async (cookie) => {
+    vi.mocked(getAccountCookie).mockReturnValueOnce(cookie);
+    await request(
+      new Request("app://api/trpc/cloudblink.space", {
+        headers: { "x-account-id": "acct_1", cookie: "session=other" },
+      }),
+    );
+    const headers = vi.mocked(fetch).mock.calls[0]?.[1]?.headers;
+    expect(new Headers(headers).get("cookie")).toBe(cookie);
   });
 });
 

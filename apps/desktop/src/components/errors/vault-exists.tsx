@@ -12,11 +12,15 @@ export function VaultExistsError({ name, onOpen }: VaultExistsErrorProps) {
   const { t } = useAppTranslation("vault.createDialog.config.existsError");
 
   return (
-    <Alert className="ph-no-capture ph-mask bg-muted">
+    <Alert className="bg-muted">
       <InfoIcon />
       <AlertTitle>{t("title")}</AlertTitle>
       <AlertDescription className="text-[13px] leading-5 [overflow-wrap:anywhere]">
-        {name ? t("description", { name }) : t("unknown")}
+        {name ? (
+          <span className="ph-mask">{t("description", { name })}</span>
+        ) : (
+          t("unknown")
+        )}
         {onOpen && (
           <Button
             type="button"

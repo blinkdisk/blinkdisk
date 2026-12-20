@@ -34,7 +34,7 @@ const mocks = vi.hoisted(() => {
       collection.listeners.get("added")?.();
     }),
     initVaults: vi.fn(async (): Promise<void> => undefined),
-    getAccountCache: vi.fn(() => []),
+    getAccountCache: vi.fn((): { id: string }[] => []),
     getLastSync: vi.fn((): string | null => null),
     addBridgeCollection: vi.fn(),
   };
@@ -86,6 +86,21 @@ describe("account collection initialization", () => {
       collection.listeners.get("added")?.();
     });
     ({ collections, initAccountCollections } = await import("@electron/db"));
+  });
+
+  it("lets other accounts start and retries a blocked first sync after sign-in", async () => {
+    const { setupCollections } = await import("@electron/db");
+    mocks.getAccountCache.mockReturnValueOnce([
+      { id: "acct_1" },
+      { id: "acct_2" },
+    ]);
+    mocks.sync.mockRejectedValueOnce(new Error("ACCOUNT_SESSION_UNAVAILABLE"));
+    await setupCollections();
+    expect(collections.acct_2).toBeDefined();
+    expect(mocks.sync).toHaveBeenCalledTimes(4);
+    await initAccountCollections("acct_1");
+    expect(mocks.sync).toHaveBeenCalledTimes(6);
+    expect(mocks.addBridgeCollection).toHaveBeenCalledTimes(6);
   });
 
   it("makes first-login vaults available to initialization during sync events", async () => {

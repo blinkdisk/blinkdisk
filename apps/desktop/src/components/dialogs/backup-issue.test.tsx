@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { BackupIssueDialog } from "@desktop/components/dialogs/backup-issue";
 import { TaskDialog } from "@desktop/components/dialogs/task";
 import type { CoreSourceItem } from "@desktop/hooks/queries/core/use-source-list";
@@ -24,10 +26,15 @@ vi.mock("@blinkdisk/ui/dialog", () => {
   const Content = ({ children }: PropsWithChildren) => children;
   return {
     Dialog: Content,
-    DialogContent: Content,
+    DialogContent: ({
+      children,
+      className,
+    }: PropsWithChildren<{ className: string }>) => (
+      <div className={className}>{children}</div>
+    ),
     DialogHeader: Content,
     DialogTitle: Content,
-    DialogDescription: Content,
+    DialogDescription: "p",
     DialogFooter: Content,
   };
 });
@@ -40,11 +47,16 @@ vi.mock("@blinkdisk/ui/button", () => ({
   Button: (
     props: PropsWithChildren<{
       "aria-describedby"?: string;
+      className?: string;
       onClick?: () => Promise<void>;
     }>,
   ) => {
     if (props["aria-describedby"]) queryState.copyMessages = props.onClick;
-    return props.children;
+    return (
+      <button type="button" className={props.className}>
+        {props.children}
+      </button>
+    );
   },
 }));
 
@@ -54,7 +66,13 @@ vi.mock("@desktop/hooks/queries/core/use-task", () => ({
     isLoading: false,
     data: queryState.taskError
       ? undefined
-      : { kind: "Snapshot", description: "Backup", status: queryState.status },
+      : {
+          kind: "Snapshot",
+          description: "Backup",
+          status: queryState.status,
+          progressInfo: "/private/photos",
+          counters: { Files: 24 },
+        },
   }),
 }));
 
@@ -107,11 +125,48 @@ function renderBackup(source: CoreSourceItem) {
   );
 }
 
-describe("backup details without saved file errors", () => {
+function replayText(markup: string) {
+  const content = document.createElement("div");
+  content.innerHTML = markup;
+  expect(content.querySelector(".ph-no-capture")).toBeNull();
+  const masked = Array.from(content.querySelectorAll(".ph-mask"), (node) => {
+    node.remove();
+    return node.textContent;
+  });
+  return { visible: content.textContent, masked };
+}
+
+describe("backup details", () => {
   it("warns before copying paths and keeps private error text masked", () => {
     const markup = renderBackup(backupSource("FAILED", "/photos/private"));
-    expect(markup).toContain("folder.backupError.dialog.privacy");
-    expect(markup).toContain("ph-no-capture ph-mask");
+    const { visible, masked } = replayText(markup);
+    expect(visible).toContain("folder.backupError.dialog.privacy");
+    expect(visible).toContain("folder.backupError.dialog.copy");
+    expect(visible).not.toContain("/photos");
+    expect(masked).toEqual(["/photos", "/photos/private"]);
+  });
+
+  it("masks file names that match app labels, directories and individual errors", () => {
+    const source = backupSource("PARTIAL");
+    const markup = renderBackup({
+      ...source,
+      lastSnapshot: {
+        startTime: source.lastBackupOutcome.startTime,
+        endTime: source.lastBackupOutcome.endTime,
+        stats: { errorCount: 1 },
+        rootEntry: {
+          summ: {
+            errors: [
+              { path: "/personal/Settings", error: "cannot read: private" },
+            ],
+          },
+        },
+      } as NonNullable<CoreSourceItem["lastSnapshot"]>,
+    });
+    const { visible, masked } = replayText(markup);
+    expect(visible).toContain("folder.backupError.dialog.count");
+    expect(visible).not.toMatch(/Settings|personal|Private/);
+    expect(masked).toEqual(["/photos", "Settings", "/personal", "Private"]);
   });
 
   it("explains a failed backup with no error message or count", () => {
@@ -157,9 +212,17 @@ describe("task log request states", () => {
       },
     ];
     const markup = renderToStaticMarkup(<TaskDialog />);
-    expect(markup).toContain("task.dialog.logs.privacy");
-    expect(markup).toContain("ph-no-capture ph-mask");
-    expect(markup).toContain("/photos/private");
+    const { visible, masked } = replayText(markup);
+    expect(visible).toContain("task.dialog.logs.privacy");
+    expect(visible).toContain("task.dialog.status.SUCCESS");
+    expect(visible).toContain("task.dialog.logs.copy");
+    expect(visible).toContain("Files24");
+    expect(visible).not.toMatch(/photos|alex|Couldn’t open file/);
+    expect(masked).toEqual([
+      "Backup",
+      "/private/photos",
+      expect.stringContaining("Couldn’t open file source=/photos/private"),
+    ]);
     expect(queryState.copy).not.toHaveBeenCalled();
     await queryState.copyMessages?.();
     expect(queryState.copy).toHaveBeenCalledExactlyOnceWith(

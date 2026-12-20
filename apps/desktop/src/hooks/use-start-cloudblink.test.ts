@@ -24,6 +24,8 @@ const session = vi.hoisted(() => ({
   get: vi.fn(),
   set: vi.fn(),
   navigate: vi.fn(),
+  invalidateQueries: vi.fn(),
+  sync: vi.fn(),
   ready: vi.fn(),
   error: vi.fn(),
 }));
@@ -48,7 +50,8 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => session.navigate,
 }));
 vi.mock("@tanstack/react-query", () => ({
-  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+  useQueryClient: () => ({ invalidateQueries: session.invalidateQueries }),
+  useMutation: () => ({ mutate: session.sync }),
 }));
 vi.mock("posthog-js/react", () => ({
   usePostHog: () => ({ reset: vi.fn(), identify: vi.fn(), capture: vi.fn() }),
@@ -138,6 +141,36 @@ describe("starting CloudBlink", () => {
     resetOnboarding();
     vi.resetAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it("refreshes the saved account in place after reconnecting", async () => {
+    session.accountId = "acc";
+    AuthListener();
+    await useAuthDialog().openAuthDialog("login", "reconnect");
+    await signIn();
+    expect(session.sync).toHaveBeenCalledOnce();
+    expect(
+      session.invalidateQueries.mock.calls.map(([filter]) => filter.queryKey),
+    ).toEqual([
+      ["account", "acc"],
+      ["acc", "space"],
+      ["acc", "subscription"],
+      ["acc", "billing"],
+    ]);
+    expect(session.navigate).not.toHaveBeenCalled();
+    expect(useMoveVaultsDialog().isOpen).toBe(false);
+  });
+
+  it("does not switch accounts if the browser signs in to a different one", async () => {
+    session.accountId = "original";
+    AuthListener();
+    await useAuthDialog().openAuthDialog("login", "reconnect");
+    await signIn();
+    expect(session.sync).not.toHaveBeenCalled();
+    expect(session.navigate).not.toHaveBeenCalled();
+    expect(session.error).toHaveBeenCalledWith(
+      "error:ACCOUNT_SESSION_UNAVAILABLE.differentAccount",
+    );
   });
 
   it("uses the current online account directly", () => {

@@ -10,6 +10,7 @@ import {
 } from "@desktop/hooks/state/use-onboarding";
 import { useAuth } from "@desktop/hooks/use-auth";
 import { completeOnboarding } from "@desktop/hooks/use-onboarding-exit";
+import { useRefreshAccount } from "@desktop/hooks/use-refresh-account";
 import { getVaultCollection } from "@desktop/lib/db";
 import {
   isOnboardingActive,
@@ -31,6 +32,7 @@ export function AuthListener() {
   const { finishAuth } = useAuthDialog();
   const { openMoveVaultsDialog } = useMoveVaultsDialog();
   const { setAuthenticated, accountChanged, selectAccount } = useAuth();
+  const { accountId: currentAccountId, refresh } = useRefreshAccount();
   const navigate = useNavigate({ from: "/" });
   const posthog = usePostHog();
 
@@ -46,6 +48,12 @@ export function AuthListener() {
 
       if (intent === "dismissed") return;
       await setAuthenticated(true);
+      if (intent === "reconnect") {
+        if (accountId === currentAccountId) refresh();
+        else
+          toast.error(t("error:ACCOUNT_SESSION_UNAVAILABLE.differentAccount"));
+        return;
+      }
       if (intent === "cloudblink-import") {
         await selectAccount(accountId, { importCloudBlink: true });
         return;
@@ -112,6 +120,9 @@ export function AuthListener() {
     },
     [
       finishAuth,
+      currentAccountId,
+      refresh,
+      t,
       setAuthenticated,
       accountChanged,
       selectAccount,

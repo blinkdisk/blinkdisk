@@ -25,13 +25,13 @@ export function AccountPreview({ account, local }: AccountPreviewProps) {
   }, [account]);
 
   return (
-    <div className="ph-no-capture flex min-w-0 items-center gap-2.5">
+    <div className="flex min-w-0 items-center gap-2.5">
       <Avatar className="size-8.5 rounded-[10px] after:rounded-[inherit]">
         <AvatarFallback className="rounded-[inherit] bg-zinc-200 text-[13px] font-semibold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-100">
           {local ? (
             <HatGlassesIcon className="size-4" />
           ) : initials ? (
-            initials
+            <span className="ph-mask">{initials}</span>
           ) : (
             ""
           )}
@@ -42,7 +42,7 @@ export function AccountPreview({ account, local }: AccountPreviewProps) {
           {local ? (
             t("local.name")
           ) : account?.name ? (
-            account.name
+            <span className="ph-mask">{account.name}</span>
           ) : (
             <Skeleton width={130} />
           )}

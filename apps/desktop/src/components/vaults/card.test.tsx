@@ -9,7 +9,11 @@ vi.mock("@blinkdisk/hooks/use-app-translation", () => ({
   useAppTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children }: PropsWithChildren) => children,
+  Link: ({ children, className }: PropsWithChildren<{ className: string }>) => (
+    <a href="/vault" className={className}>
+      {children}
+    </a>
+  ),
 }));
 vi.mock("@desktop/hooks/queries/use-vault-status", () => ({
   useVaultStatus: () => ({ status: "RUNNING", isError: false }),
@@ -44,6 +48,15 @@ function renderCard(...sources: RawSource[]) {
     />,
   );
 }
+
+it("masks only the vault name in replay, leaving the provider and status visible", () => {
+  const markup = renderCard(active);
+  expect(markup).not.toContain("ph-no-capture");
+  expect(markup.match(/ph-mask/g)).toHaveLength(1);
+  expect(markup).toMatch(/<h3[^>]*ph-mask[^>]*>This computer<\/h3>/);
+  expect(markup).toContain("providers.INTERNAL_DRIVE.name");
+  expect(markup).toContain("status.RUNNING");
+});
 
 it("keeps a vault active if only some local sources are paused", () => {
   expect(renderCard(paused, active)).toContain("status.RUNNING");

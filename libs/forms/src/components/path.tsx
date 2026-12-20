@@ -132,7 +132,9 @@ const Path = React.forwardRef<
           disabled={disabledContext || disabled}
         >
           {type === "directory" ? <FolderIcon /> : <FileIcon />}
-          <span className="truncate">{field.state.value || placeholder}</span>
+          <span className={cn("truncate", field.state.value && "ph-mask")}>
+            {field.state.value || placeholder}
+          </span>
         </Button>
         {field.state.value && !disabledContext && !disabled ? (
           <button

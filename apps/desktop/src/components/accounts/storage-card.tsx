@@ -23,7 +23,7 @@ export function StorageCard() {
     <Link
       from="/$accountId"
       to="/$accountId/cloudblink"
-      className="ph-no-capture ph-mask surface group block rounded-[14px] p-3.5 compact:py-2.5 transition-colors hover:border-foreground/20"
+      className="surface group block rounded-[14px] p-3.5 compact:py-2.5 transition-colors hover:border-foreground/20"
     >
       <div className="flex items-center gap-2 text-[13px] compact:sr-only font-semibold">
         <CloudBlinkIcon className="size-5" />

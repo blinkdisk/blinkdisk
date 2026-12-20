@@ -66,6 +66,7 @@ export function useBackupStartFeedback({
       notify(
         t(`toast.${issue.kind}`, { name: source.name || source.source.path }),
         {
+          classNames: { title: "ph-mask" },
           description: getIssueText(source, issue.reason).description,
         },
       );

@@ -91,7 +91,7 @@ export function OnboardingPlan({ step }: { step: OnboardingStep }) {
         </div>
         <ol
           aria-live="polite"
-          className="ph-no-capture ph-mask grid gap-[clamp(0.625rem,2vh,1.25rem)]"
+          className="grid gap-[clamp(0.625rem,2vh,1.25rem)]"
         >
           <PlanRow
             icon="folder"
@@ -112,6 +112,7 @@ export function OnboardingPlan({ step }: { step: OnboardingStep }) {
                 ? files.map((file) => file.name).join(", ")
                 : t(filesLoaded ? "files.empty" : "files.pending")
             }
+            privateDetail={files.length > 0}
           />
           <PlanRow
             icon={isCloudBlink ? "cloud" : "drive"}
@@ -147,9 +148,17 @@ type PlanRowProps = {
   warning?: boolean;
   title: string;
   detail: ReactNode;
+  privateDetail?: boolean;
 };
 
-function PlanRow({ icon, complete, warning, title, detail }: PlanRowProps) {
+function PlanRow({
+  icon,
+  complete,
+  warning,
+  title,
+  detail,
+  privateDetail,
+}: PlanRowProps) {
   return (
     <li className="flex min-w-0 items-center gap-4">
       <Artwork
@@ -160,7 +169,10 @@ function PlanRow({ icon, complete, warning, title, detail }: PlanRowProps) {
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold tracking-tight">{title}</p>
         <p
-          className="text-muted-foreground ph-no-capture ph-mask mt-0.5 truncate text-sm"
+          className={cn(
+            "text-muted-foreground mt-0.5 truncate text-sm",
+            privateDetail && "ph-mask",
+          )}
           title={typeof detail === "string" ? detail : undefined}
         >
           {detail}

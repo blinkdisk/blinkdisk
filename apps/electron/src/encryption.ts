@@ -6,8 +6,6 @@ export function initEncryption() {
     safeStorage.getSelectedStorageBackend &&
     safeStorage.getSelectedStorageBackend() === "basic_text"
   )
-    // Enable encryption for the basic_text backend
-    // This uses a simple key derivation from a machine-specific seed
     safeStorage.setUsePlainTextEncryption(true);
 }
 
@@ -38,12 +36,14 @@ export function decryptString<Fallback>(
 ) {
   if (data.type === "PLAIN") return data.data;
 
-  if (!safeStorage.isEncryptionAvailable()) {
-    log.error("Decryption is not available, but tried decrypt data");
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return fallback;
+    return safeStorage.decryptString(Buffer.from(data.data, "base64"));
+  } catch {
+    // A replacement keyring can be available but unable to read older secrets.
+    log.warn("Could not decrypt a saved secret with the current keychain");
     return fallback;
   }
-
-  return safeStorage.decryptString(Buffer.from(data.data, "base64"));
 }
 
 export type EncryptedConfig = {

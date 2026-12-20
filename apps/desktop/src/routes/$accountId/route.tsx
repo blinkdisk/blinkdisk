@@ -1,6 +1,7 @@
 import { LOCAL_ACCOUNT_ID } from "@blinkdisk/constants/account";
 import { MoveVaultsDialog } from "@desktop/components/dialogs/move-vaults";
 import { Layout } from "@desktop/components/layout";
+import { SourceDropzone } from "@desktop/components/sources/dropzone";
 import { BackupPauseProvider } from "@desktop/hooks/use-backup-pause";
 import { useSpaceUpdate } from "@desktop/hooks/use-space-update";
 import { useSubscriptionWatch } from "@desktop/hooks/use-subscription-watch";
@@ -31,6 +32,7 @@ function RouteComponent() {
   return (
     <BackupPauseProvider>
       <Layout key={accountId}>
+        <SourceDropzone />
         <MoveVaultsDialog />
         <Outlet />
       </Layout>

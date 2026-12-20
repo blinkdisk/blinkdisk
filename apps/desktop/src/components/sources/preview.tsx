@@ -31,7 +31,7 @@ export function SourcePreview({ source, size, detail }: SourcePreviewProps) {
         <div className="flex items-center gap-2">
           <Heading
             className={cn(
-              "ph-no-capture min-w-0 truncate",
+              "ph-mask min-w-0 truncate",
               size === "lg"
                 ? "page-title"
                 : "text-[15px] font-semibold tracking-[-0.022em]",
@@ -47,16 +47,18 @@ export function SourcePreview({ source, size, detail }: SourcePreviewProps) {
           <BackupIssueBadge source={source} />
         </div>
         {source ? (
-          <div className="text-muted-foreground ph-no-capture flex min-w-0 items-center gap-3 text-[13px]">
+          <div className="text-muted-foreground flex min-w-0 items-center gap-3 text-[13px]">
             {detail ?? (
               <>
                 <span className="flex min-w-0 items-center gap-1.5">
                   <MonitorIcon className="size-3.5 shrink-0" />
-                  <span className="truncate">{source.source.host}</span>
+                  <span className="ph-mask truncate">{source.source.host}</span>
                 </span>
                 <span className="flex min-w-0 items-center gap-1.5">
                   <UserIcon className="size-3.5 shrink-0" />
-                  <span className="truncate">{source.source.userName}</span>
+                  <span className="ph-mask truncate">
+                    {source.source.userName}
+                  </span>
                 </span>
               </>
             )}

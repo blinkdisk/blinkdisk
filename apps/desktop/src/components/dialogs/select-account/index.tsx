@@ -67,7 +67,7 @@ export function SelectAccountDialog() {
       <DialogContent
         initialFocus={titleRef}
         showCloseButton={!pending}
-        className="ph-no-capture flex w-116 flex-col gap-5 p-7 compact:gap-4 compact:py-5"
+        className="flex w-116 flex-col gap-5 p-7 compact:gap-4 compact:py-5"
       >
         <DialogHeader className="shrink-0 flex-row items-center gap-3 pr-7">
           <Artwork name="key" className="-ml-1 size-13" />

@@ -33,6 +33,7 @@ describe("backup progress accessibility", () => {
       <BackupProgress upload={{ ...upload, estimatedBytes: 100, progress }} />,
     );
     expect(markup).toContain(`aria-valuenow="${percentage}"`);
+    expect(markup).not.toMatch(/ph-no-capture|ph-mask/);
     expect(markup).toMatch(
       /aria-valuetext="value title.default [^"]*description.total/,
     );

@@ -197,12 +197,12 @@ function RecentBackup({
       to="/$accountId/$vaultId/$sourceId"
       from="/$accountId"
       params={{ vaultId: vault.id, sourceId: source.id }}
-      className="ph-no-capture ph-mask group hover:bg-card-hover grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_6rem_8rem_auto] items-center gap-3 px-5 py-2.5 text-[13px] transition-colors first:rounded-t-2xl last:rounded-b-2xl"
+      className="group hover:bg-card-hover grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_6rem_8rem_auto] items-center gap-3 px-5 py-2.5 text-[13px] transition-colors first:rounded-t-2xl last:rounded-b-2xl"
     >
       <span className="flex min-w-0 items-center gap-3">
         <SourceCard type={source.type} emoji={source.emoji} size={2.125} />
         <span
-          className="ph-no-capture ph-mask truncate text-sm font-medium"
+          className="ph-mask truncate text-sm font-medium"
           title={source.path}
         >
           {source.name}
@@ -219,7 +219,7 @@ function RecentBackup({
           </span>
         )}
       </span>
-      <span className="ph-no-capture ph-mask text-muted-foreground truncate">
+      <span className="ph-mask text-muted-foreground truncate">
         {vault.name}
       </span>
       <span className="text-muted-foreground text-right tabular-nums">

@@ -16,12 +16,12 @@ export function DirectoryMount({
     useStopMount(rootId);
 
   return (
-    <div className="ph-no-capture ph-mask bg-muted mb-4 flex shrink-0 items-center gap-3 rounded-xl px-4 py-3">
+    <div className="bg-muted mb-4 flex shrink-0 items-center gap-3 rounded-xl px-4 py-3">
       <FolderSymlinkIcon className="text-accent-foreground size-5 shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium">{t("active.title")}</p>
         <p
-          className="text-muted-foreground ph-no-capture ph-mask truncate text-xs select-text"
+          className="ph-mask text-muted-foreground truncate text-xs select-text"
           title={mount.path}
         >
           {mount.path}

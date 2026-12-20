@@ -96,7 +96,7 @@ export function MoveVaultsDialog() {
       <DialogContent
         initialFocus={titleRef}
         showCloseButton={!isPending}
-        className="ph-no-capture flex w-136 flex-col gap-5 p-7 compact:gap-3.5 compact:py-5"
+        className="flex w-136 flex-col gap-5 p-7 compact:gap-3.5 compact:py-5"
       >
         <DialogHeader className="shrink-0 flex-row items-center gap-3 pr-7">
           <Artwork name="suitcase" className="-ml-1 size-16 compact:size-14" />

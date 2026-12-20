@@ -6,12 +6,12 @@ import { cn } from "@blinkdisk/utils/class";
 import { providerIcons } from "@desktop/components/icons/providers";
 import { useProviderSearch } from "@desktop/hooks/use-provider-search";
 import { ArrowRightIcon, SearchIcon, SearchXIcon, XIcon } from "lucide-react";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 
 export type CreateVaultProvidersProps = {
   selectProvider: (provider: StorageProviderType) => void;
   cloudBlink?: {
-    description: string;
+    description: ReactNode;
     label: string;
     onSelect?: () => void;
   };

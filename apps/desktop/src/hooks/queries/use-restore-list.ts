@@ -111,7 +111,6 @@ export function useRestoreList(vaultIds: readonly string[]) {
             : toast.warning;
       notify(t(`status.${status}`), {
         id: `restore-${id}`,
-        className: "ph-no-capture ph-mask",
         description: t(`details.${status}`),
         duration: 8000,
       });

@@ -38,7 +38,7 @@ export function VaultConfigSettings() {
   return (
     <SettingsGroup title={t("title")}>
       <SettingsPanel>
-        <SettingsRow fullWidth className="ph-no-capture ph-mask">
+        <SettingsRow fullWidth>
           <p className="text-muted-foreground mb-4 flex items-center gap-2 text-[13px]">
             <LockKeyholeIcon className="size-3.5" />
             {t("description")}

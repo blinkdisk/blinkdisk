@@ -16,7 +16,7 @@ export function PinBadge({ pin, size = "default", onRemove }: PinBadgeProps) {
   return (
     <span
       className={cn(
-        "ph-no-capture ph-mask inline-flex min-w-0 items-center rounded-md font-medium",
+        "inline-flex min-w-0 items-center rounded-md font-medium",
         size === "sm"
           ? "max-w-32 gap-1 px-1.5 py-0.5 text-[11px] leading-4"
           : "max-w-full gap-1.5 px-2.5 py-1 text-[13px]",
@@ -29,7 +29,7 @@ export function PinBadge({ pin, size = "default", onRemove }: PinBadgeProps) {
           color: `color-mix(in srgb, hsl(${hue} 70% 48%) 65%, var(--foreground))`,
         }}
       />
-      <span className="truncate" title={pin}>
+      <span className="ph-mask truncate" title={pin}>
         {pin}
       </span>
       {onRemove && (
@@ -37,7 +37,7 @@ export function PinBadge({ pin, size = "default", onRemove }: PinBadgeProps) {
           type="button"
           aria-label={t("remove", { pin })}
           onClick={onRemove}
-          className="ph-no-capture ph-mask -mr-1 rounded p-1 transition-colors hover:bg-foreground/10"
+          className="-mr-1 rounded p-1 transition-colors hover:bg-foreground/10"
         >
           <XIcon className="size-3.5" />
         </button>

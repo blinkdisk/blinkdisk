@@ -62,7 +62,7 @@ export function SourceCard({
           fill={FolderIcon === PlayIcon ? "currentColor" : "none"}
         />
       ) : emoji && (isFile || !FolderIcon) ? (
-        emoji
+        <span className="ph-mask">{emoji}</span>
       ) : null}
     </span>
   );
@@ -71,7 +71,7 @@ export function SourceCard({
     <span
       aria-hidden="true"
       className={cn(
-        "ph-no-capture ph-mask relative inline-block aspect-square shrink-0 drop-shadow-[0_1px_1px_#15122f24]",
+        "relative inline-block aspect-square shrink-0 drop-shadow-[0_1px_1px_#15122f24]",
         className,
       )}
       style={{ width: `${size}rem`, color }}

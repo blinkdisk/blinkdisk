@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 type EmptyProps = {
   title: string;
-  description: string;
+  description: ReactNode;
   icon: ReactNode;
   heading?: "h1" | "h2";
   containerClassName?: string;
