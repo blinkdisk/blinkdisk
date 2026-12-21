@@ -1,5 +1,6 @@
 ---
 import { MARKETING_URL } from "astro:env/server";
+import AuthorName from "@marketing/components/AuthorName.astro";
 import CTA from "@marketing/components/CTA.astro";
 import RelatedTerms from "@marketing/components/RelatedTerms.astro";
 
@@ -62,7 +63,7 @@ const structuredData = getCombinedStructuredData(termData, summary, siteUrl);
       <h1 class="page-title">{question}</h1>
       <p class="definition">{summary}</p>
       <div class="byline">
-        <strong>{author}</strong>
+        <strong><AuthorName name={author} /></strong>
         <span>{readingTime} min read</span>
       </div>
     </header>
