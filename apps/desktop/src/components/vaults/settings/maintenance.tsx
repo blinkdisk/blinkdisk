@@ -30,6 +30,7 @@ import {
   type MaintenanceChange,
   type MaintenanceStatus,
   maintenanceErrorKey,
+  maintenanceNotice,
 } from "@desktop/lib/maintenance";
 import { useSearch } from "@tanstack/react-router";
 import {
@@ -40,20 +41,22 @@ import {
   PlayIcon,
   RefreshCwIcon,
   ServerIcon,
+  ShieldCheckIcon,
   SlidersHorizontalIcon,
   WandSparklesIcon,
 } from "lucide-react";
 import { useContext, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
-function computerName(profile: string) {
+function isOldProfile(profile: string) {
+  return /^prf_[^@]+@dev_/.test(profile);
+}
+
+function computerName(profile: string, previous: string) {
+  if (isOldProfile(profile)) return previous;
   const at = profile.lastIndexOf("@");
   if (at < 1 || at === profile.length - 1) return profile;
   return `${profile.slice(at + 1)} (${profile.slice(0, at)})`;
-}
-
-function isOldProfile(data: MaintenanceStatus) {
-  return data.legacy && /^prf_[^@]+@dev_/.test(data.owner);
 }
 
 export function VaultMaintenanceSettings() {
@@ -103,7 +106,9 @@ function MaintenancePanel({
 }) {
   const { t } = useAppTranslation("settings.vault.maintenance");
   const { data, isError, isFetching, refetch } = useVaultMaintenance(true);
-  const mutation = useChangeMaintenance();
+  const mutation = useChangeMaintenance((error) =>
+    toast.error(t(`issues.${maintenanceErrorKey(error, data?.mode)}`)),
+  );
   const disabled = useContext(FormDisabledContext);
   const ready = !!data || isError;
   useEffect(() => {
@@ -132,33 +137,28 @@ function MaintenancePanel({
       </SettingsRow>
     );
 
-  const reason =
-    data.issue ??
-    (data.recover
-      ? "interrupted"
-      : data.busy
-        ? "busy"
-        : data.failed
-          ? "failed"
-          : data.attention
-            ? "overdue"
-            : null);
+  const reason = maintenanceNotice(data);
   const unavailable =
     disabled ||
     mutation.isPending ||
+    mutation.checking ||
+    mutation.verifying ||
     data.running ||
     (data.busy && !data.recover) ||
-    data.issue === "cloudUpdate";
+    data.issue === "cloudUpdate" ||
+    data.issue === "profile";
+  const verifyOnly = data.issue === "index" && !data.conflict && !data.recover;
+  const blockEdits = unavailable || data.busy || data.conflict || verifyOnly;
   const remote = data.mode !== "external" && !data.thisComputer;
   const runPending = mutation.isPending && mutation.variables === "run";
+  const checking = mutation.checking || mutation.verifying;
+  const localProfile = data.devices.find(
+    (device) => device.id === data.localId,
+  )?.profile;
   const change = (input: MaintenanceChange | "run", done?: () => void) => {
     mutation.mutate(
       input === "run" ? input : { revision: data.revision, ...input },
-      {
-        onSuccess: done,
-        onError: (error) =>
-          toast.error(t(`issues.${maintenanceErrorKey(error)}`)),
-      },
+      { onSuccess: done },
     );
   };
 
@@ -169,7 +169,32 @@ function MaintenancePanel({
         title={<span className="font-semibold">{t("title")}</span>}
         description={t("description")}
       >
-        {data.mode !== "external" &&
+        {checking ? (
+          <span
+            role="status"
+            className="text-muted-foreground flex items-center gap-2 text-[13px]"
+          >
+            <LoaderCircleIcon className="size-4 animate-spin" />
+            {t(mutation.verifying ? "verifying" : "checking")}
+          </span>
+        ) : verifyOnly ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={unavailable}
+            onClick={() =>
+              mutation.mutate("verify", {
+                onSuccess: () => toast.success(t("verified")),
+              })
+            }
+          >
+            <ShieldCheckIcon />
+            {t("verify")}
+          </Button>
+        ) : (
+          data.mode !== "external" &&
+          !data.conflict &&
+          data.issue !== "profile" &&
           data.issue !== "cloudUpdate" &&
           (data.running || runPending ? (
             <span
@@ -182,8 +207,11 @@ function MaintenancePanel({
           ) : remote ? (
             <span className="text-muted-foreground ph-mask max-w-56 text-[13px] break-words md:text-right">
               {data.owner &&
-                !isOldProfile(data) &&
-                t("runOn", { computer: computerName(data.owner) })}
+                data.owner !== localProfile &&
+                !isOldProfile(data.owner) &&
+                t("runOn", {
+                  computer: computerName(data.owner, t("previousComputer")),
+                })}
             </span>
           ) : (
             <Button
@@ -191,15 +219,16 @@ function MaintenancePanel({
               variant="secondary"
               aria-label={t("runLabel")}
               title={t("runLabel")}
-              disabled={unavailable || data.busy}
+              disabled={blockEdits}
               onClick={() => change("run")}
             >
               <PlayIcon />
               {t(data.full.enabled ? "run" : "runLabel")}
             </Button>
-          ))}
+          ))
+        )}
       </SettingsRow>
-      {reason && !data.running && (
+      {reason && !data.running && !checking && (
         <div
           className="flex items-start gap-2.5 border-b bg-amber-500/5 px-5 py-3 text-[13px] leading-5 text-amber-700 dark:text-amber-400"
           role="status"
@@ -211,7 +240,8 @@ function MaintenancePanel({
       <ComputerChoice
         key={data.revision}
         data={data}
-        busy={unavailable}
+        localProfile={localProfile}
+        busy={unavailable || verifyOnly}
         pending={mutation.isPending}
         onChange={change}
       />
@@ -221,7 +251,7 @@ function MaintenancePanel({
             key={kind + data.revision}
             kind={kind}
             status={data}
-            disabled={unavailable || data.busy}
+            disabled={!!blockEdits}
             pending={mutation.isPending}
             onSave={(cycle, done) => change({ [kind]: cycle }, done)}
           />
@@ -232,20 +262,36 @@ function MaintenancePanel({
 
 type ComputerProps = {
   data: MaintenanceStatus;
+  localProfile?: string;
   busy: boolean;
   pending: boolean;
   onChange: (input: MaintenanceChange, done: () => void) => void;
 };
 
-function ComputerChoice({ data, busy, pending, onChange }: ComputerProps) {
+function ComputerChoice({
+  data,
+  localProfile,
+  busy,
+  pending,
+  onChange,
+}: ComputerProps) {
   const { t, language } = useAppTranslation("settings.vault.maintenance");
   const [change, setChange] = useState<MaintenanceChange | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const confirmId = useId();
   const external = data.mode === "external";
+  const legacyLocal = data.legacy && data.owner === localProfile;
+  const previousInstallation =
+    !!data.ownerId &&
+    data.ownerId !== data.localId &&
+    data.owner === localProfile;
+  const name = (profile: string) =>
+    profile === localProfile && !external && data.localId
+      ? t("previousInstallation")
+      : computerName(profile, t("previousComputer"));
   const owner = data.thisComputer
     ? t("thisComputer")
-    : computerName(data.owner) || t("unassigned");
+    : name(data.owner) || t("unassigned");
   const selected = data.mode === "manual" ? data.ownerId : data.mode;
   const target = data.devices.find((device) => device.id === change?.deviceId);
   const local = target?.id === data.localId;
@@ -254,11 +300,17 @@ function ComputerChoice({ data, busy, pending, onChange }: ComputerProps) {
     change.mode !== "external" &&
     (external ||
       !!change.recover ||
+      !!change.resolve ||
       (!data.thisComputer && !!target && target.id !== data.ownerId));
   const guided =
     data.issue !== "cloudUpdate" &&
-    (!!data.recover ||
-      (!data.thisComputer && (data.attention || data.legacy || external)));
+    data.issue !== "profile" &&
+    (!!data.conflict ||
+      !!data.recover ||
+      (!data.thisComputer &&
+        data.issue !== "index" &&
+        (!legacyLocal || !!data.issue) &&
+        (data.attention || data.legacy || external)));
   const close = () => {
     setChange(null);
     setConfirmed(false);
@@ -286,15 +338,22 @@ function ComputerChoice({ data, busy, pending, onChange }: ComputerProps) {
   }
 
   function computerDescription() {
+    if (data.issue === "profile") return t("profileHint");
+    if (data.conflict) return t("conflictHint");
     if (external)
       return data.owner
-        ? t("externalOwner", { computer: computerName(data.owner) })
+        ? t("externalOwner", { computer: owner })
         : t("externalHint");
+    if (previousInstallation)
+      return data.mode === "manual"
+        ? t("previousFixed")
+        : [t("previousOwner"), automaticHint()].join(" ");
     if (data.mode === "manual")
       return data.thisComputer
         ? t("manualHint")
         : t("pinnedHint", { computer: owner });
-    if (isOldProfile(data)) return t("oldProfile");
+    if (legacyLocal) return t(data.thisComputer ? "localOwner" : "legacyLocal");
+    if (!data.thisComputer && isOldProfile(data.owner)) return t("oldProfile");
     const assignment = data.thisComputer
       ? t("localOwner")
       : data.owner
@@ -306,11 +365,22 @@ function ComputerChoice({ data, busy, pending, onChange }: ComputerProps) {
   }
 
   function confirmationText() {
-    if (change?.recover) return t("recoverText");
+    if (change?.recover || change?.resolve) {
+      return [
+        change.recover && t("recoverText"),
+        change.resolve && t("resolveText"),
+        change.mode === "manual"
+          ? t("moveText")
+          : t(requiresHelp ? "guidedMove" : "automaticMove"),
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }
     if (change?.mode === "external") return t("externalText");
     if (!target) return t(requiresHelp ? "guidedHint" : "switchText");
     if (change?.mode !== "automatic") return t("moveText");
-    return t(requiresHelp && !data.legacy ? "guidedMove" : "automaticMove");
+    if (data.legacy) return t("legacyMove");
+    return t(requiresHelp ? "guidedMove" : "automaticMove");
   }
 
   return (
@@ -324,7 +394,7 @@ function ComputerChoice({ data, busy, pending, onChange }: ComputerProps) {
         </div>
         <Select
           value={selected}
-          disabled={busy || data.busy}
+          disabled={busy || data.busy || data.conflict}
           onValueChange={choose}
         >
           <SelectTrigger aria-label={t("computer")} className="h-9 w-[232px]">
@@ -360,28 +430,26 @@ function ComputerChoice({ data, busy, pending, onChange }: ComputerProps) {
             </div>
             {data.devices.map((device) => {
               const isLocal = device.id === data.localId;
+              const label = isLocal ? t("thisComputer") : name(device.profile);
               return (
-                <SelectItem
-                  key={device.id}
-                  value={device.id}
-                  label={
-                    isLocal ? t("thisComputer") : computerName(device.profile)
-                  }
-                >
+                <SelectItem key={device.id} value={device.id} label={label}>
                   <MonitorIcon className="mt-0.5 shrink-0" />
                   <span className="ph-mask flex max-w-[203px] flex-col">
-                    <span className="truncate" title={device.profile}>
-                      {isLocal
-                        ? t("thisComputer")
-                        : computerName(device.profile)}
+                    <span className="truncate" title={label}>
+                      {label}
                     </span>
-                    <span className="text-muted-foreground truncate text-xs">
-                      {isLocal
-                        ? device.profile
-                        : t("lastSeen", {
-                            time: formatRelativeTime(device.lastSeen, language),
-                          })}
-                    </span>
+                    {(!isLocal || !isOldProfile(device.profile)) && (
+                      <span className="text-muted-foreground truncate text-xs">
+                        {isLocal
+                          ? computerName(device.profile, t("thisComputer"))
+                          : t("lastSeen", {
+                              time: formatRelativeTime(
+                                device.lastSeen,
+                                language,
+                              ),
+                            })}
+                      </span>
+                    )}
                   </span>
                 </SelectItem>
               );
@@ -413,16 +481,23 @@ function ComputerChoice({ data, busy, pending, onChange }: ComputerProps) {
           onClick={() =>
             setChange({
               mode:
-                data.mode === "automatic" && data.eligible
+                !data.conflict && data.mode === "automatic" && data.eligible
                   ? "automatic"
                   : "manual",
               deviceId: data.localId,
               recover: data.recover,
+              ...(data.conflict ? { resolve: true } : {}),
             })
           }
         >
           <MonitorIcon />
-          {t(data.recover ? "recoverAction" : "takeOver")}
+          {t(
+            data.conflict
+              ? "resolveAction"
+              : data.recover
+                ? "recoverAction"
+                : "takeOver",
+          )}
         </Button>
       )}
       <Dialog
@@ -437,7 +512,7 @@ function ComputerChoice({ data, busy, pending, onChange }: ComputerProps) {
               {local
                 ? t("localTitle")
                 : target
-                  ? t("moveTitle", { computer: computerName(target.profile) })
+                  ? t("moveTitle", { computer: name(target.profile) })
                   : t(
                       change?.mode === "external"
                         ? "externalTitle"
@@ -460,7 +535,13 @@ function ComputerChoice({ data, busy, pending, onChange }: ComputerProps) {
                 disabled={pending}
                 className="mt-0.5"
               />
-              {t(external ? "stopKopia" : "acknowledge")}
+              {t(
+                change?.resolve
+                  ? "stopAll"
+                  : external
+                    ? "stopKopia"
+                    : "acknowledge",
+              )}
             </label>
           )}
           <DialogFooter>
@@ -471,7 +552,9 @@ function ComputerChoice({ data, busy, pending, onChange }: ComputerProps) {
               disabled={busy || !change || (confirmStop && !confirmed)}
               loading={pending}
               onClick={() => {
-                if (change) onChange({ ...change, confirm: true }, close);
+                if (!change) return;
+                onChange({ ...change, confirm: true }, close);
+                if (change.deviceId) close();
               }}
             >
               {t(local ? "change" : "confirm")}

@@ -83,6 +83,7 @@ vi.mock("@electron/vault/validate", () => ({
 
 import { EventEmitter } from "node:events";
 import { DEFAULT_VAULT_OPTIONS } from "@blinkdisk/constants/vault";
+import { generateId } from "@blinkdisk/utils/id";
 import { updateVaultPauses } from "@electron/vault/backup-pause";
 import {
   connectVault,
@@ -133,13 +134,18 @@ const creation = {
   globalPolicy: {},
 };
 
-function vaultCollection(ids: string[], provider = "INTERNAL_DRIVE") {
+function vaultCollection(
+  ids: string[],
+  provider = "INTERNAL_DRIVE",
+  coreId?: string,
+) {
   return {
     vault: {
       find: vi.fn(() => ({
         fetch: vi.fn(() =>
           ids.map((id) => ({
             id,
+            coreId,
             provider,
             status: "ACTIVE",
           })),
@@ -179,16 +185,44 @@ describe("vault management", () => {
         provider: "INTERNAL_DRIVE",
       });
       expect(vi.mocked(startVaultServer).mock.calls).toEqual([
-        ["local", "off", "EXTERNAL_DRIVE"],
-        ["remote", "scheduled", "NETWORK_DRIVE"],
-        [creation.vault.id, "scheduled", "CLOUDBLINK"],
-        ["reconnected", "all", "INTERNAL_DRIVE"],
+        ["local", "off", "EXTERNAL_DRIVE", "local"],
+        ["remote", "scheduled", "NETWORK_DRIVE", "remote"],
+        [creation.vault.id, "scheduled", "CLOUDBLINK", creation.vault.id],
+        ["reconnected", "all", "INTERNAL_DRIVE", "reconnected"],
       ]);
     } finally {
       stopAllVaults();
       await updateVaultPauses({ local: "off", network: "off" }, error);
     }
     expect(error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [generateId("Vault"), true],
+    ["vlt_AbC0123456789xyzDEFGH", true],
+    ["strg_AbC0123456789xyzDEFGH", true],
+    ["vlt_short", false],
+    ["strg_AbC0123456789xyzDEFG!", false],
+    ["kopia_AbC0123456789xyzDEFGH", false],
+    ["\0".repeat(32), false],
+  ] as const)("keeps the original BlinkDisk ID on re-import and restart (%s)", async (coreId, native) => {
+    const expectedUniqueID = btoa(coreId);
+    const original = native ? coreId : connection.id;
+    mocks.fetchVault.mockResolvedValue({
+      connected: true,
+      uniqueID: expectedUniqueID,
+    });
+    await connectVault({ ...connection, expectedUniqueID });
+    expect(vi.mocked(startVaultServer).mock.calls.at(-1)?.[3]).toBe(original);
+    stopAllVaults();
+    mocks.collections.local = vaultCollection(
+      [connection.id],
+      "CLOUDBLINK",
+      coreId,
+    );
+    await initVaults();
+    expect(vi.mocked(startVaultServer).mock.calls).toHaveLength(2);
+    expect(vi.mocked(startVaultServer).mock.calls.at(-1)?.[3]).toBe(original);
   });
 
   it("creates a vault server and sends the repo create payload", async () => {

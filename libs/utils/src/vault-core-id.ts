@@ -3,6 +3,20 @@ import { CustomError } from "./error";
 
 const binaryPrefix = "kopia:v1:";
 
+// Both generations used exactly 21 alphanumeric characters. Early vlt_
+// and all strg_ IDs were generated without today's checksum.
+export function blinkDiskVaultId(coreId?: string) {
+  if (coreId && /^(vlt|strg)_[a-zA-Z0-9]{21}$/.test(coreId)) return coreId;
+}
+
+export function importedBlinkDiskVaultId(uniqueID: string) {
+  try {
+    return blinkDiskVaultId(atob(uniqueID));
+  } catch {
+    return undefined;
+  }
+}
+
 // BlinkDisk uses printable IDs such as vlt_... and strg_.... Kopia uses
 // arbitrary bytes, including NUL, which PostgreSQL text cannot store. Older
 // clients stored atob(uniqueID) directly instead of encoding those bytes.

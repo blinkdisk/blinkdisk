@@ -20,10 +20,21 @@ export const maintenanceStatus = z.object({
   imported: z.boolean(),
   running: z.boolean(),
   busy: z.boolean(),
+  conflict: z.boolean().optional(),
   recover: z.string().optional(),
   failed: z.boolean(),
   attention: z.boolean(),
-  issue: z.enum(["clock", "storageFull", "index", "cloudUpdate"]).optional(),
+  issue: z
+    .enum([
+      "clock",
+      "storageFull",
+      "index",
+      "cloudUpdate",
+      "profile",
+      "conflict",
+      "reviewKopia",
+    ])
+    .optional(),
   full: cycle,
   quick: cycle,
   nextFull: z.string().optional(),
@@ -39,6 +50,7 @@ export type MaintenanceChange = Partial<
 > & {
   deviceId?: string;
   confirm?: boolean;
+  resolve?: boolean;
 };
 
 export const maintenancePath = "/api/v1/repo/maintenance";
@@ -65,7 +77,23 @@ export function customInterval(value: string, unit: IntervalUnit) {
   return seconds >= 60 && seconds <= 365 * intervalUnits.days ? seconds : null;
 }
 
-export function maintenanceErrorKey(error: unknown) {
+function indexIssue(mode?: MaintenanceStatus["mode"]) {
+  return mode === "external" ? "externalIndex" : "index";
+}
+
+export function maintenanceNotice(status: MaintenanceStatus) {
+  if (status.issue === "index") return indexIssue(status.mode);
+  if (status.issue) return status.issue;
+  if (status.recover) return "interrupted";
+  if (status.busy) return "busy";
+  if (status.failed) return "failed";
+  if (status.attention) return "overdue";
+}
+
+export function maintenanceErrorKey(
+  error: unknown,
+  mode?: MaintenanceStatus["mode"],
+) {
   switch (getErrorCode(error)) {
     case "MAINTENANCE_OWNER":
     case "MAINTENANCE_CHANGED":
@@ -75,7 +103,11 @@ export function maintenanceErrorKey(error: unknown) {
     case "MAINTENANCE_CLOCK":
       return "clock";
     case "MAINTENANCE_INDEX":
-      return "index";
+      return indexIssue(mode);
+    case "MAINTENANCE_PROFILE":
+      return "profile";
+    case "MAINTENANCE_UNCONFIRMED":
+      return "unconfirmed";
     case "STORAGE_FULL":
       return "storageFull";
     case "CLOUD_LISTING_UNVERIFIED":

@@ -14,13 +14,32 @@ export function stopVaultProcess(id: string, worker: Worker) {
   )
     return;
 
-  // SIGTERM starts a graceful shutdown. A timeout ends the caller's wait,
-  // but the config file still belongs to this process until it actually exits.
+  let terminationRequested = false;
+  function terminate() {
+    if (
+      terminationRequested ||
+      worker.killed ||
+      worker.exitCode != null ||
+      worker.signalCode != null
+    )
+      return;
+    terminationRequested = true;
+    try {
+      worker.kill();
+    } catch (error) {
+      log.error(`Failed to stop vault ${id}`, error);
+    }
+  }
+
+  // The config still belongs to this worker until it actually exits.
   const exited = new Promise<boolean>((resolve) => {
+    const fallback = setTimeout(terminate, 4_000);
+    fallback.unref();
     const timer = setTimeout(() => resolve(false), 5_000);
     timer.unref();
     const release = () => {
       clearTimeout(timer);
+      clearTimeout(fallback);
       worker.off("exit", release);
       worker.off("close", release);
       if (stopping.get(id)?.worker === worker) stopping.delete(id);
@@ -32,9 +51,13 @@ export function stopVaultProcess(id: string, worker: Worker) {
   });
   stopping.set(id, { worker, exited });
   try {
-    if (!worker.killed) worker.kill();
-  } catch (error) {
-    log.error(`Failed to stop vault ${id}`, error);
+    // --shutdown-on-stdin lets the core cancel active work and release
+    // maintenance claims even on Windows, where kill() is abrupt.
+    if (!worker.stdin?.writable) return terminate();
+    worker.stdin.once("error", terminate);
+    worker.stdin.end();
+  } catch {
+    terminate();
   }
 }
 

@@ -148,6 +148,7 @@ export function MaintenanceCycleRow({
               kind={kind}
               initial={cycle.seconds}
               pending={pending}
+              disabled={disabled}
               onCancel={() => setDialog(null)}
               onSave={(seconds) =>
                 onSave({ ...cycle, seconds }, () => setDialog(null))
@@ -173,6 +174,7 @@ export function MaintenanceCycleRow({
                 </Button>
                 <Button
                   variant="warn"
+                  disabled={disabled}
                   loading={pending}
                   onClick={() =>
                     onSave({ ...cycle, enabled: false }, () => setDialog(null))
@@ -193,12 +195,14 @@ function CustomInterval({
   kind,
   initial,
   pending,
+  disabled,
   onSave,
   onCancel,
 }: {
   kind: MaintenanceCycle;
   initial: number;
   pending: boolean;
+  disabled: boolean;
   onSave: (seconds: number) => void;
   onCancel: () => void;
 }) {
@@ -214,7 +218,7 @@ function CustomInterval({
       className="grid gap-6"
       onSubmit={(event) => {
         event.preventDefault();
-        if (seconds && !pending) onSave(seconds);
+        if (seconds && !disabled) onSave(seconds);
       }}
     >
       <DialogHeader className="pr-5">
@@ -273,7 +277,7 @@ function CustomInterval({
         >
           {t("cancel")}
         </Button>
-        <Button type="submit" disabled={!seconds} loading={pending}>
+        <Button type="submit" disabled={!seconds || disabled} loading={pending}>
           {t("save")}
         </Button>
       </DialogFooter>

@@ -32,6 +32,7 @@ export function startVaultServer(
   id: string,
   pauseMode: BackupPauseMode = "off",
   provider?: StorageProviderType,
+  originalId = id,
 ) {
   return new Promise<VaultServer>((res, rej) => {
     const cookies = new CookieJar();
@@ -74,7 +75,9 @@ export function startVaultServer(
         env: {
           ...env,
           BLINKDISK_BACKUP_EVENTS: "1",
-          BLINKDISK_VAULT_ID: id,
+          // The local config keeps its own ID. Core matches the original
+          // BlinkDisk ID against the repository it actually opens.
+          BLINKDISK_VAULT_ID: originalId,
           BLINKDISK_VAULT_PROVIDER: provider ?? "",
           BLINKDISK_BACKUP_PAUSE: pauseMode,
         },

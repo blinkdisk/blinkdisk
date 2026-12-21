@@ -1,4 +1,5 @@
 import { i18n } from "@blinkdisk/utils/i18n";
+import { generateId } from "@blinkdisk/utils/id";
 import type { CreateVaultConfigProps } from "@desktop/components/dialogs/create-vault/config";
 import { CreateVaultDialog } from "@desktop/components/dialogs/create-vault/index";
 import { OnboardingConfig } from "@desktop/components/onboarding/steps/custom-storage";
@@ -237,12 +238,32 @@ it.each([
   expect(html.match(/ph-mask/g)).toHaveLength(1);
   expect(html).toContain('<bdi class="ph-mask">/existing</bdi>');
   expect(html).toContain("unlock");
+  expect(html).toContain("maintenanceKeep");
+  expect(html).not.toContain("maintenanceEnabled");
   expect(html).toContain('title="/existing"');
   expect(html).toContain('aria-label="vault:createDialog.back"');
   expect(html.match(/type="password"/g)).toHaveLength(1);
   expect(html).toContain('autoComplete="current-password"');
   expect(html).not.toContain("new vault form");
   expect(create).not.toHaveBeenCalled();
+});
+
+it.each([
+  generateId("Vault"),
+  "strg_AbC0123456789xyzDEFGH",
+  "vlt_AbC0123456789xyzDEFGH",
+])("keeps settings when re-importing BlinkDisk vault %s", (original) => {
+  dialog.openCreateVault({
+    step: "UNLOCK",
+    provider: "INTERNAL_DRIVE",
+    config,
+    importRepoId: btoa(original),
+    importOrigin: "direct",
+  });
+  const html = renderDialog();
+  expect(html).toContain("maintenanceExisting");
+  expect(html).not.toContain("maintenanceKeep");
+  expect(html).not.toContain('role="checkbox"');
 });
 
 it("keeps credentials out of the location shown when unlocking web storage", () => {

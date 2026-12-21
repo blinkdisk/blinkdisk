@@ -14,7 +14,10 @@ import {
   DialogTitle,
 } from "@blinkdisk/ui/dialog";
 import { getErrorCode } from "@blinkdisk/utils/error";
-import { matchesVaultCoreId } from "@blinkdisk/utils/vault-core-id";
+import {
+  importedBlinkDiskVaultId,
+  matchesVaultCoreId,
+} from "@blinkdisk/utils/vault-core-id";
 import { Artwork } from "@desktop/components/artwork";
 import { useCreateVault } from "@desktop/hooks/mutations/use-create-vault";
 import { useVaultList } from "@desktop/hooks/queries/use-vault-list";
@@ -82,6 +85,7 @@ export function UnlockVault({
   >(null);
   const errorId = useId();
   const maintenanceId = useId();
+  const nativeVault = !!importedBlinkDiskVaultId(repoId);
   const [manageMaintenance, setManageMaintenance] = useState(false);
   const submitting = useRef(false);
   const existing = vaults?.find((vault) =>
@@ -113,7 +117,9 @@ export function UnlockVault({
           provider,
           config,
           importRepoId: repoId,
-          ...(manageMaintenance ? { manageMaintenance: true } : {}),
+          ...(!nativeVault && manageMaintenance
+            ? { manageMaintenance: true }
+            : {}),
         });
       } catch (error) {
         setIssue(errorKey(error));
@@ -217,26 +223,34 @@ export function UnlockVault({
             {t(`errors.${issue}`)}
           </div>
         )}
-        <label
-          htmlFor={maintenanceId}
-          className="flex items-start gap-3 rounded-lg border px-3.5 py-3"
-        >
-          <Checkbox
-            id={maintenanceId}
-            checked={manageMaintenance}
-            onCheckedChange={setManageMaintenance}
-            disabled={isPending}
-            className="mt-0.5"
-          />
-          <span>
-            <span className="block text-sm font-medium">
-              {t("maintenance")}
+        {nativeVault ? (
+          <p className="text-muted-foreground text-[13px] leading-5">
+            {t("maintenanceExisting")}
+          </p>
+        ) : (
+          <label
+            htmlFor={maintenanceId}
+            className="flex items-start gap-3 rounded-lg border px-3.5 py-3"
+          >
+            <Checkbox
+              id={maintenanceId}
+              checked={manageMaintenance}
+              onCheckedChange={setManageMaintenance}
+              disabled={isPending}
+              className="mt-0.5"
+            />
+            <span>
+              <span className="block text-sm font-medium">
+                {t("maintenance")}
+              </span>
+              <span className="text-muted-foreground mt-1 block text-[13px] leading-5">
+                {t(
+                  manageMaintenance ? "maintenanceEnabled" : "maintenanceKeep",
+                )}
+              </span>
             </span>
-            <span className="text-muted-foreground mt-1 block text-[13px] leading-5">
-              {t(manageMaintenance ? "maintenanceEnabled" : "maintenanceKeep")}
-            </span>
-          </span>
-        </label>
+          </label>
+        )}
         <div className="text-muted-foreground flex items-start gap-2.5 text-[13px] leading-5">
           <CalendarClockIcon
             aria-hidden="true"

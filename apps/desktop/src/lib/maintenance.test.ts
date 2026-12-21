@@ -41,4 +41,9 @@ describe("vault maintenance", () => {
     expect(maintenanceErrorKey({ code: "MAINTENANCE_INDEX" })).toBe("index");
     expect(maintenanceErrorKey(new Error("sensitive path"))).toBe("error");
   });
+  it("does not claim to have paused Kopia when a vault check fails", () => {
+    const error = { code: "MAINTENANCE_INDEX" };
+    expect(maintenanceErrorKey(error, "external")).toBe("externalIndex");
+    expect(maintenanceErrorKey(error, "manual")).toBe("index");
+  });
 });

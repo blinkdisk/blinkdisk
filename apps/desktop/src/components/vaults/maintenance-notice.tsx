@@ -1,6 +1,7 @@
 import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import { Button } from "@blinkdisk/ui/button";
 import { useVaultMaintenance } from "@desktop/hooks/queries/core/use-vault-maintenance";
+import { maintenanceNotice } from "@desktop/lib/maintenance";
 import { useNavigate } from "@tanstack/react-router";
 import { CircleAlertIcon } from "lucide-react";
 
@@ -9,9 +10,8 @@ export function MaintenanceNotice() {
   const { data } = useVaultMaintenance();
   const navigate = useNavigate({ from: "/$accountId/$vaultId" });
   if (!data?.attention) return null;
-  const reason =
-    data.issue ??
-    (data.recover ? "interrupted" : data.failed ? "failed" : "overdue");
+  const reason = maintenanceNotice(data);
+  if (!reason) return null;
 
   return (
     <div
