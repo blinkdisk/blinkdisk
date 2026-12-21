@@ -10,7 +10,7 @@ Write-Host "Finding the latest SimplySign Desktop installer on $downloadPage"
 $page = Invoke-WebRequest -Uri $downloadPage -UseBasicParsing -TimeoutSec 60
 
 # Only accept Certum's English x64 MSI with matching directory and filename versions.
-$installerPattern = 'https://files\.certum\.eu/software/SimplySignDesktop/Windows/(?<version>\d+\.\d+\.\d+\.\d+)/SimplySignDesktop-\k<version>-64-bit-en\.msi'
+$installerPattern = 'https://(?:www\.)?files\.certum\.eu/software/SimplySignDesktop/Windows/(?<version>\d+\.\d+\.\d+\.\d+)/SimplySignDesktop-\k<version>-64-bit-en\.msi'
 $installers = @([regex]::Matches($page.Content, $installerPattern) |
     Sort-Object { [version]$_.Groups['version'].Value } -Descending)
 if ($installers.Count -eq 0) {
