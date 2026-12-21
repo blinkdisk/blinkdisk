@@ -4,6 +4,7 @@ import { Button } from "@blinkdisk/ui/button";
 import { Loader } from "@blinkdisk/ui/loader";
 import { SettingsPanel, SettingsRow } from "@desktop/components/settings";
 import { VaultConfigSettings } from "@desktop/components/vaults/settings/config";
+import { VaultMaintenanceSettings } from "@desktop/components/vaults/settings/maintenance";
 import { VaultThrottleSettings } from "@desktop/components/vaults/settings/throttle";
 import { useUpdateVaultForm } from "@desktop/hooks/forms/use-update-vault-form";
 import { useVault } from "@desktop/hooks/queries/use-vault";
@@ -57,6 +58,7 @@ export function VaultGeneralSettings() {
       </SettingsPanel>
       <VaultThrottleSettings />
       <VaultConfigSettings />
+      <VaultMaintenanceSettings />
       <SettingsPanel>
         <SettingsRow
           title={t("delete.title")}

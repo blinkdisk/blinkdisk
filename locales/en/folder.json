@@ -128,7 +128,7 @@
       "file": "BlinkDisk will stop backing up this file to this vault and permanently delete its backups and policy. Your original file stays where it is."
     },
     "alert": {
-      "description": "BlinkDisk reclaims unused storage later during cleanup."
+      "description": "Maintenance reclaims unused storage. This can take several days."
     },
     "cancel": "Cancel",
     "continue": "Delete backups"

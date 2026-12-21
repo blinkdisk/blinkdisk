@@ -8,6 +8,7 @@ type CreateMutation = {
     config: object;
     password: string;
     importRepoId?: string;
+    manageMaintenance?: boolean;
   }) => Promise<{ vaultId: string }>;
   onError: (
     error: unknown,
@@ -29,6 +30,7 @@ const client = vi.hoisted(() => ({
   create: vi.fn(),
   connect: vi.fn(),
   rollbackImport: vi.fn(),
+  maintenance: vi.fn(),
   validate: vi.fn(),
   ready: vi.fn(),
   fetchVaults: vi.fn(),
@@ -37,6 +39,11 @@ const client = vi.hoisted(() => ({
   password: vi.fn(),
 }));
 
+vi.mock("@desktop/lib/vault", () => ({
+  vaultApi: (id: string) => ({
+    put: (path: string, data: unknown) => client.maintenance(id, path, data),
+  }),
+}));
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => client,
   useMutation: client.useMutation,
@@ -260,6 +267,36 @@ describe("importing an existing vault", () => {
       }),
     );
     expect(client.rollbackImport).not.toHaveBeenCalled();
+    expect(client.maintenance).not.toHaveBeenCalled();
+  });
+
+  it("opts in to automatic maintenance only after saving a verified import", async () => {
+    const result = await getMutation().mutationFn({
+      ...values,
+      manageMaintenance: true,
+    });
+    expect(client.saveConfig).toHaveBeenCalledBefore(client.maintenance);
+    expect(client.maintenance).toHaveBeenCalledExactlyOnceWith(
+      result.vaultId,
+      "/api/v1/repo/maintenance",
+      { import: true, mode: "automatic", confirm: true },
+    );
+  });
+
+  it("keeps a successful import if the maintenance setup fails", async () => {
+    client.maintenance.mockRejectedValueOnce(new Error("STORAGE_FULL"));
+    await expect(
+      getMutation().mutationFn({ ...values, manageMaintenance: true }),
+    ).resolves.toMatchObject({ maintenanceSetupFailed: true });
+    expect(client.rollbackImport).not.toHaveBeenCalled();
+  });
+
+  it("does not touch maintenance if the imported repository fails validation", async () => {
+    client.validate.mockResolvedValueOnce({ uniqueID: btoa("changed-id") });
+    await expect(
+      getMutation().mutationFn({ ...values, manageMaintenance: true }),
+    ).rejects.toMatchObject({ code: "INCORRECT_VAULT" });
+    expect(client.maintenance).not.toHaveBeenCalled();
   });
 
   it("accepts unpadded repository IDs and sends canonical bytes to the Core", async () => {

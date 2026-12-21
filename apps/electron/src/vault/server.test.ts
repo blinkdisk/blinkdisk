@@ -167,7 +167,7 @@ describe("startVaultServer", () => {
     const proc = createMockProcess();
     vi.mocked(spawn).mockReturnValue(proc);
     const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
-    const launch = startVaultServer("test", "scheduled");
+    const launch = startVaultServer("test", "scheduled", "NETWORK_DRIVE");
 
     proc.stderr.write("SERVER ADDR");
     proc.stderr.write("ESS: https://127.0.0.1:12345\r\nSERVER PASSWORD: secre");
@@ -192,6 +192,8 @@ describe("startVaultServer", () => {
       env: {
         BLINKDISK_BACKUP_EVENTS: "1",
         BLINKDISK_BACKUP_PAUSE: "scheduled",
+        BLINKDISK_VAULT_ID: "test",
+        BLINKDISK_VAULT_PROVIDER: "NETWORK_DRIVE",
       },
     });
     expect(handleBackupEvent).toHaveBeenCalledExactlyOnceWith({

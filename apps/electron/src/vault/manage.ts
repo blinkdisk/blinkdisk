@@ -1,8 +1,15 @@
 import { LOCAL_ACCOUNT_ID } from "@blinkdisk/constants/account";
-import type { StorageProviderType } from "@blinkdisk/constants/providers";
+import {
+  resolveStorageProviderType,
+  type StorageProviderType,
+} from "@blinkdisk/constants/providers";
 import { LATEST_VAULT_VERSION } from "@blinkdisk/constants/vault";
 import type { ProviderConfig } from "@blinkdisk/schemas/providers";
 import type { ZVaultOptionsType } from "@blinkdisk/schemas/vault";
+import {
+  blinkDiskVaultId,
+  importedBlinkDiskVaultId,
+} from "@blinkdisk/utils/vault-core-id";
 import { getAccountCache } from "@electron/cache";
 import { collections } from "@electron/db";
 import { log } from "@electron/log";
@@ -50,7 +57,7 @@ function withVault(
   id: string,
   provider: StorageProviderType,
   configure?: (vault: VaultInstance) => Promise<unknown>,
-  importing = false,
+  options?: { importing?: boolean; originalId?: string },
 ) {
   const startedIn = generation;
   async function run(): Promise<RepoResponse> {
@@ -65,7 +72,12 @@ function withVault(
     const vault: VaultInstance = existing ?? {
       id,
       status: "STARTING",
-      server: await startVaultServer(id, startupMode),
+      server: await startVaultServer(
+        id,
+        startupMode,
+        resolveStorageProviderType(provider),
+        options?.originalId ?? id,
+      ),
     };
     const child = vault.server.process;
     const exited = () => child.exitCode != null || child.signalCode != null;
@@ -82,7 +94,7 @@ function withVault(
       if (existing || response.error || response.code) return response;
 
       vaults[id] = vault;
-      if (importing) unpublishedImports.add(id);
+      if (options?.importing) unpublishedImports.add(id);
       else unpublishedImports.delete(id);
       vaultStartupStates.delete(id);
       child.once("exit", () => {
@@ -216,12 +228,13 @@ export async function connectVault({
     return response;
   }
   try {
-    return await withVault(
-      id,
-      provider,
-      connect,
-      expectedUniqueID !== undefined,
-    );
+    return await withVault(id, provider, connect, {
+      importing: expectedUniqueID !== undefined,
+      originalId:
+        expectedUniqueID !== undefined
+          ? importedBlinkDiskVaultId(expectedUniqueID)
+          : getActiveVaults().get(id)?.originalId,
+    });
   } catch (e) {
     const error = asVaultError(e);
     return { error: error.message, code: error.code };
@@ -267,7 +280,10 @@ export function retryVault(id: string) {
 
 function getActiveVaults() {
   const accounts = getAccountCache();
-  const providers = new Map<string, StorageProviderType>();
+  const providers = new Map<
+    string,
+    { provider: StorageProviderType; originalId?: string }
+  >();
   for (const [accountId, collection] of Object.entries(collections)) {
     if (
       accountId !== LOCAL_ACCOUNT_ID &&
@@ -275,7 +291,11 @@ function getActiveVaults() {
     )
       continue;
     const active = collection.vault.find({ status: "ACTIVE" }).fetch();
-    for (const vault of active) providers.set(vault.id, vault.provider);
+    for (const vault of active)
+      providers.set(vault.id, {
+        provider: vault.provider,
+        originalId: blinkDiskVaultId(vault.coreId),
+      });
   }
   return providers;
 }
@@ -293,13 +313,13 @@ async function reconcileVaults(startedIn: number, vaultId?: string) {
     if (!active.has(id)) vaultStartupStates.delete(id);
   }
 
-  for (const [id, provider] of active) {
+  for (const [id, { provider, originalId }] of active) {
     if (vaultId && id !== vaultId) continue;
     if (vaults[id]) continue;
 
     vaultStartupStates.set(id, "STARTING");
     try {
-      await withVault(id, provider);
+      await withVault(id, provider, undefined, { originalId });
     } catch (error) {
       if (startedIn !== generation) return;
       vaultStartupStates.set(id, "FAILED");

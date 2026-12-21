@@ -97,7 +97,7 @@
       "title": "This backup is pinned",
       "description": "Deleting it will also remove its pins."
     },
-    "cleanup": "BlinkDisk frees up unused storage during its next cleanup.",
+    "cleanup": "Maintenance reclaims unused storage. This can take several days.",
     "cancel": "Cancel",
     "continue": "Delete backup"
   },

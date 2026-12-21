@@ -28,6 +28,11 @@ export function useQueryKey() {
           vaultId,
           "password",
         ],
+        maintenance: (vaultId?: string) => [
+          ...keys.vault.all,
+          vaultId,
+          "maintenance",
+        ],
         throttle: (vaultId?: string) => [
           ...keys.vault.all,
           vaultId,

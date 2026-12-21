@@ -3,6 +3,7 @@ import { existsSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
 import { env } from "node:process";
 import { createInterface } from "node:readline";
+import type { StorageProviderType } from "@blinkdisk/constants/providers";
 import { VAULT_SERVER_START_TIMEOUT_MS } from "@blinkdisk/constants/vault";
 import { generateId } from "@blinkdisk/utils/id";
 import { tryCatch } from "@blinkdisk/utils/try-catch";
@@ -30,6 +31,8 @@ export function cancelPendingVaultStarts() {
 export function startVaultServer(
   id: string,
   pauseMode: BackupPauseMode = "off",
+  provider?: StorageProviderType,
+  originalId = id,
 ) {
   return new Promise<VaultServer>((res, rej) => {
     const cookies = new CookieJar();
@@ -72,6 +75,10 @@ export function startVaultServer(
         env: {
           ...env,
           BLINKDISK_BACKUP_EVENTS: "1",
+          // The local config keeps its own ID. Core matches the original
+          // BlinkDisk ID against the repository it actually opens.
+          BLINKDISK_VAULT_ID: originalId,
+          BLINKDISK_VAULT_PROVIDER: provider ?? "",
           BLINKDISK_BACKUP_PAUSE: pauseMode,
         },
       }),
