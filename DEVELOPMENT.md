@@ -6,9 +6,9 @@ Welcome to the BlinkDisk development guide. This document will help you set up t
 
 Ensure the following tools are installed on your system:
 
-- **Node.js** `v22.14.0`
-- **pnpm** `v8.15.7`
-- **Go** `v1.22.2`
+- **Node.js** as specified in [.nvmrc](.nvmrc)
+- **pnpm** as specified by `packageManager` in [package.json](package.json)
+- **Go** as specified in [apps/core/go.mod](apps/core/go.mod)
 - **PostgreSQL** `v17.4` (available via docker-compose)
 - **GNU Make** `v4.3`
 
@@ -41,7 +41,7 @@ Ensure the following tools are installed on your system:
    cd ../..
    ```
 
-   Rebuild after updating the core submodule. To keep worktrees independent, you can instead build a dedicated binary with `mkdir -p build && (cd apps/core && go build -o ../../build/core .)` and set `BLINKDISK_CORE_PATH` to its absolute path for development. Packaged apps always use their bundled core.
+   Rebuild after updating the core submodule. To keep worktrees independent, follow the [Core integration test](#core-integration-test) instructions to build a dedicated binary and set `BLINKDISK_CORE_PATH` to its absolute path for development. Packaged apps always use their bundled core.
 
 5. **Set up environment variables**
 
@@ -58,6 +58,18 @@ Ensure the following tools are installed on your system:
    ```
 
    For local CloudBlink tests, run both the API and cloud services. The API connects to the cloud worker through Wrangler’s local registry. Starting a second copy of the cloud worker inside the API can lock the same local Durable Object databases.
+
+### Core integration test
+
+After updating [BlinkDisk Core](apps/core/BLINKDISK.md), run the following from the repository root.
+
+```bash
+mkdir -p build
+GOBIN="$PWD/build" make -C apps/core install
+BLINKDISK_CORE_PATH="$PWD/build/core" pnpm --filter @blinkdisk/electron exec vitest run src/vault/core.integration.test.ts
+```
+
+On Windows, use `core.exe`. The test uses a temporary filesystem vault and the real Electron server client to create a backup, import it in a fresh Core process and restore its contents. It is skipped when `BLINKDISK_CORE_PATH` is unset.
 
 ### Desktop release checks
 
