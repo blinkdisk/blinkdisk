@@ -27,9 +27,11 @@ import { useAccountId } from "@desktop/hooks/use-account-id";
 import { useLogsnag } from "@desktop/hooks/use-logsnag";
 import { useQueryKey } from "@desktop/hooks/use-query-key";
 import { getConfigCollection, getVaultCollection } from "@desktop/lib/db";
+import { maintenancePath } from "@desktop/lib/maintenance";
 import { convertPolicyToCore, defaultVaultPolicy } from "@desktop/lib/policy";
 import { telemetryErrorCode } from "@desktop/lib/telemetry-error";
 import { createTrpcClient, getAccountIdFromHash } from "@desktop/lib/trpc";
+import { vaultApi } from "@desktop/lib/vault";
 import {
   useIsMutating,
   useMutation,
@@ -39,12 +41,14 @@ import { usePostHog } from "posthog-js/react";
 
 export type CreateVaultResponse = {
   vaultId: string;
+  maintenanceSetupFailed?: boolean;
 };
 
 type VaultValues = Pick<ZCreateVaultType, "name" | "provider"> & {
   password: string;
   config: ProviderConfig;
   importRepoId?: string;
+  manageMaintenance?: boolean;
 };
 type Provider = NonNullable<ReturnType<typeof getStorageProvider>>;
 
@@ -199,6 +203,18 @@ async function importVault(
       throw error;
     }
     configs.insert(config);
+    if (values.manageMaintenance && currentAccount()) {
+      // Only a completed import may change the repository. Failure to enable
+      // maintenance must not remove an otherwise usable connection.
+      const [, error] = await tryCatch(() =>
+        vaultApi(vaultId).put(maintenancePath, {
+          import: true,
+          mode: "automatic",
+          confirm: true,
+        }),
+      );
+      if (error) return { vaultId, maintenanceSetupFailed: true };
+    }
     return { vaultId };
   } catch (error) {
     // Provider errors can contain private paths, credentials or filenames.

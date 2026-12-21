@@ -7,6 +7,7 @@ import { useAppTranslation } from "@blinkdisk/hooks/use-app-translation";
 import type { ProviderConfig } from "@blinkdisk/schemas/providers";
 import { ZCreateVaultDetails } from "@blinkdisk/schemas/vault";
 import { Button } from "@blinkdisk/ui/button";
+import { Checkbox } from "@blinkdisk/ui/checkbox";
 import {
   DialogDescription,
   DialogHeader,
@@ -25,6 +26,7 @@ import {
   ImportIcon,
 } from "lucide-react";
 import { type Ref, useId, useRef, useState } from "react";
+import { toast } from "sonner";
 
 type UnlockVaultProps = {
   titleRef: Ref<HTMLHeadingElement>;
@@ -79,14 +81,20 @@ export function UnlockVault({
     ReturnType<typeof errorKey> | "offline" | null
   >(null);
   const errorId = useId();
+  const maintenanceId = useId();
+  const [manageMaintenance, setManageMaintenance] = useState(false);
   const submitting = useRef(false);
   const existing = vaults?.find((vault) =>
     matchesVaultCoreId(vault.coreId, repoId),
   );
-  const { mutateAsync, isPending } = useCreateVault(async ({ vaultId }) => {
-    form.reset();
-    await onOpenVault(vaultId);
-  }, provider);
+  const { mutateAsync, isPending } = useCreateVault(
+    async ({ vaultId, maintenanceSetupFailed }) => {
+      if (maintenanceSetupFailed) toast.warning(t("maintenanceError"));
+      form.reset();
+      await onOpenVault(vaultId);
+    },
+    provider,
+  );
   const form = useAppForm({
     defaultValues: { name: providerName, password: "" },
     validators: { onSubmit: schema },
@@ -105,6 +113,7 @@ export function UnlockVault({
           provider,
           config,
           importRepoId: repoId,
+          ...(manageMaintenance ? { manageMaintenance: true } : {}),
         });
       } catch (error) {
         setIssue(errorKey(error));
@@ -208,6 +217,26 @@ export function UnlockVault({
             {t(`errors.${issue}`)}
           </div>
         )}
+        <label
+          htmlFor={maintenanceId}
+          className="flex items-start gap-3 rounded-lg border px-3.5 py-3"
+        >
+          <Checkbox
+            id={maintenanceId}
+            checked={manageMaintenance}
+            onCheckedChange={setManageMaintenance}
+            disabled={isPending}
+            className="mt-0.5"
+          />
+          <span>
+            <span className="block text-sm font-medium">
+              {t("maintenance")}
+            </span>
+            <span className="text-muted-foreground mt-1 block text-[13px] leading-5">
+              {t(manageMaintenance ? "maintenanceEnabled" : "maintenanceKeep")}
+            </span>
+          </span>
+        </label>
         <div className="text-muted-foreground flex items-start gap-2.5 text-[13px] leading-5">
           <CalendarClockIcon
             aria-hidden="true"

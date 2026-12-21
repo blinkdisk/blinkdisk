@@ -23,6 +23,7 @@ import {
 } from "@desktop/components/backups/pause";
 import { Empty } from "@desktop/components/empty";
 import { SourceList } from "@desktop/components/sources/list";
+import { MaintenanceNotice } from "@desktop/components/vaults/maintenance-notice";
 import { ProviderArt } from "@desktop/components/vaults/provider-art";
 import { VaultStats } from "@desktop/components/vaults/stat-card";
 import { useBackupStartFeedback } from "@desktop/hooks/mutations/core/use-backup-start-feedback";
@@ -232,6 +233,7 @@ export function VaultOverview({ vault }: VaultOverviewProps) {
             </div>
           )}
         </header>
+        <MaintenanceNotice />
         {(!pause || pause.until || pause.error || hasActiveSources) && (
           <BackupPauseNotice
             network={!!vault && usesNetworkStorage(vault.provider)}

@@ -4,9 +4,11 @@ import { providerIcons } from "@desktop/components/icons/providers";
 import { VaultGeneralSettings } from "@desktop/components/vaults/settings/general";
 import { useVault } from "@desktop/hooks/queries/use-vault";
 import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
 
 export const Route = createFileRoute("/$accountId/$vaultId/settings")({
   component: RouteComponent,
+  validateSearch: z.object({ maintenance: z.boolean().optional() }),
 });
 
 function RouteComponent() {

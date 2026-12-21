@@ -1,5 +1,8 @@
 import { LOCAL_ACCOUNT_ID } from "@blinkdisk/constants/account";
-import type { StorageProviderType } from "@blinkdisk/constants/providers";
+import {
+  resolveStorageProviderType,
+  type StorageProviderType,
+} from "@blinkdisk/constants/providers";
 import { LATEST_VAULT_VERSION } from "@blinkdisk/constants/vault";
 import type { ProviderConfig } from "@blinkdisk/schemas/providers";
 import type { ZVaultOptionsType } from "@blinkdisk/schemas/vault";
@@ -65,7 +68,11 @@ function withVault(
     const vault: VaultInstance = existing ?? {
       id,
       status: "STARTING",
-      server: await startVaultServer(id, startupMode),
+      server: await startVaultServer(
+        id,
+        startupMode,
+        resolveStorageProviderType(provider),
+      ),
     };
     const child = vault.server.process;
     const exited = () => child.exitCode != null || child.signalCode != null;

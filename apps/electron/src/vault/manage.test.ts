@@ -179,10 +179,10 @@ describe("vault management", () => {
         provider: "INTERNAL_DRIVE",
       });
       expect(vi.mocked(startVaultServer).mock.calls).toEqual([
-        ["local", "off"],
-        ["remote", "scheduled"],
-        [creation.vault.id, "scheduled"],
-        ["reconnected", "all"],
+        ["local", "off", "EXTERNAL_DRIVE"],
+        ["remote", "scheduled", "NETWORK_DRIVE"],
+        [creation.vault.id, "scheduled", "CLOUDBLINK"],
+        ["reconnected", "all", "INTERNAL_DRIVE"],
       ]);
     } finally {
       stopAllVaults();
