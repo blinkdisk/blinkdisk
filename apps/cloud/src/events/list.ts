@@ -24,8 +24,18 @@ export async function listBlobs(
     }),
   );
 
+  let nextMarker: string | undefined;
+  if (res.IsTruncated ?? Boolean(res.NextMarker)) {
+    // ListObjects may omit NextMarker without a delimiter. The next request
+    // needs the complete key, including the vault prefix.
+    nextMarker = res.NextMarker || res.Contents?.at(-1)?.Key;
+    if (!nextMarker || (payload.marker && nextMarker <= payload.marker))
+      return { error: "Truncated blob listing did not advance" };
+  }
+
   return {
-    nextMarker: res.NextMarker,
+    listingVersion: 2,
+    nextMarker,
     blobs:
       res.Contents?.map((blob) => ({
         key: blob.Key?.slice(durableObject.id.length + 1),
