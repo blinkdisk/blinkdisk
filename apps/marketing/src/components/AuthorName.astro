@@ -1,0 +1,18 @@
+---
+import { isPaulKoeck, paulProfileUrl } from "@marketing/data/authors";
+
+type Props = { name: string };
+const { name } = Astro.props;
+---
+
+{isPaulKoeck(name) ? (
+  <a
+    href={paulProfileUrl}
+    rel="author"
+    class="decoration-foreground/30 hover:text-[var(--link)] underline underline-offset-4"
+  >
+    {name}
+  </a>
+) : (
+  name
+)}

@@ -1,8 +1,9 @@
 ---
 import { MARKETING_URL } from "astro:env/server";
 import ArrowUpRightIcon from "@lucide/astro/icons/arrow-up-right";
-
+import AuthorName from "@marketing/components/AuthorName.astro";
 import TableOfContents from "@marketing/components/TableOfContents.astro";
+import { getAuthorStructuredData } from "@marketing/data/authors";
 import DefaultLayout from "@marketing/layouts/DefaultLayout.astro";
 
 type Heading = {
@@ -184,10 +185,7 @@ const articleSchema = {
   description: description,
   datePublished: publicationDate.toISOString(),
   dateModified: updatedDate.toISOString(),
-  author: {
-    "@type": "Person",
-    name: author,
-  },
+  author: getAuthorStructuredData(author),
   publisher: {
     "@type": "Organization",
     name: "BlinkDisk",
@@ -242,7 +240,7 @@ const pageStructuredData = [
 
       <div class="text-muted-foreground mt-8 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <span>
-          By <span class="text-foreground font-medium">{author}</span>
+          By <span class="text-foreground font-medium"><AuthorName name={author} /></span>
         </span>
         <span aria-hidden="true">·</span>
         <span>
