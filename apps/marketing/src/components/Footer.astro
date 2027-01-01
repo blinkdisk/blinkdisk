@@ -174,7 +174,7 @@ const currentYear = new Date().getUTCFullYear();
       class="border-border mt-12 flex flex-col items-center justify-between gap-4 border-t pt-8 sm:flex-row"
     >
       <p class="text-muted-foreground text-sm">
-        © {currentYear} BlinkDisk. All rights reserved.
+        © <time data-copyright-year>{currentYear}</time> BlinkDisk. All rights reserved.
       </p>
       <iframe
         src="https://status.blinkdisk.com/badge?theme=light"
@@ -195,3 +195,8 @@ const currentYear = new Date().getUTCFullYear();
     </div>
   </div>
 </footer>
+
+<script>
+  const year = document.querySelector("[data-copyright-year]");
+  if (year) year.textContent = String(new Date().getUTCFullYear());
+</script>
